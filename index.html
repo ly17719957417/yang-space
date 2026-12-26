@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>洋的空间</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
+    color: #fff; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 64px 20px 40px; text-align: center;
+  }
+  .duck { font-size: 72px; margin-bottom: 16px; }
+  h1 { font-size: 40px; margin-bottom: 12px; letter-spacing: 2px; }
+  .sub { font-size: 17px; opacity: .85; margin-bottom: 44px; line-height: 1.7; }
+  .cards { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; max-width: 760px; }
+  .card {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 16px; padding: 24px 20px; width: 220px; text-align: left;
+    backdrop-filter: blur(6px);
+  }
+  .card .icon { font-size: 30px; margin-bottom: 10px; }
+  .card h2 { font-size: 18px; margin-bottom: 8px; }
+  .card p { font-size: 14px; line-height: 1.65; opacity: .85; }
+  footer { margin-top: 52px; font-size: 13px; opacity: .6; }
+</style>
+</head>
+<body>
+  <div class="duck">🦆</div>
+  <h1>洋的空间</h1>
+  <p class="sub">这是我的第一个网站。<br>域名免费，托管免费，想法无价。</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="icon">🎬</div>
+      <h2>AI 短视频</h2>
+      <p>用 AI 生成视频和换脸，把脑子里的画面变成真的。</p>
+    </div>
+    <div class="card">
+      <div class="icon">💰</div>
+      <h2>亿万富翁计划</h2>
+      <p>所有权 + 杠杆 + 时间。一步一步来，先从第一个网站开始。</p>
+    </div>
+    <div class="card">
+      <div class="icon">🛠️</div>
+      <h2>正在折腾</h2>
+      <p>免费服务器、脚本、各种 AI 工具，边学边做。</p>
+    </div>
+  </div>
+
+  <footer>liuyang-home.duckdns.org · 建于 2026 年 12 月</footer>
+</body>
+</html>
