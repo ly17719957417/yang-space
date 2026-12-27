@@ -5,7 +5,7 @@
    - 游戏页/图标/manifest：预缓存；页面走 network-first（有网拿最新版，
      没网用缓存，忽略 ?v= 查询串），静态资源 cache-first。
    - Three.js CDN：cache-first 运行时缓存，首次联网加载后可离线打开。 */
-const VERSION = 'xingyuan-v3';
+const VERSION = 'xingyuan-v4';
 const CORE_CACHE = VERSION + '-core';
 const CDN_CACHE = VERSION + '-cdn';
 const CORE_ASSETS = [
@@ -16,12 +16,15 @@ const CORE_ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/icon.svg'
 ];
-const CDN_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com'];
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'wsrv.nl'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CORE_CACHE)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => Promise.all(
+        // 逐个缓存、单个失败不拖垮整个安装（如 Pages 上 PNG 图标 404 时）
+        CORE_ASSETS.map((u) => cache.add(u).catch(() => null))
+      ))
       .then(() => self.skipWaiting())
   );
 });
