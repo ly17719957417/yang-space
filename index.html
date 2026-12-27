@@ -2,8 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>洋的空间</title>
+<meta name="description" content="刘洋的个人网站：AI 短视频、游戏和正在折腾的各种想法。">
+<link rel="manifest" href="yang-space.webmanifest">
+<meta name="theme-color" content="#0f2027">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="洋的空间">
+<link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=ly17719957417.github.io%2Fyang-space%2Ficons%2Fyang-space-icon.svg&w=180&h=180&output=png">
+<link rel="icon" type="image/svg+xml" href="icons/yang-space-icon.svg">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -26,12 +35,25 @@
   .card h2 { font-size: 18px; margin-bottom: 8px; }
   .card p { font-size: 14px; line-height: 1.65; opacity: .85; }
   footer { margin-top: 52px; font-size: 13px; opacity: .6; }
+  .install-btn {
+    margin: -18px 0 36px; padding: 13px 26px; border: 1px solid rgba(94,231,223,.55);
+    border-radius: 999px; background: rgba(94,231,223,.14); color: #fff;
+    font-size: 16px; font-weight: 600; cursor: pointer; backdrop-filter: blur(6px);
+  }
+  .install-btn:active { transform: scale(.97); }
+  .install-tip {
+    display: none; max-width: 520px; margin: -20px 0 36px; padding: 16px 20px;
+    border-radius: 16px; background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.18); font-size: 15px; line-height: 1.8; text-align: left;
+  }
 </style>
 </head>
 <body>
   <div class="duck">🦆</div>
   <h1>洋的空间</h1>
   <p class="sub">这是我的第一个网站。<br>域名免费，托管免费，想法无价。</p>
+  <button class="install-btn" id="installBtn" type="button">📲 添加到手机主屏幕</button>
+  <div class="install-tip" id="installTip"></div>
 
   <div class="cards">
     <div class="card">
@@ -59,5 +81,32 @@
     <a class="card" href="moba3d.html" style="text-decoration:none;color:#fff"><div class="icon">🏯</div><h2>云阙战纪</h2><p>3D动作竞技：三路推塔、野区打野、3v3团战，三段连招放大招。手机横屏玩。</p></a>
   </div>
   <footer>liuyang-home.duckdns.org · 建于 2026 年 12 月</footer>
+<script>
+(function () {
+  var btn = document.getElementById('installBtn');
+  var tip = document.getElementById('installTip');
+  var deferredPrompt = null;
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) { btn.style.display = 'none'; return; }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  btn.addEventListener('click', function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+      return;
+    }
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua);
+    tip.innerHTML = isIOS
+      ? 'iPhone 添加方法：<br>1. 用 <b>Safari</b> 打开这个页面<br>2. 点底部中间的「分享」按钮（方框加箭头）<br>3. 往下找「添加到主屏幕」<br>4. 点「添加」，桌面就有「洋的空间」图标了'
+      : '添加方法：点浏览器菜单（⋮）→「安装应用」或「添加到主屏幕」，桌面就会出现「洋的空间」图标。';
+    tip.style.display = 'block';
+    tip.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+})();
+</script>
 </body>
 </html>
