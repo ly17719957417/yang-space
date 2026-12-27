@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>星渊大陆 · 3D开放世界冒险 | 洋的空间</title>
 <meta name="description" content="在森林、雪山、沙漠、遗迹、地下城与未来城市之间冒险闯关的3D开放世界游戏，手机电脑都能玩。">
+<meta name="theme-color" content="#06141c">
+<link rel="manifest" href="adventure3d.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星渊大陆">
 <style>
   :root{
     --ink:#eaf6f4; --dim:#a9c8c4; --amber:#ffb84d; --cyan:#4de8d8; --rose:#ff6b7a;
@@ -19,7 +28,7 @@
   .glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     box-shadow:0 8px 28px rgba(0,0,0,.35)}
   /* 左上 状态 */
-  #status{top:calc(10px + env(safe-area-inset-top));left:10px;padding:10px 12px;width:min(270px,52vw)}
+  #status{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));padding:10px 12px;width:min(270px,52vw)}
   #status .row{display:flex;align-items:center;gap:8px}
   #avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:20px;
     background:radial-gradient(circle at 35% 30%,#ffe2a8,#e08a2e 70%);border:2px solid rgba(255,220,160,.8)}
@@ -34,7 +43,7 @@
   #wallet{display:flex;gap:12px;margin-top:8px;font-size:13px;font-weight:600}
   #wallet b{color:var(--amber)}
   /* 右上 小地图与任务 */
-  #rightTop{top:calc(10px + env(safe-area-inset-top));right:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  #rightTop{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
   #mapWrap{padding:6px;position:relative}
   #minimap{display:block;width:118px;height:118px;border-radius:10px}
   #zoneName{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;font-weight:700;text-shadow:0 1px 3px #000}
@@ -65,11 +74,11 @@
   #vignette{position:fixed;inset:0;z-index:8;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,0,.55)}
   #hurtFlash{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(transparent 55%,rgba(255,40,60,.45));opacity:0;transition:opacity .12s}
   /* 触屏控件 */
-  #joy{position:fixed;z-index:11;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;
+  #joy{position:fixed;z-index:11;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;
     background:rgba(10,34,42,.4);border:1px solid var(--line);backdrop-filter:blur(6px);display:none;touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;transform:translate(-50%,-50%);
     background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(77,232,216,.35));border:1px solid rgba(255,255,255,.5)}
-  #btns{position:fixed;z-index:11;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:196px;height:176px;display:none}
+  #btns{position:fixed;z-index:11;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:196px;height:176px;display:none}
   .abtn{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:900;cursor:pointer;
     display:grid;place-items:center;text-shadow:0 1px 3px rgba(0,0,0,.6);backdrop-filter:blur(5px);touch-action:none}
   .abtn:active{transform:scale(.92);filter:brightness(1.35)}
@@ -111,6 +120,55 @@
   .stats div{padding:14px 18px}.stats .v{font-size:26px;font-weight:900;color:var(--amber)}
   .stats .k{font-size:12px;color:var(--dim);margin-top:2px}
   #loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#06141c;font-size:16px;letter-spacing:3px;color:var(--dim)}
+
+  /* ===== 横屏优先布局 ===== */
+  #rotateHint{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+    pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(6,20,28,.18),rgba(6,20,28,.66) 82%)}
+  #rotateHint .card{pointer-events:none;text-align:center;padding:26px 30px 20px;border-radius:22px;
+    background:rgba(8,26,32,.78);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 18px 50px rgba(0,0,0,.5);max-width:82vw}
+  #rotateHint .phone{width:44px;height:78px;margin:0 auto 14px;border:3px solid var(--cyan);border-radius:10px;
+    position:relative;animation:rotatePhone 1.9s ease-in-out infinite;transform-origin:50% 50%}
+  #rotateHint .phone::after{content:"";position:absolute;left:50%;bottom:5px;width:16px;height:4px;border-radius:2px;
+    background:var(--cyan);transform:translateX(-50%)}
+  #rotateHint .phone::before{content:"💎";position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+  @keyframes rotatePhone{0%,22%{transform:rotate(0deg)}55%,82%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
+  #rotateHint h2{font-size:20px;font-weight:900;letter-spacing:2px;color:#fff}
+  #rotateHint p{margin-top:7px;font-size:13.5px;color:var(--dim);line-height:1.6}
+  #rotateDismiss{pointer-events:auto;margin-top:15px;padding:9px 22px;font-size:13.5px;font-weight:700;color:var(--ink);
+    background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;cursor:pointer}
+  #rotateDismiss:active{transform:scale(.95)}
+  @media (orientation:portrait){
+    body.touch:not(.rotate-dismissed) #rotateHint{display:flex}
+  }
+  /* 手机横屏（矮屏）：HUD 收紧不遮挡，开始界面一屏装下 */
+  @media (orientation:landscape) and (max-height:520px){
+    #status{width:min(228px,34vw);padding:7px 10px;top:calc(7px + env(safe-area-inset-top))}
+    #avatar{width:30px;height:30px;font-size:16px} #pname{font-size:13px} #plevel{font-size:11px}
+    .bar{height:10px;margin-top:4px} .bar.xp{height:5px}
+    #wallet{margin-top:5px;font-size:12px;gap:9px}
+    #rightTop{top:calc(7px + env(safe-area-inset-top));gap:6px}
+    #minimap{width:84px;height:84px} #mapWrap{padding:4px}
+    #quest{max-width:min(230px,32vw);padding:6px 10px}
+    #quest .qn{font-size:13px} #quest .qd{display:none} #quest .qdist{font-size:11px}
+    .sysBtn{width:34px;height:34px;font-size:15px;border-radius:10px}
+    #bossBar{width:min(440px,52vw);top:calc(7px + env(safe-area-inset-top));padding:5px 12px 8px}
+    #toast{top:15%} #interact{bottom:24%}
+    #joy{width:112px;height:112px;bottom:calc(16px + env(safe-area-inset-bottom))}
+    #joyKnob{width:50px;height:50px}
+    #btns{transform:scale(.86);transform-origin:bottom right;bottom:calc(8px + env(safe-area-inset-bottom))}
+    .screen{padding:12px 20px;justify-content:center;overflow-y:auto}
+    .kicker{font-size:11px;letter-spacing:4px}
+    h1.title{font-size:clamp(34px,9vh,52px);margin:4px 0 2px;letter-spacing:6px}
+    .subtitle{font-size:14px;letter-spacing:2px}
+    .chips{margin:10px 0 2px;gap:6px} .chip{padding:4px 10px;font-size:12px}
+    .bigBtn{margin-top:12px;padding:11px 44px;font-size:17px}
+    .ghostBtn{margin-top:8px;padding:8px 26px;font-size:14px}
+    .qualityRow{margin-top:9px}
+    .controls{display:none!important}
+    .stats{margin-top:10px} .stats div{padding:9px 14px} .stats .v{font-size:20px}
+    #hintBar{display:none}
+  }
   @media (max-width:640px){
     #minimap{width:92px;height:92px} #quest{max-width:52vw;padding:7px 10px}
     #quest .qn{font-size:13px}#quest .qd{display:none}
@@ -168,6 +226,8 @@
   <div class="chips"><span class="chip">🌲 幽暗森林</span><span class="chip">🏔️ 雪山之巅</span><span class="chip">🏜️ 烈日沙漠</span>
     <span class="chip">🏛️ 古代遗迹</span><span class="chip">🌆 未来城市</span><span class="chip">🕳️ 深渊地下城</span></div>
   <button class="bigBtn" id="btnStart">开始冒险</button>
+  <button class="ghostBtn" id="btnInstall" style="display:none">📲 安装成程序（添加到主屏幕）</button>
+  <div id="installTip" style="display:none;margin-top:10px;font-size:12.5px;color:var(--dim);line-height:1.6">iPhone：Safari 打开本页 → 点分享按钮 → 添加到主屏幕<br>装好后从桌面图标打开，就是全屏横屏程序</div>
   <div class="qualityRow">画质
     <button class="qBtn" data-q="low">流畅</button><button class="qBtn on" data-q="auto">自动</button><button class="qBtn" data-q="high">精美</button>
   </div>
@@ -209,6 +269,72 @@
 
 <div id="loading">正在打开星渊大陆…</div>
 
+<div id="rotateHint" aria-hidden="true">
+  <div class="card">
+    <div class="phone"></div>
+    <h2>请旋转手机，横屏游玩</h2>
+    <p>横屏视野更开阔，摇杆和技能键也不会挤<br>横过来提示会自动消失</p>
+    <button id="rotateDismiss">竖屏也能玩，先不转</button>
+  </div>
+</div>
+
+
+<script>
+/* ===== PWA：注册 service worker（相对路径，适配 /yang-space/ 子路径） ===== */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('adventure3d-sw.js').catch(function () {});
+  });
+}
+/* ===== 横屏：开始游戏时（用户手势内）尝试全屏 + 锁定横屏，失败静默 ===== */
+(function () {
+  var isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+  function tryLandscape() {
+    if (!isTouch) return;
+    var lock = function () {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          var p = screen.orientation.lock('landscape');
+          if (p && p.catch) p.catch(function () {});
+        }
+      } catch (e) {}
+    };
+    try {
+      var el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        var fp = el.requestFullscreen({ navigationUI: 'hide' });
+        if (fp && fp.then) fp.then(lock).catch(lock); else lock();
+      } else lock();
+    } catch (e) { lock(); }
+  }
+  var startBtn = document.getElementById('btnStart');
+  if (startBtn) startBtn.addEventListener('click', tryLandscape);
+  var dismiss = document.getElementById('rotateDismiss');
+  if (dismiss) dismiss.addEventListener('click', function () {
+    document.body.classList.add('rotate-dismissed');
+  });
+  /* ===== 安装成程序：安卓/桌面弹安装框，iPhone 显示手动步骤 ===== */
+  var deferredPrompt = null;
+  var installBtn = document.getElementById('btnInstall');
+  var installTip = document.getElementById('installTip');
+  var standalone = matchMedia('(display-mode: fullscreen)').matches ||
+    matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferredPrompt = e;
+    if (installBtn && !standalone) installBtn.style.display = '';
+  });
+  if (installBtn) installBtn.addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null; installBtn.style.display = 'none';
+    }).catch(function () {});
+  });
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && !standalone && installTip) installTip.style.display = '';
+})();
+</script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}
 </script>
