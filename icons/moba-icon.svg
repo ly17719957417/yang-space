@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123a42"/>
+      <stop offset="0.55" stop-color="#0a1f24"/>
+      <stop offset="1" stop-color="#1d2e4e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a0"/>
+      <stop offset="1" stop-color="#e08a2e"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaf6ff"/>
+      <stop offset="1" stop-color="#7ab8d8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="10" opacity="0.9"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#2ee6a8" stroke-width="3" opacity="0.55"/>
+  <!-- 左塔（蓝） -->
+  <g>
+    <path d="M118 356 L138 236 L178 236 L198 356 Z" fill="#2e6ab8"/>
+    <path d="M106 240 L158 186 L210 240 Z" fill="#39c2ff"/>
+    <polygon points="158,128 176,168 158,208 140,168" fill="#8be9ff"/>
+  </g>
+  <!-- 右塔（红） -->
+  <g>
+    <path d="M314 356 L334 236 L374 236 L394 356 Z" fill="#b83a2e"/>
+    <path d="M302 240 L354 186 L406 240 Z" fill="#ff5a4e"/>
+    <polygon points="354,128 372,168 354,208 336,168" fill="#ffb09a"/>
+  </g>
+  <!-- 中央神剑 -->
+  <g>
+    <polygon points="256,84 278,150 270,330 256,356 242,330 234,150" fill="url(#blade)"/>
+    <rect x="252" y="130" width="8" height="196" rx="4" fill="#7ae0ff"/>
+    <rect x="196" y="338" width="120" height="20" rx="9" fill="url(#gold)"/>
+    <rect x="244" y="356" width="24" height="52" rx="9" fill="#3a2c1c"/>
+    <circle cx="256" cy="424" r="17" fill="url(#gold)"/>
+  </g>
+  <!-- 闪电 -->
+  <polygon points="292,120 252,206 282,206 238,292 322,188 288,188 326,120" fill="#ffd76a" opacity="0.92"/>
+  <rect x="96" y="392" width="320" height="14" rx="7" fill="url(#gold)" opacity="0.85"/>
+</svg>

@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>云阙战纪 · 3D动作竞技 | 洋的空间</title>
+<meta name="description" content="原创3D动作竞技MOBA：三路推塔、野区打野、3v3团战、三段连招与华丽大招。手机横屏、电脑键鼠都能玩。">
+<meta name="theme-color" content="#0a1f24">
+<link rel="manifest" href="moba3d.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/moba-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=ly17719957417.github.io%2Fyang-space%2Ficons%2Fmoba-icon.svg&w=180&h=180&output=png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="云阙战纪">
+<style>
+  :root{
+    --ink:#f6eeda; --dim:#b9cdc2; --gold:#ffc65c; --jade:#2ee6a8; --verm:#ff5a4e;
+    --blue:#39c2ff; --glass:rgba(7,26,30,.62); --glass2:rgba(9,34,38,.82);
+    --line:rgba(255,198,92,.34);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a1f24;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;touch-action:none;
+    user-select:none;-webkit-user-select:none}
+  #game{position:fixed;inset:0}
+  canvas.webgl{display:block;width:100%;height:100%}
+  .hud{position:fixed;z-index:10;pointer-events:none}
+  .glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 8px 28px rgba(0,0,0,.38)}
+  /* 小地图 */
+  #minimapWrap{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
+    padding:5px;border-radius:16px}
+  #minimap{display:block;width:118px;height:118px;border-radius:12px}
+  /* 顶部比分 */
+  #scoreBar{top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:10px;padding:6px 16px;border-radius:999px;
+    font-weight:800;font-size:16px;white-space:nowrap}
+  #scoreBar .b{color:var(--blue)} #scoreBar .r{color:var(--verm)}
+  #scoreBar small{font-size:11px;color:var(--dim);font-weight:600}
+  #timer{color:var(--gold);font-variant-numeric:tabular-nums}
+  /* 右上按钮 */
+  #topBtns{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));
+    display:flex;gap:8px;pointer-events:auto}
+  .iconBtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);
+    background:var(--glass);color:var(--ink);font-size:18px;cursor:pointer;
+    backdrop-filter:blur(10px)}
+  .iconBtn:active{transform:scale(.94)}
+  /* 击杀播报 / 横幅 */
+  #feed{top:calc(56px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    text-align:center;font-size:13px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  #feed div{margin-top:3px;animation:feedIn .25s ease}
+  @keyframes feedIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+  #banner{top:26%;left:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;
+    transition:opacity .25s;font-weight:900;letter-spacing:4px;
+    font-size:clamp(30px,7vw,56px);color:var(--gold);
+    text-shadow:0 0 26px rgba(255,150,40,.75),0 4px 14px rgba(0,0,0,.8)}
+  #banner.show{opacity:1}
+  /* 目标血条 */
+  #targetBar{top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    width:min(300px,44vw);padding:6px 12px;display:none}
+  #targetName{font-size:12px;font-weight:700;text-align:center}
+  .bar{height:11px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;border-radius:6px;transition:width .15s ease}
+  #targetHp{background:linear-gradient(90deg,#ff5a4e,#ff9a5c)}
+  /* 左下状态 */
+  #status{left:calc(10px + env(safe-area-inset-left));
+    bottom:calc(148px + env(safe-area-inset-bottom));width:min(238px,40vw);padding:9px 12px}
+  #status .row{display:flex;align-items:center;gap:8px}
+  #avatar{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:19px;background:radial-gradient(circle at 35% 30%,#ffe9bb,#d98a2b 72%);
+    border:2px solid rgba(255,220,160,.85)}
+  #pname{font-weight:800;font-size:14px;letter-spacing:1px}
+  #plevel{font-size:12px;color:var(--gold);font-weight:800}
+  #hpFill{background:linear-gradient(90deg,#2ee6a8,#a8f06a)}
+  #mpFill{background:linear-gradient(90deg,#39c2ff,#7a6cff)}
+  #xpFill{background:linear-gradient(90deg,#ffc65c,#ff8a5c)}
+  .bar.small{height:7px}
+  #statLine{margin-top:5px;font-size:12px;color:var(--dim);display:flex;gap:10px;flex-wrap:wrap}
+  #statLine b{color:var(--gold)}
+  /* 连击 */
+  #combo{right:calc(16px + env(safe-area-inset-right));top:34%;text-align:right;opacity:0;
+    transition:opacity .2s}
+  #comboNum{font-size:40px;font-weight:900;color:var(--gold);
+    text-shadow:0 0 18px rgba(255,150,40,.8),0 3px 10px rgba(0,0,0,.8)}
+  #combo small{font-weight:800;letter-spacing:3px;color:var(--ink);
+    text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  /* 摇杆 */
+  #joyBase{left:calc(26px + env(safe-area-inset-left));
+    bottom:calc(24px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.06),rgba(255,255,255,.13));
+    border:1.5px solid rgba(255,255,255,.28);pointer-events:auto}
+  #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 30%,rgba(255,240,200,.95),rgba(217,138,43,.9));
+    box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  /* 技能按钮簇 */
+  #skills{right:calc(14px + env(safe-area-inset-right));
+    bottom:calc(14px + env(safe-area-inset-bottom));width:216px;height:196px;pointer-events:none}
+  .skillBtn{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.4);
+    color:#fff;font-weight:800;cursor:pointer;pointer-events:auto;overflow:hidden;
+    display:grid;place-items:center;text-align:center;line-height:1.15;
+    text-shadow:0 2px 6px rgba(0,0,0,.7);box-shadow:0 8px 22px rgba(0,0,0,.45)}
+  .skillBtn:active{transform:scale(.93)}
+  .skillBtn .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;
+    background:rgba(0,0,0,.55);color:#fff}
+  .skillBtn small{display:block;font-size:10px;font-weight:700;opacity:.95}
+  #btnAtk{right:0;bottom:0;width:92px;height:92px;font-size:30px;
+    background:radial-gradient(circle at 35% 30%,#ffd98a,#e08a2e 75%)}
+  #btnS1{right:104px;bottom:6px;width:62px;height:62px;font-size:22px;
+    background:radial-gradient(circle at 35% 30%,#8be9ff,#1d7fd6 78%)}
+  #btnS2{right:76px;bottom:84px;width:62px;height:62px;font-size:22px;
+    background:radial-gradient(circle at 35% 30%,#b6ffe2,#0f9d74 78%)}
+  #btnS3{right:8px;bottom:104px;width:62px;height:62px;font-size:22px;
+    background:radial-gradient(circle at 35% 30%,#d9b6ff,#6d3fd6 78%)}
+  #btnUlt{right:142px;bottom:76px;width:68px;height:68px;font-size:24px;
+    border-color:var(--gold);
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,#ff7a3c 60%,#d63a2e 90%);
+    box-shadow:0 0 22px rgba(255,150,40,.65)}
+  #btnDodge{right:150px;bottom:8px;width:52px;height:52px;font-size:19px;
+    background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(90,120,130,.75))}
+  /* 右中功能按钮 */
+  #sideBtns{right:calc(12px + env(safe-area-inset-right));top:38%;
+    display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+  .sideBtn{padding:8px 12px;border-radius:12px;border:1px solid var(--line);
+    background:var(--glass);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;
+    backdrop-filter:blur(10px)}
+  .sideBtn:active{transform:scale(.95)}
+  /* 伤害数字 */
+  #dmgLayer{inset:0;overflow:hidden}
+  .dmgNum{position:absolute;font-weight:900;font-size:17px;color:#fff;pointer-events:none;
+    text-shadow:0 2px 6px rgba(0,0,0,.85);transform:translate(-50%,-50%);white-space:nowrap}
+  /* 电影黑边 */
+  .cineBar{left:0;right:0;height:0;background:#000;transition:height .3s ease;z-index:9}
+  #cineTop{top:0}#cineBot{bottom:0}
+  body.cine .cineBar{height:7vh}
+  /* 复活遮罩 */
+  #respawn{inset:0;display:none;place-items:center;background:rgba(20,4,4,.45);z-index:20;
+    text-align:center}
+  #respawn h2{font-size:34px;letter-spacing:4px;color:var(--verm)}
+  #respawn p{margin-top:8px;color:var(--ink);font-weight:700}
+  /* 全屏面板 */
+  .screen{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;
+    background:radial-gradient(ellipse at 50% 30%,rgba(23,74,80,.88),rgba(5,18,22,.94))}
+  .panel{width:min(860px,96vw);max-height:94vh;overflow:auto;text-align:center;padding:26px 28px;
+    border-radius:22px;background:var(--glass2);border:1px solid var(--line);
+    box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .panel h1{font-size:clamp(34px,7vw,58px);letter-spacing:8px;color:var(--gold);
+    text-shadow:0 0 30px rgba(255,170,60,.5)}
+  .panel .sub{margin-top:8px;color:var(--dim);font-size:14px;line-height:1.7}
+  #heroCards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:20px 0 6px}
+  .heroCard{width:230px;text-align:left;padding:16px;border-radius:16px;cursor:pointer;
+    background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);color:var(--ink);
+    transition:transform .15s,border-color .15s}
+  .heroCard:hover{transform:translateY(-3px)}
+  .heroCard.sel{border-color:var(--gold);background:rgba(255,198,92,.12);
+    box-shadow:0 0 24px rgba(255,180,70,.35)}
+  .heroCard .face{font-size:38px}
+  .heroCard h3{margin:6px 0 2px;font-size:18px}
+  .heroCard .role{font-size:12px;color:var(--jade);font-weight:800;letter-spacing:2px}
+  .heroCard p{margin-top:8px;font-size:12.5px;line-height:1.65;color:var(--dim)}
+  .heroCard .sk{margin-top:8px;font-size:12px;line-height:1.8;color:var(--ink)}
+  .bigBtn{margin-top:18px;padding:14px 52px;border:none;border-radius:999px;cursor:pointer;
+    font-size:19px;font-weight:900;letter-spacing:4px;color:#3a2200;
+    background:linear-gradient(180deg,#ffe2a0,#ffb84d);box-shadow:0 10px 30px rgba(255,170,60,.4)}
+  .bigBtn:active{transform:scale(.96)}
+  .ghostBtn{margin-top:12px;padding:10px 30px;border-radius:999px;cursor:pointer;font-size:15px;
+    font-weight:700;color:var(--ink);background:transparent;border:1px solid var(--line)}
+  #endStats{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin-top:16px;
+    font-size:15px;color:var(--dim)}
+  #endStats b{display:block;font-size:26px;color:var(--gold)}
+  .hidden{display:none!important}
+  /* 竖屏提示 */
+  #rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;
+    background:rgba(5,18,22,.92);padding:24px}
+  #rotate .phone{font-size:64px;animation:rot 1.6s ease-in-out infinite}
+  @keyframes rot{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+  #rotate h2{margin-top:16px;letter-spacing:3px}
+  #rotate p{margin-top:8px;color:var(--dim);font-size:14px;line-height:1.7}
+  @media (orientation:portrait){
+    #rotate{display:grid}
+    #rotate.dismissed{display:none}
+  }
+  @media (max-height:500px){
+    #minimap{width:88px;height:88px}
+    #status{bottom:calc(138px + env(safe-area-inset-bottom));width:min(210px,38vw);padding:7px 10px}
+    #skills{transform:scale(.88);transform-origin:bottom right}
+    #joyBase{width:104px;height:104px}
+    .panel{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud cineBar" id="cineTop"></div>
+<div class="hud cineBar" id="cineBot"></div>
+
+<div class="hud glass" id="minimapWrap"><canvas id="minimap" width="236" height="236"></canvas></div>
+<div class="hud glass" id="scoreBar">
+  <span class="b" id="blueKills">0</span><small>塔 <span id="blueTowers">0</span></small>
+  <span id="timer">00:00</span>
+  <small>塔 <span id="redTowers">0</span></small><span class="r" id="redKills">0</span>
+</div>
+<div class="hud" id="topBtns">
+  <button class="iconBtn" id="muteBtn" title="声音">🔊</button>
+  <button class="iconBtn" id="pauseBtn" title="暂停">⏸</button>
+</div>
+<div class="hud" id="feed"></div>
+<div class="hud" id="banner"></div>
+<div class="hud glass" id="targetBar">
+  <div id="targetName">目标</div>
+  <div class="bar"><i id="targetHp"></i></div>
+</div>
+
+<div class="hud glass" id="status">
+  <div class="row"><div id="avatar">🗡️</div>
+    <div><div id="pname">澜锋</div><div id="plevel">Lv.1</div></div>
+  </div>
+  <div class="bar"><i id="hpFill"></i></div>
+  <div class="bar small"><i id="mpFill"></i></div>
+  <div class="bar small"><i id="xpFill"></i></div>
+  <div id="statLine">
+    <span>❤️ <span id="hpText">0/0</span></span>
+    <span>🪙 <b id="goldText">0</b></span>
+    <span>⚔️ <span id="kdaText">0/0/0</span></span>
+    <span id="buffText"></span>
+  </div>
+</div>
+
+<div class="hud" id="combo"><div id="comboNum">0</div><small>连击</small></div>
+
+<div class="hud" id="joyBase"><div id="joyKnob"></div></div>
+<div class="hud" id="skills">
+  <button class="skillBtn" id="btnUlt">🌩️<small>大招</small></button>
+  <button class="skillBtn" id="btnS3">⚡<small>三技能</small></button>
+  <button class="skillBtn" id="btnS2">❄️<small>二技能</small></button>
+  <button class="skillBtn" id="btnS1">🌪️<small>一技能</small></button>
+  <button class="skillBtn" id="btnDodge">💨<small>闪避</small></button>
+  <button class="skillBtn" id="btnAtk">⚔️<small>普攻</small></button>
+</div>
+<div class="hud" id="sideBtns">
+  <button class="sideBtn" id="btnShop">🛒 强化</button>
+  <button class="sideBtn" id="btnHeal">🧪 药水</button>
+  <button class="sideBtn" id="btnRecall">🏠 回城</button>
+</div>
+
+<div class="hud" id="dmgLayer"></div>
+<div class="hud" id="respawn"><div><h2>你被击倒了</h2><p id="respawnText">复活中…</p></div></div>
+
+<div class="screen" id="startScreen">
+  <div class="panel">
+    <h1>云阙战纪</h1>
+    <p class="sub">原创 3D 动作竞技 · 三路推塔 · 野区打野 · 3v3 团战<br>
+    推掉任意一路两座塔后攻破敌方水晶获胜。选一位英雄出战：</p>
+    <div id="heroCards"></div>
+    <button class="bigBtn" id="startBtn">开始战斗</button>
+    <p class="sub" style="margin-top:14px">
+      手机：左摇杆移动 · 右下普攻/技能（按住拖动瞄准，松手释放）· 横屏玩<br>
+      电脑：WASD 移动 · J/鼠标左键普攻 · K/L/U 技能 · R 大招 · Shift 闪避 · B 回城 · H 药水
+    </p>
+  </div>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <div class="panel">
+    <h1 style="font-size:36px">暂停</h1>
+    <p class="sub">操作：摇杆/WASD 移动，普攻三段连招，技能按住拖动瞄准。<br>
+    击杀小兵野怪得金币经验，🛒 强化买装备，血少回城补给。</p>
+    <button class="bigBtn" id="resumeBtn">继续战斗</button><br>
+    <button class="ghostBtn" id="restartBtn1">重新开始</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="endScreen">
+  <div class="panel">
+    <h1 id="endTitle">胜利</h1>
+    <p class="sub" id="endSub"></p>
+    <div id="endStats"></div>
+    <button class="bigBtn" id="restartBtn2">再来一局</button>
+  </div>
+</div>
+
+<div id="rotate">
+  <div>
+    <div class="phone">📱</div>
+    <h2>请横屏游玩</h2>
+    <p>把手机横过来，战场更宽、技能更好按。</p>
+    <button class="ghostBtn" id="rotateOk">仍然继续</button>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+/* ================= 纯逻辑（可独立测试） ================= */
+/*PURE-BEGIN*/
+const PURE = {
+  clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
+  lerp:(a,b,t)=>a+(b-a)*t,
+  dist2:(ax,az,bx,bz)=>{const dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;},
+  // 伤害：护甲减免，暴击1.7倍
+  calcDamage(raw,def,crit){ const d = raw*100/(100+Math.max(0,def)); return crit? d*1.7 : d; },
+  // 升到下一级所需经验
+  xpNeed(level){ return 90 + level*55; },
+  // 等级属性成长
+  levelStats(base,level){ const n=level-1; return {
+    maxHp: base.hp + n*base.hpGrow, atk: base.atk + n*base.atkGrow,
+    def: base.def + n*3.2 }; },
+  // 三路路径点（蓝方基地在西南，红方在东北）
+  lanes(){
+    const B=[-48,48], R=[48,-48];
+    return [
+      {name:'上路', pts:[B,[-48,-20],[-48,-48],[-20,-48],R]},
+      {name:'中路', pts:[B,[-30,30],[-14,14],[0,0],[14,-14],[30,-30],R]},
+      {name:'下路', pts:[B,[20,48],[48,48],[48,20],R]},
+    ];
+  },
+  // 沿路径取距起点比例 t 处坐标
+  pointOnPath(pts,t){
+    let total=0; const segs=[];
+    for(let i=0;i<pts.length-1;i++){ const d=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);
+      segs.push(d); total+=d; }
+    let want=total*PURE.clamp(t,0,1);
+    for(let i=0;i<segs.length;i++){
+      if(want<=segs[i]){ const k=segs[i]?want/segs[i]:0;
+        return [PURE.lerp(pts[i][0],pts[i+1][0],k), PURE.lerp(pts[i][1],pts[i+1][1],k)]; }
+      want-=segs[i];
+    }
+    return pts[pts.length-1].slice();
+  },
+  // 塔的保护规则：内塔需外塔先倒；水晶需任意一路两塔全倒
+  canDamageTower(towersAlive){ return towersAlive; }, // towersAlive: 该目标之前的塔是否已倒
+  baseVulnerable(laneTowersAlive){ return laneTowersAlive.some(pair=>pair[0]===0&&pair[1]===0); },
+  // 胜负判定
+  checkWin(blueBaseHp,redBaseHp){
+    if(redBaseHp<=0) return 0; if(blueBaseHp<=0) return 1; return -1;
+  },
+  respawnTime(level){ return 4 + level*1.1; },
+  fmtTime(s){ const m=Math.floor(s/60), ss=Math.floor(s%60);
+    return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'); },
+};
+/*PURE-END*/
+
+/* ================= 配置 ================= */
+const TEAM_COLOR=[0x39c2ff,0xff5a4e];
+const CLASSES={
+  blade:{name:'澜锋',title:'疾风剑客',face:'🗡️',role:'近战 · 连招爆发',ranged:false,
+    hp:1080,hpGrow:128,atk:96,atkGrow:10,def:26,speed:6.6,range:2.7,atkSpeed:1.18,crit:0.16,
+    main:0x1d7fd6,trim:0xffc65c,hair:0x22304a,cape:0x14406e,weapon:'sword',element:0x7ae0ff,
+    desc:'三段剑招横斩、竖劈、旋斩衔接，技能带剑气、霜环与雷闪，大招引万剑天雷。',
+    skills:[
+      {name:'疾风剑气',icon:'🌪️',type:'line',cd:5,mp:34,dmg:1.55,speed:26,range:13,width:1.5,color:0x7ae0ff},
+      {name:'霜环',icon:'❄️',type:'aoeSelf',cd:9,mp:44,dmg:1.15,radius:4.6,slow:0.55,slowT:1.6,stun:0.45,color:0xaee9ff},
+      {name:'雷闪突进',icon:'⚡',type:'dash',cd:7,mp:36,dmg:1.25,dist:7.5,color:0xffe27a},
+      {name:'万剑天雷',icon:'🌩️',type:'ultRain',cd:38,mp:90,dmg:0.85,radius:7.5,hits:9,color:0xffd76a},
+    ]},
+  bow:{name:'焰羽',title:'烈焰弓手',face:'🏹',role:'远程 · 持续输出',ranged:true,
+    hp:920,hpGrow:104,atk:88,atkGrow:11,def:18,speed:6.4,range:8.6,atkSpeed:1.28,crit:0.22,
+    main:0xd6542e,trim:0xffd76a,hair:0x5a2418,cape:0x7a2e1a,weapon:'bow',element:0xffa04d,
+    desc:'远程点射走位拉扯，穿云箭贯穿一线，焰雨覆盖战场，大招万箭齐发。',
+    skills:[
+      {name:'穿云箭',icon:'➹',type:'line',cd:5,mp:32,dmg:1.7,speed:34,range:15,width:1.2,color:0xffc65c},
+      {name:'焰雨',icon:'🔥',type:'aoeTarget',cd:10,mp:48,dmg:1.5,radius:4.4,range:11,color:0xff7a3c},
+      {name:'疾风步',icon:'🍃',type:'dash',cd:8,mp:30,dmg:0,dist:6.5,haste:0.4,hasteT:2.2,color:0xa8f06a},
+      {name:'万箭齐发',icon:'🎇',type:'ultCone',cd:36,mp:88,dmg:0.62,range:13,hits:12,color:0xff9a5c},
+    ]},
+  guard:{name:'岩铠',title:'山岳守卫',face:'🛡️',role:'坦克 · 控制开团',ranged:false,
+    hp:1420,hpGrow:168,atk:80,atkGrow:8,def:42,speed:6.0,range:2.8,atkSpeed:0.95,crit:0.08,
+    main:0x2e8a6a,trim:0xd8c98a,hair:0x2a2a2a,cape:0x1d5a44,weapon:'hammer',element:0x8af0c8,
+    desc:'血厚甲高，裂地锤眩晕、岩盾承伤、冲锋击飞，大招山崩地裂掀翻全场。',
+    skills:[
+      {name:'裂地锤',icon:'🔨',type:'aoeFront',cd:6,mp:36,dmg:1.35,radius:4.2,stun:0.8,color:0xd8c98a},
+      {name:'岩盾',icon:'🪨',type:'shield',cd:12,mp:44,shield:0.22,heal:0.10,color:0x8af0c8},
+      {name:'山岳冲锋',icon:'🐂',type:'dash',cd:9,mp:38,dmg:1.1,dist:8,launch:1,color:0xa8d88a},
+      {name:'山崩地裂',icon:'🌋',type:'ultQuake',cd:40,mp:92,dmg:2.3,radius:8,launch:1,color:0xffb84d},
+    ]},
+};
+const ENEMY_DEFS=[
+  {cls:'blade',name:'影镰',main:0x5a2e8a,trim:0xc89aff,cape:0x2e144e,hair:0x1a1026,lane:1},
+  {cls:'bow',name:'霜语',main:0x3a6ad6,trim:0xaee9ff,cape:0x1a3a7a,hair:0xd8ecff,lane:0},
+  {cls:'guard',name:'熔心',main:0x8a3a2e,trim:0xffb84d,cape:0x4e1a14,hair:0x33150f,lane:2},
+];
+const ITEMS=[
+  {name:'精钢长剑',icon:'🗡️',cost:350,atk:22},
+  {name:'疾行之靴',icon:'👢',cost:400,speed:0.7},
+  {name:'生命水晶',icon:'💎',cost:450,hp:320},
+  {name:'暴击刃',icon:'✨',cost:650,atk:26,crit:0.14},
+  {name:'玄铁重甲',icon:'🛡️',cost:700,hp:420,def:26},
+  {name:'破军之锋',icon:'⚔️',cost:950,atk:48},
+  {name:'不灭之心',icon:'❤️',cost:1100,hp:650,regen:6},
+  {name:'云阙神剑',icon:'🌟',cost:1400,atk:70,crit:0.12,speed:0.4},
+];
+const LANES=PURE.lanes();
+const MAP_R=58;
+
+/* ================= 音频（合成） ================= */
+const AudioSys={ctx:null,muted:false,bgmTimer:0,noteIdx:0,
+  init(){ if(this.ctx) return; try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} },
+  tone(f,dur,type,vol,slide){ if(!this.ctx||this.muted) return;
+    const t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);
+    g.gain.setValueAtTime(vol||0.12,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t+dur+0.02); },
+  noise(dur,vol,fc){ if(!this.ctx||this.muted) return;
+    const t=this.ctx.currentTime,len=this.ctx.sampleRate*dur,
+      buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const s=this.ctx.createBufferSource(); s.buffer=buf;
+    const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=fc||1200;
+    const g=this.ctx.createGain(); g.gain.value=vol||0.15;
+    s.connect(f).connect(g).connect(this.ctx.destination); s.start(t); },
+  swing(){ this.noise(0.12,0.10,2400); },
+  hit(crit){ this.noise(0.09,crit?0.22:0.13,crit?900:1400); if(crit) this.tone(880,0.12,'triangle',0.10,-300); },
+  hurt(){ this.tone(180,0.14,'sawtooth',0.07,-70); },
+  skill(){ this.tone(520,0.22,'triangle',0.10,420); this.noise(0.18,0.07,3000); },
+  ult(){ this.tone(196,0.7,'sawtooth',0.10,392); this.noise(0.6,0.14,700); },
+  boom(){ this.noise(0.5,0.26,220); this.tone(70,0.5,'sine',0.22,-30); },
+  coin(){ this.tone(1320,0.09,'square',0.05); setTimeout(()=>this.tone(1760,0.12,'square',0.05),60); },
+  level(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,0.22,'triangle',0.11),i*90)); },
+  kill(){ this.tone(784,0.16,'triangle',0.12); setTimeout(()=>this.tone(1175,0.24,'triangle',0.12),110); },
+  death(){ this.tone(392,0.6,'triangle',0.12,-220); },
+  tower(){ this.boom(); setTimeout(()=>this.tone(587,0.4,'triangle',0.12),200); },
+  bgm(dt){ if(!this.ctx||this.muted) return; this.bgmTimer-=dt;
+    if(this.bgmTimer<=0){ this.bgmTimer=0.42;
+      const scale=[262,294,330,392,440,523,587,659];
+      const seq=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,1];
+      const n=scale[seq[this.noteIdx%seq.length]]; this.noteIdx++;
+      this.tone(n,0.5,'triangle',0.028);
+      if(this.noteIdx%8===0) this.tone(131,1.6,'sine',0.045);
+    } },
+};
+
+/* ================= 场景 ================= */
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.domElement.className='webgl';
+$('game').appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x9fd4c8,70,190);
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,400);
+camera.position.set(-48,30,70);
+
+const hemi=new THREE.HemisphereLight(0xcfeee8,0x3a5a44,0.95); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe6bb,2.1);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536);
+sun.shadow.camera.left=-46; sun.shadow.camera.right=46;
+sun.shadow.camera.top=46; sun.shadow.camera.bottom=-46;
+sun.shadow.camera.near=5; sun.shadow.camera.far=140;
+sun.shadow.bias=-0.0006;
+scene.add(sun); scene.add(sun.target);
+const amb=new THREE.AmbientLight(0xffffff,0.22); scene.add(amb);
+
+// 天空渐变球
+{
+  const skyGeo=new THREE.SphereGeometry(260,24,14);
+  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:{top:{value:new THREE.Color(0x2e7fb8)},mid:{value:new THREE.Color(0x9fd4c8)},
+      bot:{value:new THREE.Color(0xffe0b0)}},
+    vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP;'+
+      'void main(){ float h=normalize(vP).y; vec3 c=h>0.18? mix(mid,top,smoothstep(0.18,0.75,h))'+
+      ' : mix(bot,mid,smoothstep(-0.12,0.18,h)); gl_FragColor=vec4(c,1.0); }'});
+  scene.add(new THREE.Mesh(skyGeo,skyMat));
+}
+const MAT={
+  std:(c,r=0.75,m=0.05)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),
+  glow:(c,i=1.6)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i,roughness:0.4}),
+};
+const colliders=[]; // {x,z,r}
+const animated=[];  // {fn(t,dt)}
+
+/* ---- 地面（画布纹理画地图） ---- */
+function groundTexture(){
+  const S=1024,c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d');
+  const W=v=>(v+62)/124*S;
+  const grad=g.createLinearGradient(0,0,S,S);
+  grad.addColorStop(0,'#4a8a52'); grad.addColorStop(0.5,'#57a05c'); grad.addColorStop(1,'#478550');
+  g.fillStyle=grad; g.fillRect(0,0,S,S);
+  // 草地斑驳
+  for(let i=0;i<2600;i++){ g.fillStyle=`rgba(${40+Math.random()*50|0},${110+Math.random()*60|0},${50+Math.random()*40|0},0.25)`;
+    g.beginPath(); g.arc(Math.random()*S,Math.random()*S,2+Math.random()*7,0,7); g.fill(); }
+  // 野区深色林地
+  g.fillStyle='rgba(28,74,44,0.5)';
+  [[-26,-6,20],[6,-30,18],[26,8,20],[-8,28,17],[-34,14,13],[34,-14,13]].forEach(([x,z,r])=>{
+    g.beginPath(); g.arc(W(x),W(z),r/124*S,0,7); g.fill(); });
+  // 河道（西北-东南，穿过中路）
+  g.strokeStyle='#3f9db8'; g.lineCap='round';
+  g.lineWidth=9/124*S;
+  g.beginPath(); g.moveTo(W(-56),W(-56)); g.quadraticCurveTo(W(-6),W(8),W(56),W(56)); g.stroke();
+  g.strokeStyle='rgba(180,240,255,0.55)'; g.lineWidth=3.4/124*S;
+  g.beginPath(); g.moveTo(W(-56),W(-54)); g.quadraticCurveTo(W(-4),W(10),W(56),W(58)); g.stroke();
+  // 三路石板路
+  LANES.forEach(lane=>{
+    g.strokeStyle='#b8a888'; g.lineWidth=6.4/124*S; g.lineJoin='round';
+    g.beginPath(); lane.pts.forEach((p,i)=>i?g.lineTo(W(p[0]),W(p[1])):g.moveTo(W(p[0]),W(p[1]))); g.stroke();
+    g.strokeStyle='#cdbb96'; g.lineWidth=4.6/124*S;
+    g.beginPath(); lane.pts.forEach((p,i)=>i?g.lineTo(W(p[0]),W(p[1])):g.moveTo(W(p[0]),W(p[1]))); g.stroke();
+    // 石板缝
+    g.strokeStyle='rgba(120,105,80,0.5)'; g.lineWidth=1.4;
+    for(let t=0.02;t<1;t+=0.022){ const [x,z]=PURE.pointOnPath(lane.pts,t);
+      g.beginPath(); g.arc(W(x),W(z),2.3/124*S,0,7); g.stroke(); }
+  });
+  // 基地广场
+  [[-48,48,'#2e6ab8'],[48,-48,'#b83a2e']].forEach(([x,z,col])=>{
+    g.fillStyle='#c9b892';
+    g.beginPath(); g.arc(W(x),W(z),11/124*S,0,7); g.fill();
+    g.strokeStyle=col; g.lineWidth=5;
+    g.beginPath(); g.arc(W(x),W(z),9.4/124*S,0,7); g.stroke();
+    g.strokeStyle='rgba(255,220,150,0.8)'; g.lineWidth=2.4;
+    g.beginPath(); g.arc(W(x),W(z),6.2/124*S,0,7); g.stroke();
+  });
+  const tex=new THREE.CanvasTexture(c);
+  tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4;
+  return tex;
+}
+{
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(124,124),
+    new THREE.MeshStandardMaterial({map:groundTexture(),roughness:0.95}));
+  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  // 地图外围远山
+  const mMat=MAT.std(0x3d6a58,1), snowMat=MAT.std(0xeaf4f2,0.9);
+  for(let i=0;i<42;i++){ const a=i/42*Math.PI*2, r=86+Math.random()*26;
+    const h=16+Math.random()*22;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(13+Math.random()*10,h,6),mMat);
+    m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r); m.rotation.y=Math.random()*3; scene.add(m);
+    const s=new THREE.Mesh(new THREE.ConeGeometry(4.4,h*0.32,6),snowMat);
+    s.position.set(m.position.x,h-h*0.16-1,m.position.z); scene.add(s);
+  }
+  // 云
+  const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.75,roughness:1});
+  const clouds=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),cloudMat,60);
+  const dummy=new THREE.Object3D(); const cloudData=[];
+  for(let i=0;i<60;i++){ cloudData.push({x:(Math.random()-0.5)*220,y:42+Math.random()*18,
+    z:(Math.random()-0.5)*220,s:5+Math.random()*9,v:0.5+Math.random()*0.8}); }
+  scene.add(clouds);
+  animated.push((t,dt)=>{ cloudData.forEach((cl,i)=>{ cl.x+=cl.v*dt; if(cl.x>130)cl.x=-130;
+    dummy.position.set(cl.x,cl.y,cl.z); dummy.scale.set(cl.s,cl.s*0.32,cl.s*0.6);
+    dummy.rotation.set(0,0,0); dummy.updateMatrix(); clouds.setMatrixAt(i,dummy.matrix); });
+    clouds.instanceMatrix.needsUpdate=true; });
+}
+function distToSeg(px,pz,ax,az,bx,bz){
+  const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;
+  let t=((px-ax)*dx+(pz-az)*dz)/L2; t=PURE.clamp(t,0,1);
+  return Math.hypot(px-(ax+dx*t),pz-(az+dz*t));
+}
+function distToLanes(x,z){ let m=1e9;
+  LANES.forEach(l=>{ for(let i=0;i<l.pts.length-1;i++)
+    m=Math.min(m,distToSeg(x,z,l.pts[i][0],l.pts[i][1],l.pts[i+1][0],l.pts[i+1][1])); });
+  return m; }
+function scatterPos(minLaneDist){
+  for(let i=0;i<40;i++){ const x=(Math.random()-0.5)*112, z=(Math.random()-0.5)*112;
+    if(Math.hypot(x+48,z-48)<14||Math.hypot(x-48,z+48)<14) continue;
+    if(distToLanes(x,z)<minLaneDist) continue;
+    return [x,z]; }
+  return null;
+}
+/* ---- 植被与装饰（实例化） ---- */
+{
+  const dummy=new THREE.Object3D();
+  const N_TREE=130;
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.26,1.6,6),MAT.std(0x6a4a30,1),N_TREE);
+  const canopy=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.35,1),MAT.std(0x2e7a44,0.95),N_TREE);
+  const canopy2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.95,1),MAT.std(0x3f9a52,0.95),N_TREE);
+  trunk.castShadow=canopy.castShadow=true;
+  const col=new THREE.Color();
+  let placed=0;
+  for(let i=0;i<N_TREE;i++){ const p=scatterPos(4.6); if(!p) continue; placed++;
+    const s=0.8+Math.random()*0.9;
+    dummy.position.set(p[0],0.8*s,p[1]); dummy.scale.setScalar(s); dummy.rotation.set(0,Math.random()*3,0);
+    dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=(1.6+1.0)*s; dummy.updateMatrix(); canopy.setMatrixAt(i,dummy.matrix);
+    canopy.setColorAt(i,col.setHSL(0.34+Math.random()*0.06,0.55,0.3+Math.random()*0.14));
+    dummy.position.y=(1.6+1.9)*s; dummy.position.x+=0.3; dummy.updateMatrix();
+    canopy2.setMatrixAt(i,dummy.matrix);
+    colliders.push({x:p[0],z:p[1],r:0.55*s});
+  }
+  trunk.count=canopy.count=canopy2.count=placed;
+  scene.add(trunk,canopy,canopy2);
+  // 樱花树（河边粉色）
+  const N_SAK=26;
+  const sakTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.24,1.9,6),MAT.std(0x5a3d2e,1),N_SAK);
+  const sak=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5,1),MAT.std(0xf2a8c0,0.95),N_SAK);
+  sak.castShadow=true; let sp=0;
+  for(let i=0;i<N_SAK;i++){ const t=Math.random(), x=PURE.lerp(-50,50,t)+(Math.random()-0.5)*14,
+      z=PURE.lerp(-50,50,t)+(Math.random()-0.5)*14;
+    if(distToLanes(x,z)<4.2||Math.abs(x)>56||Math.abs(z)>56) continue;
+    const s=0.85+Math.random()*0.6;
+    dummy.position.set(x,0.95*s,z); dummy.scale.setScalar(s); dummy.rotation.set(0,Math.random()*3,0);
+    dummy.updateMatrix(); sakTrunk.setMatrixAt(sp,dummy.matrix);
+    dummy.position.y=2.9*s; dummy.updateMatrix(); sak.setMatrixAt(sp,dummy.matrix);
+    sak.setColorAt(sp,col.setHSL(0.94,0.6,0.72+Math.random()*0.12));
+    colliders.push({x,z,r:0.5*s}); sp++; }
+  sakTrunk.count=sak.count=sp; scene.add(sakTrunk,sak);
+  // 竹林
+  const N_BAM=160;
+  const bam=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.09,4.6,5),MAT.std(0x4a9a58,0.9),N_BAM);
+  let bp=0;
+  for(let i=0;i<N_BAM;i++){ const p=scatterPos(4.4); if(!p) continue;
+    dummy.position.set(p[0],2.3,p[1]); dummy.scale.set(1,0.8+Math.random()*0.5,1);
+    dummy.rotation.set((Math.random()-0.5)*0.07,0,(Math.random()-0.5)*0.07);
+    dummy.updateMatrix(); bam.setMatrixAt(bp++,dummy.matrix); }
+  bam.count=bp; scene.add(bam);
+  // 岩石
+  const N_ROCK=54;
+  const rock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.9,0),MAT.std(0x8a9296,1),N_ROCK);
+  rock.castShadow=true; let rp=0;
+  for(let i=0;i<N_ROCK;i++){ const p=scatterPos(4.2); if(!p) continue;
+    const s=0.5+Math.random()*1.3;
+    dummy.position.set(p[0],0.35*s,p[1]); dummy.scale.set(s,s*0.75,s);
+    dummy.rotation.set(Math.random(),Math.random()*3,Math.random());
+    dummy.updateMatrix(); rock.setMatrixAt(rp++,dummy.matrix);
+    if(s>0.9) colliders.push({x:p[0],z:p[1],r:0.8*s}); }
+  rock.count=rp; scene.add(rock);
+  // 草丛与花
+  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.22,0.62,5),MAT.std(0x4fae56,1),520);
+  for(let i=0;i<520;i++){ const x=(Math.random()-0.5)*114,z=(Math.random()-0.5)*114;
+    dummy.position.set(x,0.3,z); dummy.scale.setScalar(0.7+Math.random());
+    dummy.rotation.set(0,Math.random()*3,0); dummy.updateMatrix(); grass.setMatrixAt(i,dummy.matrix);
+    grass.setColorAt(i,col.setHSL(0.33,0.6,0.32+Math.random()*0.16)); }
+  scene.add(grass);
+  const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(0.11,6,5),MAT.glow(0xffc65c,0.7),220);
+  for(let i=0;i<220;i++){ const x=(Math.random()-0.5)*112,z=(Math.random()-0.5)*112;
+    dummy.position.set(x,0.24,z); dummy.scale.setScalar(0.8+Math.random()*0.8);
+    dummy.rotation.set(0,0,0); dummy.updateMatrix(); flowers.setMatrixAt(i,dummy.matrix);
+    flowers.setColorAt(i,col.setHSL(Math.random(),0.75,0.68)); }
+  scene.add(flowers);
+  // 路边石灯笼
+  const poleMat=MAT.std(0x7a8288,1), lampMat=MAT.glow(0xffc65c,1.9);
+  LANES.forEach(lane=>{ for(let t=0.08;t<0.95;t+=0.11){
+    const [x,z]=PURE.pointOnPath(lane.pts,t);
+    const [x2,z2]=PURE.pointOnPath(lane.pts,Math.min(1,t+0.01));
+    const dx=x2-x,dz=z2-z,L=Math.hypot(dx,dz)||1, side=(t*100%2<1)?1:-1;
+    const lx=x-dz/L*4.1*side, lz=z+dx/L*4.1*side;
+    const grp=new THREE.Group(); grp.position.set(lx,0,lz);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,1.7,6),poleMat);
+    pole.position.y=0.85; pole.castShadow=true; grp.add(pole);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.44),lampMat);
+    lamp.position.y=1.95; grp.add(lamp);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(0.46,0.34,4),MAT.std(0x3a4a52,0.9));
+    roof.position.y=2.34; roof.rotation.y=Math.PI/4; grp.add(roof);
+    scene.add(grp);
+  }});
+  // 野区水晶簇
+  const cryMat=MAT.glow(0x6ae8d8,1.1);
+  for(let i=0;i<14;i++){ const p=scatterPos(5); if(!p) continue;
+    const grp=new THREE.Group(); grp.position.set(p[0],0,p[1]);
+    for(let k=0;k<3;k++){ const h=0.8+Math.random()*1.5;
+      const cry=new THREE.Mesh(new THREE.OctahedronGeometry(0.34,0),cryMat);
+      cry.scale.y=h/0.68; cry.position.set((Math.random()-0.5)*0.9,h/2,(Math.random()-0.5)*0.9);
+      cry.rotation.z=(Math.random()-0.5)*0.5; grp.add(cry); }
+    scene.add(grp);
+    animated.push(t=>{ grp.rotation.y=Math.sin(t*0.7+p[0])*0.14; });
+  }
+}
+
+/* ================= 粒子 / 特效池 ================= */
+const P_MAX=1100;
+const pGeo=new THREE.BufferGeometry();
+const pPos=new Float32Array(P_MAX*3), pCol=new Float32Array(P_MAX*3), pSize=new Float32Array(P_MAX);
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+pGeo.setAttribute('psize',new THREE.BufferAttribute(pSize,1));
+const pMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:'attribute float psize; varying vec3 vC; void main(){ vC=color;'+
+    ' vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=psize*(160.0/-mv.z);'+
+    ' gl_Position=projectionMatrix*mv; }',
+  fragmentShader:'varying vec3 vC; void main(){ vec2 d=gl_PointCoord-0.5;'+
+    ' float a=smoothstep(0.5,0.05,length(d)); gl_FragColor=vec4(vC,a); }',
+  vertexColors:true});
+const points=new THREE.Points(pGeo,pMat); points.frustumCulled=false; scene.add(points);
+const particles=[]; let pCursor=0;
+for(let i=0;i<P_MAX;i++) particles.push({life:0,max:1,x:0,y:-50,z:0,vx:0,vy:0,vz:0,g:0,r:1,gc:1,b:1,size:1});
+const tmpColor=new THREE.Color();
+function spawnParticles(x,y,z,n,color,opt={}){
+  tmpColor.set(color);
+  for(let i=0;i<n;i++){ const p=particles[pCursor]; pCursor=(pCursor+1)%P_MAX;
+    const a=Math.random()*Math.PI*2, sp=(opt.speed||4)*(0.35+Math.random()*0.85);
+    p.x=x+(Math.random()-0.5)*(opt.spread||0.4); p.y=y+(Math.random()-0.5)*(opt.spread||0.4);
+    p.z=z+(Math.random()-0.5)*(opt.spread||0.4);
+    p.vx=Math.cos(a)*sp*(opt.flat?1:0.7)+(opt.vx||0);
+    p.vz=Math.sin(a)*sp*(opt.flat?1:0.7)+(opt.vz||0);
+    p.vy=(opt.up!==undefined?opt.up:3.2)*(0.4+Math.random());
+    p.g=opt.gravity!==undefined?opt.gravity:-6;
+    p.max=p.life=(opt.life||0.65)*(0.6+Math.random()*0.8);
+    const v=0.75+Math.random()*0.45;
+    p.r=tmpColor.r*v; p.gc=tmpColor.g*v; p.b=tmpColor.b*v;
+    p.size=(opt.size||1.5)*(0.7+Math.random()*0.7);
+  }
+}
+function updateParticles(dt){
+  for(let i=0;i<P_MAX;i++){ const p=particles[i];
+    if(p.life>0){ p.life-=dt; p.vy+=p.g*dt;
+      p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt;
+      if(p.y<0.06){ p.y=0.06; p.vy*=-0.35; } }
+    const k=p.life>0?Math.min(1,p.life/(p.max*0.55)):0;
+    pPos[i*3]=p.x; pPos[i*3+1]=p.life>0?p.y:-60; pPos[i*3+2]=p.z;
+    pCol[i*3]=p.r*k; pCol[i*3+1]=p.gc*k; pCol[i*3+2]=p.b*k;
+    pSize[i]=p.size*(0.5+k*0.7);
+  }
+  pGeo.attributes.position.needsUpdate=true;
+  pGeo.attributes.color.needsUpdate=true;
+  pGeo.attributes.psize.needsUpdate=true;
+}
+// 冲击波环
+const rings=[];
+for(let i=0;i<22;i++){
+  const m=new THREE.Mesh(new THREE.RingGeometry(0.82,1,40),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,
+      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.rotation.x=-Math.PI/2; m.position.y=0.14; m.visible=false; scene.add(m);
+  rings.push({mesh:m,t:0,dur:0.5,maxR:4});
+}
+let ringCursor=0;
+function shockwave(x,z,color,maxR,dur=0.5,y=0.14){
+  const r=rings[ringCursor]; ringCursor=(ringCursor+1)%rings.length;
+  r.mesh.position.set(x,y,z); r.mesh.material.color.set(color);
+  r.t=0; r.dur=dur; r.maxR=maxR; r.mesh.visible=true;
+}
+function updateRings(dt){
+  rings.forEach(r=>{ if(!r.mesh.visible) return; r.t+=dt;
+    const k=r.t/r.dur;
+    if(k>=1){ r.mesh.visible=false; return; }
+    const rad=0.4+ (r.maxR-0.4)*(1-Math.pow(1-k,2.4));
+    r.mesh.scale.set(rad,rad,1);
+    r.mesh.material.opacity=0.85*(1-k);
+  });
+}
+// 伤害数字（HTML池）
+const dmgPool=[];
+for(let i=0;i<34;i++){ const d=document.createElement('div');
+  d.className='dmgNum'; d.style.display='none'; $('dmgLayer').appendChild(d);
+  dmgPool.push({el:d,t:0,x:0,y:0,z:0}); }
+let dmgCursor=0;
+function dmgNumber(x,y,z,text,color,big){
+  const d=dmgPool[dmgCursor]; dmgCursor=(dmgCursor+1)%dmgPool.length;
+  d.x=x+(Math.random()-0.5)*0.8; d.y=y; d.z=z; d.t=0;
+  d.el.textContent=text; d.el.style.color=color||'#fff';
+  d.el.style.fontSize=big?'24px':'16px'; d.el.style.display='block';
+}
+const projV=new THREE.Vector3();
+function updateDmgNumbers(dt){
+  dmgPool.forEach(d=>{ if(d.el.style.display==='none') return; d.t+=dt;
+    if(d.t>0.95){ d.el.style.display='none'; return; }
+    projV.set(d.x,d.y+d.t*1.7,d.z).project(camera);
+    if(projV.z>1){ d.el.style.display='none'; return; }
+    d.el.style.left=((projV.x*0.5+0.5)*innerWidth)+'px';
+    d.el.style.top=((-projV.y*0.5+0.5)*innerHeight)+'px';
+    d.el.style.opacity=String(1-d.t/0.95);
+  });
+}
+
+/* ================= 角色建模（程序化） ================= */
+function buildHeroModel(def){
+  const main=MAT.std(def.main,0.62,0.12), trim=MAT.std(def.trim,0.42,0.45),
+    skin=MAT.std(0xf2c49b,0.72), hairM=MAT.std(def.hair,0.85),
+    capeM=new THREE.MeshStandardMaterial({color:def.cape,roughness:0.88,side:THREE.DoubleSide}),
+    dark=MAT.std(0x2c3440,0.8), steel=MAT.std(0xd8e4ec,0.28,0.85),
+    glowM=MAT.glow(def.element||0x7ae0ff,1.7);
+  const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
+  const add=(parent,geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m; };
+  // 腿（髋部枢轴）
+  function leg(side){
+    const hip=new THREE.Group(); hip.position.set(0.17*side,0.98,0); body.add(hip);
+    add(hip,new THREE.CylinderGeometry(0.115,0.095,0.52,8),dark,0,-0.26,0);
+    const knee=new THREE.Group(); knee.position.y=-0.52; hip.add(knee);
+    add(knee,new THREE.CylinderGeometry(0.09,0.075,0.46,8),main,0,-0.2,0);
+    add(knee,new THREE.BoxGeometry(0.16,0.1,0.3),trim,0,-0.45,0.06); // 战靴
+    return {hip,knee};
+  }
+  const legL=leg(-1), legR=leg(1);
+  // 裙甲/衣摆
+  const skirt=add(body,new THREE.CylinderGeometry(0.3,0.52,0.46,10,1,true),capeM,0,1.02,0);
+  skirt.material=capeM;
+  add(body,new THREE.TorusGeometry(0.3,0.055,8,16),trim,0,1.24,0).rotation.x=Math.PI/2;
+  // 躯干（收腰甲胄）
+  const torso=new THREE.Group(); torso.position.y=1.24; body.add(torso);
+  add(torso,new THREE.CylinderGeometry(0.27,0.21,0.56,10),main,0,0.28,0);
+  add(torso,new THREE.SphereGeometry(0.29,12,9),main,0,0.52,0).scale.set(1.12,0.72,0.82);
+  add(torso,new THREE.BoxGeometry(0.2,0.3,0.07),trim,0,0.34,0.24); // 胸甲纹章
+  const gem=add(torso,new THREE.OctahedronGeometry(0.075,0),glowM,0,0.38,0.3);
+  // 头
+  const head=new THREE.Group(); head.position.y=0.86; torso.add(head);
+  add(head,new THREE.SphereGeometry(0.235,16,13),skin,0,0.08,0);
+  const hairTop=add(head,new THREE.SphereGeometry(0.255,16,12,0,Math.PI*2,0,Math.PI*0.58),hairM,0,0.13,-0.02);
+  hairTop.rotation.x=-0.32;
+  add(head,new THREE.TorusGeometry(0.24,0.035,8,18),trim,0,0.2,0).rotation.x=Math.PI/2-0.25; // 发冠
+  const pony=new THREE.Group(); pony.position.set(0,0.3,-0.2); head.add(pony);
+  const ponySegs=[];
+  let parent=pony;
+  for(let i=0;i<3;i++){ const seg=new THREE.Group(); seg.position.y=i?-0.3:0; parent.add(seg);
+    add(seg,new THREE.CylinderGeometry(0.085-i*0.018,0.06-i*0.014,0.34,7),hairM,0,-0.16,0);
+    ponySegs.push(seg); parent=seg; }
+  // 眼睛
+  const eyeM=MAT.std(0x1c2430,0.4);
+  add(head,new THREE.SphereGeometry(0.028,8,6),eyeM,-0.085,0.1,0.21);
+  add(head,new THREE.SphereGeometry(0.028,8,6),eyeM,0.085,0.1,0.21);
+  // 手臂（肩/肘枢轴）+ 肩甲
+  function arm(side){
+    const sh=new THREE.Group(); sh.position.set(0.4*side,0.52,0); torso.add(sh);
+    const pad=add(sh,new THREE.SphereGeometry(0.19,12,9),trim,0.04*side,0.05,0);
+    pad.scale.set(1.05,0.78,1.05);
+    add(sh,new THREE.CylinderGeometry(0.095,0.082,0.4,8),main,0,-0.2,0);
+    const el=new THREE.Group(); el.position.y=-0.4; sh.add(el);
+    add(el,new THREE.CylinderGeometry(0.078,0.068,0.38,8),skin,0,-0.17,0);
+    add(el,new THREE.CylinderGeometry(0.095,0.105,0.18,8),trim,0,-0.3,0); // 护腕
+    const hand=new THREE.Group(); hand.position.y=-0.4; el.add(hand);
+    add(hand,new THREE.SphereGeometry(0.085,9,8),skin,0,0,0);
+    return {sh,el,hand};
+  }
+  const armL=arm(-1), armR=arm(1);
+  // 披风（3段链）
+  const cape=new THREE.Group(); cape.position.set(0,0.56,-0.24); torso.add(cape);
+  const capeSegs=[]; parent=cape;
+  for(let i=0;i<3;i++){ const seg=new THREE.Group(); seg.position.y=i?-0.42:0; parent.add(seg);
+    const cloth=add(seg,new THREE.PlaneGeometry(0.62-i*0.04,0.46,1,1),capeM,0,-0.22,-0.03);
+    cloth.castShadow=false;
+    capeSegs.push(seg); parent=seg; }
+  // 武器
+  const weapon=new THREE.Group(); armR.hand.add(weapon);
+  if(def.weapon==='sword'){
+    weapon.rotation.x=Math.PI/2.25;
+    add(weapon,new THREE.CylinderGeometry(0.035,0.04,0.3,7),dark,0,0.02,0);
+    add(weapon,new THREE.BoxGeometry(0.3,0.055,0.09),trim,0,0.2,0);
+    const blade=add(weapon,new THREE.BoxGeometry(0.075,1.18,0.028),steel,0,0.82,0);
+    blade.material=steel;
+    add(weapon,new THREE.ConeGeometry(0.055,0.24,4),steel,0,1.52,0).rotation.y=Math.PI/4;
+    add(weapon,new THREE.BoxGeometry(0.03,1.05,0.04),glowM,0,0.82,0); // 剑脊流光
+  }else if(def.weapon==='bow'){
+    weapon.rotation.z=0.15; weapon.position.set(0.05,-0.1,0.1);
+    const bowMat=MAT.std(0x7a4a2a,0.7);
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,-0.78,0.16),new THREE.Vector3(0,-0.4,-0.1),
+      new THREE.Vector3(0,0,-0.16),new THREE.Vector3(0,0.4,-0.1),
+      new THREE.Vector3(0,0.78,0.16)]);
+    add(weapon,new THREE.TubeGeometry(curve,20,0.035,6),bowMat);
+    const stringGeo=new THREE.BufferGeometry().setFromPoints(
+      [new THREE.Vector3(0,-0.78,0.16),new THREE.Vector3(0,0.78,0.16)]);
+    weapon.add(new THREE.Line(stringGeo,new THREE.LineBasicMaterial({color:0xfff2d8})));
+    add(weapon,new THREE.OctahedronGeometry(0.07,0),glowM,0,0,-0.18);
+    // 箭袋
+    const quiver=add(torso,new THREE.CylinderGeometry(0.11,0.09,0.62,8),dark,0.22,0.34,-0.3);
+    quiver.rotation.z=0.4;
+  }else{ // hammer
+    weapon.rotation.x=Math.PI/2.4;
+    add(weapon,new THREE.CylinderGeometry(0.045,0.05,0.95,7),dark,0,0.3,0);
+    add(weapon,new THREE.BoxGeometry(0.52,0.34,0.34),steel,0,0.85,0);
+    add(weapon,new THREE.BoxGeometry(0.56,0.1,0.38),trim,0,0.85,0);
+    add(weapon,new THREE.OctahedronGeometry(0.1,0),glowM,0,0.85,0.2);
+    // 左手盾
+    const shield=new THREE.Group(); armL.hand.add(shield);
+    shield.position.set(-0.16,0.05,0.1); shield.rotation.y=-0.3;
+    add(shield,new THREE.CylinderGeometry(0.42,0.42,0.07,18),main).rotation.x=Math.PI/2;
+    add(shield,new THREE.TorusGeometry(0.42,0.045,8,22),trim);
+    add(shield,new THREE.OctahedronGeometry(0.11,0),glowM,0,0,0.07);
+  }
+  // 武器残影弧
+  const trail=new THREE.Mesh(new THREE.RingGeometry(0.7,2.15,26,1,0,2.1),
+    new THREE.MeshBasicMaterial({color:def.element||0x7ae0ff,transparent:true,opacity:0,
+      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  trail.position.y=1.45; trail.visible=false; root.add(trail);
+  // 脚下光圈（队伍色）
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.52,0.68,28),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75,
+      side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.06; root.add(ring);
+  return {root,body,torso,head,armL,armR,legL,legR,capeSegs,ponySegs,trail,ring,gem,skirt,
+    mats:[main,trim,skin,hairM,capeM]};
+}
+function buildMinionModel(team,ranged,cannon){
+  const col=team===0?0x2e6ab8:0xb83a2e, trim=team===0?0x9ad8ff:0xffb09a;
+  const main=MAT.std(col,0.75), trimM=MAT.std(trim,0.6), skin=MAT.std(0xe8b88a,0.8),
+    dark=MAT.std(0x333c46,0.85), steel=MAT.std(0xc8d4dc,0.35,0.8);
+  const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
+  const s=cannon?1.45:1; body.scale.setScalar(s);
+  const add=(p,geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z); m.castShadow=true; p.add(m); return m; };
+  const legL=new THREE.Group(), legR=new THREE.Group();
+  legL.position.set(-0.13,0.62,0); legR.position.set(0.13,0.62,0); body.add(legL,legR);
+  add(legL,new THREE.CylinderGeometry(0.085,0.07,0.62,7),dark,0,-0.3,0);
+  add(legR,new THREE.CylinderGeometry(0.085,0.07,0.62,7),dark,0,-0.3,0);
+  add(body,new THREE.CylinderGeometry(0.24,0.19,0.55,9),main,0,0.92,0);
+  add(body,new THREE.SphereGeometry(0.2,12,10),skin,0,1.42,0);
+  add(body,new THREE.ConeGeometry(0.27,0.34,9),trimM,0,1.66,0); // 盔帽
+  const armR=new THREE.Group(); armR.position.set(0.3,1.12,0); body.add(armR);
+  add(armR,new THREE.CylinderGeometry(0.07,0.06,0.44,7),main,0,-0.2,0);
+  if(ranged){ const staff=add(armR,new THREE.CylinderGeometry(0.03,0.035,0.95,6),dark,0,-0.35,0.12);
+    staff.rotation.x=0.5;
+    add(armR,new THREE.OctahedronGeometry(0.1,0),MAT.glow(TEAM_COLOR[team],1.6),0,-0.72,0.36); }
+  else { const sword=add(armR,new THREE.BoxGeometry(0.06,0.72,0.025),steel,0,-0.72,0.08);
+    sword.rotation.x=0.4; }
+  const armL=new THREE.Group(); armL.position.set(-0.3,1.12,0); body.add(armL);
+  add(armL,new THREE.CylinderGeometry(0.07,0.06,0.44,7),main,0,-0.2,0);
+  if(cannon) add(body,new THREE.CylinderGeometry(0.16,0.2,0.8,9),dark,0.3,1.25,-0.25).rotation.x=1.1;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.36,0.47,22),
+    new THREE.MeshBasicMaterial({color:TEAM_COLOR[team],transparent:true,opacity:0.65,
+      side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.05; root.add(ring);
+  return {root,body,armL:{sh:armL,el:armL},armR:{sh:armR,el:armR},
+    legL:{hip:legL,knee:legL},legR:{hip:legR,knee:legR},capeSegs:[],ponySegs:[],
+    trail:null,ring,torso:body,head:body,mats:[main]};
+}
+function buildMonsterModel(kind){
+  const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
+  const add=(p,geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z); m.castShadow=true; p.add(m); return m; };
+  let ringR=0.7;
+  if(kind==='wolf'){
+    const fur=MAT.std(0x5a6a72,0.95), dark=MAT.std(0x39434a,0.95);
+    const torso=add(body,new THREE.SphereGeometry(0.55,12,9),fur,0,0.72,0);
+    torso.scale.set(0.82,0.78,1.45);
+    add(body,new THREE.SphereGeometry(0.34,11,9),fur,0,0.95,0.78);
+    add(body,new THREE.ConeGeometry(0.17,0.42,8),dark,0,0.82,1.18).rotation.x=Math.PI/2;
+    add(body,new THREE.ConeGeometry(0.1,0.26,5),dark,-0.16,1.3,0.66);
+    add(body,new THREE.ConeGeometry(0.1,0.26,5),dark,0.16,1.3,0.66);
+    const eyeM=MAT.glow(0xffd76a,2);
+    add(body,new THREE.SphereGeometry(0.045,7,6),eyeM,-0.13,1.02,1.06);
+    add(body,new THREE.SphereGeometry(0.045,7,6),eyeM,0.13,1.02,1.06);
+    [[-0.26,0.48],[0.26,0.48],[-0.26,-0.5],[0.26,-0.5]].forEach(([x,z])=>{
+      add(body,new THREE.CylinderGeometry(0.09,0.07,0.72,7),dark,x,0.36,z); });
+    const tail=add(body,new THREE.CylinderGeometry(0.06,0.1,0.8,6),fur,0,0.95,-0.95);
+    tail.rotation.x=0.9;
+  }else if(kind==='golem'){
+    ringR=1.05;
+    const rock=MAT.std(0x6a7a72,1), moss=MAT.std(0x4a8a52,1);
+    add(body,new THREE.DodecahedronGeometry(0.85,0),rock,0,1.35,0).scale.set(1.15,1.05,0.9);
+    add(body,new THREE.DodecahedronGeometry(0.42,0),rock,0,2.35,0.1);
+    add(body,new THREE.SphereGeometry(0.5,9,7),moss,0,2.62,0).scale.set(1,0.5,1);
+    const eyeM=MAT.glow(0x6ae8d8,2.2);
+    add(body,new THREE.SphereGeometry(0.06,7,6),eyeM,-0.15,2.42,0.46);
+    add(body,new THREE.SphereGeometry(0.06,7,6),eyeM,0.15,2.42,0.46);
+    [-1,1].forEach(side=>{
+      add(body,new THREE.CylinderGeometry(0.24,0.3,1.5,8),rock,0.95*side,1.35,0).rotation.z=0.22*side;
+      add(body,new THREE.DodecahedronGeometry(0.38,0),rock,1.12*side,0.55,0);
+      add(body,new THREE.CylinderGeometry(0.3,0.36,0.85,8),rock,0.42*side,0.42,0);
+    });
+    add(body,new THREE.OctahedronGeometry(0.22,0),MAT.glow(0x6ae8d8,1.8),0,1.5,0.72);
+  }else{ // wraith 幽影
+    const robe=new THREE.MeshStandardMaterial({color:0x3a2e6a,roughness:0.7,
+      transparent:true,opacity:0.92,emissive:0x2a1a5a,emissiveIntensity:0.7});
+    add(body,new THREE.CylinderGeometry(0.3,0.62,1.5,11,1,true),robe,0,1.0,0);
+    add(body,new THREE.SphereGeometry(0.3,13,11),MAT.std(0xd8dcf2,0.6),0,1.98,0);
+    add(body,new THREE.ConeGeometry(0.4,0.75,11),robe,0,2.42,0);
+    const eyeM=MAT.glow(0xc89aff,2.4);
+    add(body,new THREE.SphereGeometry(0.05,7,6),eyeM,-0.11,2.02,0.26);
+    add(body,new THREE.SphereGeometry(0.05,7,6),eyeM,0.11,2.02,0.26);
+    [-1,1].forEach(side=>{
+      const a=add(body,new THREE.CylinderGeometry(0.08,0.05,0.85,7),robe,0.46*side,1.45,0.1);
+      a.rotation.z=0.7*side; });
+    body.position.y=0.25;
+  }
+  const ring=new THREE.Mesh(new THREE.RingGeometry(ringR*0.78,ringR,24),
+    new THREE.MeshBasicMaterial({color:0xffc65c,transparent:true,opacity:0.55,
+      side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.05; root.add(ring);
+  return {root,body,armL:null,armR:null,legL:null,legR:null,capeSegs:[],ponySegs:[],
+    trail:null,ring,torso:body,head:body,mats:[]};
+}
+function buildTowerModel(team){
+  const stone=MAT.std(0x9aa4a8,0.95), darkStone=MAT.std(0x5f6d72,0.95),
+    roofM=MAT.std(team===0?0x2e6ab8:0xb83a2e,0.8), trim=MAT.std(0xffc65c,0.45,0.5);
+  const root=new THREE.Group();
+  const add=(geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; root.add(m); return m; };
+  add(new THREE.CylinderGeometry(2.0,2.5,0.7,10),darkStone,0,0.35,0);
+  add(new THREE.CylinderGeometry(1.15,1.7,4.6,10),stone,0,2.9,0);
+  add(new THREE.TorusGeometry(1.32,0.14,8,18),trim,0,4.4,0).rotation.x=Math.PI/2;
+  add(new THREE.CylinderGeometry(1.5,1.25,0.8,10),darkStone,0,5.5,0);
+  const roof=add(new THREE.ConeGeometry(2.15,1.5,10),roofM,0,6.65,0);
+  add(new THREE.ConeGeometry(1.35,1.0,10),roofM,0,7.75,0);
+  const crystal=add(new THREE.OctahedronGeometry(0.62,0),MAT.glow(TEAM_COLOR[team],2.0),0,8.9,0);
+  crystal.scale.y=1.7;
+  // 旗帜
+  const flag=add(new THREE.PlaneGeometry(1.15,0.7),
+    new THREE.MeshStandardMaterial({color:TEAM_COLOR[team],side:THREE.DoubleSide,roughness:0.8}),
+    0.85,6.1,0);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.35,2.6,30),
+    new THREE.MeshBasicMaterial({color:TEAM_COLOR[team],transparent:true,opacity:0.5,
+      side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.07; root.add(ring);
+  const rangeRing=new THREE.Mesh(new THREE.RingGeometry(10.35,10.5,48),
+    new THREE.MeshBasicMaterial({color:TEAM_COLOR[team],transparent:true,opacity:0.13,
+      side:THREE.DoubleSide,depthWrite:false}));
+  rangeRing.rotation.x=-Math.PI/2; rangeRing.position.y=0.05; root.add(rangeRing);
+  return {root,crystal,flag,rangeRing};
+}
+function buildBaseModel(team){
+  const stone=MAT.std(0xa8b2b2,0.95), roofM=MAT.std(team===0?0x2e6ab8:0xb83a2e,0.8),
+    trim=MAT.std(0xffc65c,0.45,0.5);
+  const root=new THREE.Group();
+  const add=(geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z); m.castShadow=true; root.add(m); return m; };
+  add(new THREE.CylinderGeometry(3.4,4.1,0.9,12),stone,0,0.45,0);
+  add(new THREE.CylinderGeometry(1.7,2.4,2.6,10),stone,0,2.1,0);
+  add(new THREE.ConeGeometry(3.1,1.7,10),roofM,0,4.2,0);
+  add(new THREE.TorusGeometry(2.0,0.16,8,20),trim,0,3.35,0).rotation.x=Math.PI/2;
+  const crystal=add(new THREE.OctahedronGeometry(1.25,0),MAT.glow(TEAM_COLOR[team],2.2),0,6.6,0);
+  crystal.scale.y=1.85;
+  const halo=add(new THREE.TorusGeometry(1.9,0.07,8,32),MAT.glow(0xffd76a,1.6),0,6.6,0);
+  halo.rotation.x=Math.PI/2.4;
+  const light=new THREE.PointLight(TEAM_COLOR[team],60,26,1.8);
+  light.position.y=6.6; root.add(light);
+  return {root,crystal,halo};
+}
+
+/* ================= 游戏状态 ================= */
+const G={state:'menu',time:0,timescale:1,slowT:0,shake:0,cineT:0,
+  units:[],heroes:[],player:null,selectedCls:'blade',
+  kills:[0,0],towersDown:[0,0],waveNum:0,waveT:4,firstBlood:false,
+  combo:0,comboT:0,multiKill:0,multiT:0,lastKiller:null,
+  camPos:new THREE.Vector3(-48,30,72),aimDir:null,aiming:-1,
+  quality:1,fpsAcc:0,fpsN:0,fpsT:0};
+let unitId=0;
+const delayed=[];
+function after(sec,fn){ delayed.push({at:G.time+sec,fn}); }
+function angleLerp(a,b,t){ let d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2; return a+d*Math.min(1,t); }
+function angleDiff(a,b){ let d=Math.abs((a-b)%(Math.PI*2));
+  return d>Math.PI?Math.PI*2-d:d; }
+function distU(a,b){ return Math.hypot(a.group.position.x-b.group.position.x,
+  a.group.position.z-b.group.position.z); }
+function feed(html){
+  const d=document.createElement('div'); d.innerHTML=html; $('feed').appendChild(d);
+  while($('feed').children.length>3) $('feed').firstChild.remove();
+  setTimeout(()=>{ d.style.opacity='0'; setTimeout(()=>d.remove(),400); },3400);
+}
+let bannerTimer=null;
+function banner(text,color){
+  const b=$('banner'); b.textContent=text; b.style.color=color||'var(--gold)';
+  b.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>b.classList.remove('show'),1900);
+}
+
+/* ================= 单位 ================= */
+function makeHpBar(u,w){
+  const c=document.createElement('canvas'); c.width=72; c.height=12;
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  sp.scale.set(w,w*12/72,1); sp.renderOrder=20;
+  u.hpCanvas=c; u.hpTex=tex; u.hpSprite=sp; u.hpShown=-1;
+  u.group.add(sp);
+}
+function drawHpBar(u){
+  const ratio=PURE.clamp(u.hp/u.maxHp,0,1);
+  if(Math.abs(ratio-u.hpShown)<0.008 && u.shieldShown===(u.shield>0)) return;
+  u.hpShown=ratio; u.shieldShown=u.shield>0;
+  const g=u.hpCanvas.getContext('2d');
+  g.clearRect(0,0,72,12);
+  g.fillStyle='rgba(0,0,0,0.62)'; g.fillRect(0,1,72,10);
+  g.fillStyle=u.team===0?'#2ee6a8':(u.team===1?'#ff5a4e':'#ffc65c');
+  g.fillRect(1,2,70*ratio,8);
+  if(u.shield>0){ g.fillStyle='rgba(230,245,255,0.9)';
+    g.fillRect(1,2,70*PURE.clamp(u.shield/u.maxHp,0,1),3); }
+  g.strokeStyle='rgba(255,255,255,0.75)'; g.lineWidth=1; g.strokeRect(0.5,1.5,71,9);
+  if(u.kind==='hero'){ g.fillStyle='rgba(255,255,255,0.55)';
+    for(let i=1;i<10;i++) g.fillRect(1+7*i,2,1,8); }
+  u.hpTex.needsUpdate=true;
+}
+function baseUnit(kind,team,name,model,x,z){
+  const u={id:unitId++,kind,team,name,model,group:model.root,
+    hp:100,maxHp:100,mp:100,maxMp:100,atk:10,def:0,speed:5,range:2,atkSpeed:1,crit:0,
+    radius:0.55,level:1,xp:0,gold:0,kills:0,deaths:0,assists:0,alive:true,respawnT:0,
+    facing:team===0?Math.PI*0.75:-Math.PI*0.25,vx:0,vz:0,vy:0,yOff:0,
+    stun:0,slowT:0,slowPct:0,hasteT:0,hastePct:0,shield:0,shieldT:0,
+    atkCd:0,anim:{type:'idle',t:0,dur:0.4,combo:0,hitDone:true,target:null},
+    comboIdx:0,comboWindow:0,target:null,lane:1,aiT:Math.random()*0.2,retreat:false,
+    lastHitBy:null,lastHitT:-99,regen:0,itemIdx:0,buffDmgT:0,buffMpT:0,recallT:0,
+    walkPhase:Math.random()*6,moving:false,flashT:0,deadT:0,homeX:x,homeZ:z,
+    dash:null,invulnT:0,skillCds:[0,0,0,0],order:0,gateLane:-1,aggro:null,camp:null,
+    hitFlashMats:model.mats||[]};
+  u.group.position.set(x,0,z);
+  u.group.rotation.y=u.facing;
+  scene.add(u.group);
+  G.units.push(u);
+  return u;
+}
+function recalcHero(u){
+  const base=CLASSES[u.cls], st=PURE.levelStats(base,u.level);
+  let hp=st.maxHp, atk=st.atk, def=st.def, speed=base.speed, crit=base.crit, regen=1.6+u.level*0.22;
+  for(let i=0;i<u.itemIdx;i++){ const it=ITEMS[i];
+    if(it.hp)hp+=it.hp; if(it.atk)atk+=it.atk; if(it.def)def+=it.def;
+    if(it.speed)speed+=it.speed; if(it.crit)crit+=it.crit; if(it.regen)regen+=it.regen; }
+  const ratio=u.maxHp?u.hp/u.maxHp:1;
+  u.maxHp=Math.round(hp); u.atk=atk; u.def=def; u.speed=speed; u.crit=crit; u.regen=regen;
+  u.maxMp=260+u.level*36;
+  if(u.hp>u.maxHp) u.hp=u.maxHp;
+  return ratio;
+}
+function createHero(clsKey,team,name,overrides,lane,isPlayer){
+  const def=Object.assign({},CLASSES[clsKey],overrides||{});
+  const model=buildHeroModel(def);
+  if(model.ring) model.ring.material.color.set(TEAM_COLOR[team]);
+  const bx=team===0?-46:46, bz=team===0?46:-46;
+  const off=(G.heroes.filter(h=>h.team===team).length-1)*3.2;
+  const u=baseUnit('hero',team,name||def.name,model,bx+off*0.7,bz-off*0.7);
+  u.cls=clsKey; u.clsDef=def; u.lane=lane; u.isPlayer=!!isPlayer;
+  u.range=def.range; u.atkSpeed=def.atkSpeed; u.radius=0.58;
+  u.gold=isPlayer?420:380; u.mp=u.maxMp;
+  recalcHero(u); u.hp=u.maxHp; u.mp=u.maxMp;
+  makeHpBar(u,1.75); u.hpSprite.position.y=2.85;
+  G.heroes.push(u);
+  return u;
+}
+function createTower(team,laneIdx,order){
+  const lane=LANES[laneIdx];
+  const t=team===0?(order===0?0.40:0.20):(order===0?0.60:0.80);
+  const [x,z]=PURE.pointOnPath(lane.pts,t);
+  const model=buildTowerModel(team);
+  const u=baseUnit('tower',team,(team===0?'蓝':'红')+lane.name+'塔',model,x,z);
+  u.maxHp=u.hp=order===0?2250:2600; u.atk=order===0?165:195; u.def=55;
+  u.range=10.5; u.atkSpeed=0.85; u.radius=1.9; u.speed=0;
+  u.lane=laneIdx; u.order=order; u.crystal=model.crystal; u.flag=model.flag;
+  u.rangeRing=model.rangeRing;
+  makeHpBar(u,3.4); u.hpSprite.position.y=10.1;
+  colliders.push({x,z,r:2.0});
+  return u;
+}
+function createBase(team){
+  const x=team===0?-48:48, z=team===0?48:-48;
+  const model=buildBaseModel(team);
+  const u=baseUnit('base',team,team===0?'蓝方水晶':'红方水晶',model,x,z);
+  u.maxHp=u.hp=3900; u.def=45; u.radius=2.6; u.speed=0; u.range=0;
+  u.crystal=model.crystal; u.halo=model.halo;
+  makeHpBar(u,4.2); u.hpSprite.position.y=9.6;
+  colliders.push({x,z,r:2.7});
+  return u;
+}
+const CAMPS=[
+  {x:-24,z:-8,kind:'wolf',name:'影狼',hp:720,atk:42,gold:95,xp:85},
+  {x:24,z:8,kind:'wolf',name:'影狼',hp:720,atk:42,gold:95,xp:85},
+  {x:4,z:-30,kind:'golem',name:'苍岩巨像',hp:1500,atk:66,gold:170,xp:150,buff:'dmg'},
+  {x:-4,z:30,kind:'golem',name:'苍岩巨像',hp:1500,atk:66,gold:170,xp:150,buff:'dmg'},
+  {x:-32,z:16,kind:'wraith',name:'雾隐幽影',hp:980,atk:58,gold:140,xp:125,buff:'mp'},
+  {x:32,z:-16,kind:'wraith',name:'雾隐幽影',hp:980,atk:58,gold:140,xp:125,buff:'mp'},
+];
+function createMonster(camp){
+  const model=buildMonsterModel(camp.kind);
+  const u=baseUnit('monster',2,camp.name,model,camp.x,camp.z);
+  u.maxHp=u.hp=camp.hp; u.atk=camp.atk; u.def=22; u.speed=3.9; u.range=2.0;
+  u.atkSpeed=0.9; u.radius=camp.kind==='golem'?1.05:0.72; u.camp=camp;
+  makeHpBar(u,1.9); u.hpSprite.position.y=camp.kind==='golem'?3.4:2.6;
+  camp.unit=u;
+  return u;
+}
+function spawnMinion(team,laneIdx,kind){
+  const lane=LANES[laneIdx];
+  const start=team===0?0.035:0.965;
+  const [x,z]=PURE.pointOnPath(lane.pts,start);
+  const ranged=kind==='ranged', cannon=kind==='cannon';
+  const model=buildMinionModel(team,ranged,cannon);
+  const u=baseUnit('minion',team,cannon?'炮车':(ranged?'法师兵':'近战兵'),model,
+    x+(Math.random()-0.5)*2.4,z+(Math.random()-0.5)*2.4);
+  const grow=1+G.time/420; // 随时间变强
+  if(cannon){ u.maxHp=u.hp=980*grow; u.atk=58*grow; u.range=6.5; u.radius=0.8; }
+  else if(ranged){ u.maxHp=u.hp=330*grow; u.atk=38*grow; u.range=6.2; }
+  else { u.maxHp=u.hp=470*grow; u.atk=34*grow; u.range=1.9; }
+  u.def=12; u.speed=3.55; u.atkSpeed=0.95; u.lane=laneIdx; u.minionKind=kind;
+  u.ranged=ranged||cannon;
+  makeHpBar(u,cannon?1.5:1.05); u.hpSprite.position.y=cannon?2.7:2.15;
+  return u;
+}
+function spawnWave(){
+  G.waveNum++;
+  for(let team=0;team<2;team++) for(let lane=0;lane<3;lane++){
+    spawnMinion(team,lane,'melee'); spawnMinion(team,lane,'melee');
+    spawnMinion(team,lane,'melee'); spawnMinion(team,lane,'ranged');
+    if(G.waveNum%3===0) spawnMinion(team,lane,'cannon');
+  }
+  if(G.waveNum===1) feed('⚔️ 小兵出发，跟随兵线推塔！');
+}
+
+/* ================= 伤害 / 击杀 / 成长 ================= */
+function towerProtected(u){
+  if(u.kind==='tower'&&u.order===1){
+    return G.units.some(t=>t.kind==='tower'&&t.team===u.team&&t.lane===u.lane&&t.order===0&&t.alive);
+  }
+  if(u.kind==='base'){
+    const pairs=[0,1,2].map(l=>[0,1].map(o=>
+      G.units.some(t=>t.kind==='tower'&&t.team===u.team&&t.lane===l&&t.order===o&&t.alive)?1:0));
+    return !PURE.baseVulnerable(pairs);
+  }
+  return false;
+}
+function gainXp(u,amount){
+  if(u.kind!=='hero'||!u.alive||u.level>=15) return;
+  u.xp+=amount;
+  while(u.level<15&&u.xp>=PURE.xpNeed(u.level)){
+    u.xp-=PURE.xpNeed(u.level); u.level++;
+    const oldMax=u.maxHp; recalcHero(u);
+    u.hp=Math.min(u.maxHp,u.hp+(u.maxHp-oldMax)+u.maxHp*0.12);
+    u.mp=Math.min(u.maxMp,u.mp+60);
+    spawnParticles(u.group.position.x,1.2,u.group.position.z,42,0xffd76a,
+      {speed:2.6,up:5.5,life:0.9,size:2.0});
+    shockwave(u.group.position.x,u.group.position.z,0xffd76a,3.2,0.6);
+    if(u.isPlayer){ AudioSys.level(); banner('升级 Lv.'+u.level,'#ffe9a8'); }
+    if(u.level===4&&u.isPlayer) feed('🌩️ 大招已解锁！');
+  }
+}
+function dealDamage(src,tgt,raw,opt={}){
+  if(!tgt.alive||G.state!=='playing') return 0;
+  if(tgt.invulnT>0&&tgt.kind==='hero') return 0;
+  if(towerProtected(tgt)){
+    if(src&&src.isPlayer&&G.time-(tgt._warnT||0)>2.2){ tgt._warnT=G.time;
+      dmgNumber(tgt.group.position.x,4,tgt.group.position.z,'无敌 · 先推塔','#ffd76a',false);
+      feed('🛡️ '+(tgt.kind==='base'?'水晶':'内塔')+'受保护，先推掉前面的塔'); }
+    return 0;
+  }
+  let crit=false;
+  if(src&&src.kind==='hero'&&opt.canCrit!==false&&Math.random()<(src.crit||0)) crit=true;
+  let dmg=PURE.calcDamage(raw,tgt.def,crit);
+  if(src&&src.buffDmgT>0) dmg*=1.18;
+  if(tgt.shield>0){ const absorbed=Math.min(tgt.shield,dmg);
+    tgt.shield-=absorbed; dmg-=absorbed; }
+  tgt.hp-=dmg;
+  tgt.flashT=0.12;
+  if(src){ tgt.lastHitBy=src; tgt.lastHitT=G.time; }
+  if(tgt.kind==='monster'&&src&&src.kind==='hero') tgt.aggro=src;
+  if(tgt.recallT>0){ tgt.recallT=0; if(tgt.isPlayer) feed('🏠 回城被打断'); }
+  const p=tgt.group.position;
+  if(dmg>1) dmgNumber(p.x,tgt.kind==='tower'||tgt.kind==='base'?6.5:2.6,p.z,
+    String(Math.round(dmg)),crit?'#ffd76a':(src&&src.isPlayer?'#ffffff':'#ffb09a'),crit);
+  spawnParticles(p.x,1.3,p.z,crit?16:8,opt.color||0xffd76a,
+    {speed:3.4,up:2.6,life:0.45,size:1.5});
+  if(opt.knock&&tgt.kind!=='tower'&&tgt.kind!=='base'){
+    const a=Math.atan2(p.x-(src?src.group.position.x:p.x),p.z-(src?src.group.position.z:p.z));
+    tgt.vx+=Math.sin(a)*opt.knock; tgt.vz+=Math.cos(a)*opt.knock;
+  }
+  if(opt.launch&&tgt.kind!=='tower'&&tgt.kind!=='base'){
+    tgt.vy=Math.max(tgt.vy,7.5); tgt.stun=Math.max(tgt.stun,0.65);
+  }
+  if(opt.stun&&tgt.kind==='hero'||opt.stun&&tgt.kind==='minion')
+    tgt.stun=Math.max(tgt.stun,opt.stun);
+  if(opt.slow){ tgt.slowT=Math.max(tgt.slowT,opt.slowT||1.4); tgt.slowPct=Math.max(tgt.slowPct,opt.slow); }
+  if(src&&src.isPlayer){ G.combo++; G.comboT=3; AudioSys.hit(crit); }
+  if(tgt.isPlayer){ AudioSys.hurt(); G.shake=Math.max(G.shake,0.14); }
+  if(tgt.hp<=0) killUnit(src,tgt);
+  return dmg;
+}
+function killUnit(src,tgt){
+  tgt.hp=0; tgt.alive=false; tgt.deadT=0; tgt.stun=0; tgt.dash=null;
+  const p=tgt.group.position;
+  spawnParticles(p.x,1.4,p.z,tgt.kind==='tower'||tgt.kind==='base'?130:44,
+    tgt.team===2?0xffc65c:TEAM_COLOR[tgt.team],{speed:6,up:5,life:0.95,size:2.1});
+  shockwave(p.x,p.z,tgt.team===2?0xffc65c:TEAM_COLOR[tgt.team],
+    tgt.kind==='tower'||tgt.kind==='base'?9:3.6,0.65);
+  const killerHero=src&&src.kind==='hero'?src:null;
+  // 经验分享给附近友方英雄
+  const xpGain=tgt.kind==='hero'?240+tgt.level*26:tgt.kind==='minion'?58:
+    tgt.kind==='monster'?(tgt.camp?tgt.camp.xp:90):tgt.kind==='tower'?170:0;
+  if(xpGain&&tgt.team!==2||tgt.kind==='monster'){
+    G.heroes.forEach(h=>{ if(h.alive&&h.team!==tgt.team&&h.team!==2&&
+      Math.hypot(h.group.position.x-p.x,h.group.position.z-p.z)<17)
+      gainXp(h,xpGain*(h===killerHero?1:0.72)); });
+  }
+  if(tgt.kind==='hero'){
+    tgt.deaths++; tgt.respawnT=PURE.respawnTime(tgt.level);
+    G.kills[1-tgt.team]++;
+    if(killerHero){ killerHero.kills++;
+      const gold=300+Math.min(200,tgt.level*14); killerHero.gold+=gold;
+      if(killerHero.isPlayer){ AudioSys.kill(); AudioSys.coin();
+        dmgNumber(p.x,3.2,p.z,'+'+gold+' 🪙','#ffd76a',true); }
+      if(!G.firstBlood){ G.firstBlood=true; banner('一 血','#ffd76a'); }
+      else if(killerHero.isPlayer){
+        if(G.time-G.multiT<9) G.multiKill++; else G.multiKill=1;
+        G.multiT=G.time;
+        const names=['','击杀','双杀','三杀','四杀','五杀 · 超神'];
+        if(G.multiKill>=2) banner(names[Math.min(5,G.multiKill)],'#ff9a5c');
+      }
+      feed((killerHero.team===0?'🔵':'🔴')+' <b>'+killerHero.name+'</b> 击杀了 <b>'+tgt.name+'</b>');
+    }else feed('💀 <b>'+tgt.name+'</b> 被击倒');
+    if(tgt.isPlayer){ AudioSys.death(); banner('你被击倒','#ff5a4e');
+      $('respawn').style.display='grid'; }
+  }else if(tgt.kind==='minion'){
+    if(killerHero){ const gold=tgt.minionKind==='cannon'?95:tgt.minionKind==='ranged'?52:45;
+      killerHero.gold+=gold;
+      if(killerHero.isPlayer){ dmgNumber(p.x,2.4,p.z,'+'+gold,'#ffd76a',false);
+        if(Math.random()<0.4) AudioSys.coin(); } }
+  }else if(tgt.kind==='monster'){
+    if(killerHero&&tgt.camp){ killerHero.gold+=tgt.camp.gold;
+      if(tgt.camp.buff==='dmg'){ killerHero.buffDmgT=70;
+        if(killerHero.isPlayer){ banner('苍岩之力 · 攻击提升','#8af0c8'); } }
+      if(tgt.camp.buff==='mp'){ killerHero.buffMpT=70; killerHero.mp=killerHero.maxMp;
+        if(killerHero.isPlayer){ banner('雾隐之息 · 回蓝加速','#c89aff'); } }
+      if(killerHero.isPlayer){ AudioSys.coin();
+        feed('🐺 击杀'+tgt.name+' +'+tgt.camp.gold+'金币'); } }
+    tgt.respawnT=48;
+  }else if(tgt.kind==='tower'){
+    G.towersDown[1-tgt.team]++;
+    AudioSys.tower(); G.shake=Math.max(G.shake,0.5);
+    G.heroes.forEach(h=>{ if(h.team!==tgt.team) h.gold+=150; });
+    banner((tgt.team===1?'敌方':'我方')+'防御塔被摧毁',tgt.team===1?'#8be9ff':'#ff9a8a');
+    feed('🗼 '+tgt.name+' 被摧毁，全队 +150金币');
+    if(tgt.rangeRing) tgt.rangeRing.visible=false;
+  }else if(tgt.kind==='base'){
+    AudioSys.boom(); G.shake=1.1;
+    endMatch(1-tgt.team);
+  }
+}
+
+/* ================= 投射物 ================= */
+const projectiles=[];
+const projGeo=new THREE.SphereGeometry(0.17,10,8);
+function spawnProjectile(src,x,y,z,dirX,dirZ,opt={}){
+  const mat=new THREE.MeshBasicMaterial({color:opt.color||0xffd76a});
+  const mesh=new THREE.Mesh(projGeo,mat);
+  mesh.position.set(x,y,z); mesh.scale.set(1,1,2.6);
+  mesh.lookAt(x+dirX,y,z+dirZ);
+  scene.add(mesh);
+  projectiles.push({mesh,src,team:src?src.team:0,
+    vx:dirX*(opt.speed||24),vz:dirZ*(opt.speed||24),vy:opt.vy||0,
+    dmg:opt.dmg||50,radius:opt.radius||0.55,life:opt.life||1.1,
+    pierce:!!opt.pierce,hitSet:new Set(),homing:opt.homing||null,
+    color:opt.color||0xffd76a,knock:opt.knock||0,stun:opt.stun||0,
+    slow:opt.slow||0,slowT:opt.slowT||0,scale:opt.scale||1});
+  mesh.scale.multiplyScalar(opt.scale||1);
+}
+function updateProjectiles(dt){
+  for(let i=projectiles.length-1;i>=0;i--){ const pr=projectiles[i];
+    pr.life-=dt;
+    if(pr.homing){ if(!pr.homing.alive){ pr.life=0; }
+      else{ const tp=pr.homing.group.position;
+        const dx=tp.x-pr.mesh.position.x, dz=tp.z-pr.mesh.position.z,
+          dy=1.35-pr.mesh.position.y, d=Math.hypot(dx,dz)||1;
+        const sp=Math.hypot(pr.vx,pr.vz);
+        pr.vx=dx/d*sp; pr.vz=dz/d*sp; pr.vy=dy*3.2; } }
+    pr.mesh.position.x+=pr.vx*dt; pr.mesh.position.z+=pr.vz*dt;
+    pr.mesh.position.y+=pr.vy*dt;
+    pr.mesh.lookAt(pr.mesh.position.x+pr.vx,pr.mesh.position.y+pr.vy,
+      pr.mesh.position.z+pr.vz);
+    if(Math.random()<0.75) spawnParticles(pr.mesh.position.x,pr.mesh.position.y,
+      pr.mesh.position.z,1,pr.color,{speed:0.4,up:0.2,life:0.32,size:1.25,gravity:0});
+    let dead=pr.life<=0||pr.mesh.position.y<0.05;
+    if(!dead){
+      for(const u of G.units){
+        if(!u.alive||u.team===pr.team||u.team===2&&pr.team===2) continue;
+        if(pr.src&&u===pr.src) continue;
+        if(pr.hitSet.has(u.id)) continue;
+        const p=u.group.position;
+        const d=Math.hypot(p.x-pr.mesh.position.x,p.z-pr.mesh.position.z);
+        if(d<pr.radius+u.radius){
+          if(u.kind==='tower'||u.kind==='base'){
+            if(pr.homing!==u&&!pr.pierce){ /* 非锁定塔的技能穿过塔身 */ }
+            else { dealDamage(pr.src,u,pr.dmg,{color:pr.color}); dead=true; break; }
+            if(pr.homing===u){ dealDamage(pr.src,u,pr.dmg,{color:pr.color}); dead=true; break; }
+            continue;
+          }
+          dealDamage(pr.src,u,pr.dmg,{color:pr.color,knock:pr.knock,
+            stun:pr.stun,slow:pr.slow,slowT:pr.slowT});
+          pr.hitSet.add(u.id);
+          if(!pr.pierce){ dead=true; break; }
+        }
+      }
+    }
+    if(dead){ scene.remove(pr.mesh); pr.mesh.material.dispose();
+      projectiles.splice(i,1); }
+  }
+}
+
+/* ================= 移动 / 攻击 / 技能 ================= */
+function faceToward(u,x,z,dt,rate=14){
+  const p=u.group.position;
+  const target=Math.atan2(x-p.x,z-p.z);
+  u.facing=angleLerp(u.facing,target,(dt||0.016)*rate);
+  u.group.rotation.y=u.facing;
+}
+function moveUnit(u,dx,dz,dt,speedMul=1){
+  const L=Math.hypot(dx,dz); if(L<0.01){ u.moving=false; return; }
+  dx/=L; dz/=L;
+  let sp=u.speed*speedMul;
+  if(u.slowT>0) sp*=1-u.slowPct;
+  if(u.hasteT>0) sp*=1+u.hastePct;
+  if(u.anim.type==='attack'&&u.anim.t<u.anim.hitAt) sp*=0.25;
+  const p=u.group.position;
+  p.x+=dx*sp*dt; p.z+=dz*sp*dt;
+  p.x=PURE.clamp(p.x,-MAP_R,MAP_R); p.z=PURE.clamp(p.z,-MAP_R,MAP_R);
+  if(u.kind==='hero'){
+    for(const c of colliders){
+      const ddx=p.x-c.x, ddz=p.z-c.z, rr=c.r+u.radius*0.8;
+      const d2=ddx*ddx+ddz*ddz;
+      if(d2<rr*rr&&d2>0.0001){ const d=Math.sqrt(d2);
+        p.x=c.x+ddx/d*rr; p.z=c.z+ddz/d*rr; }
+    }
+  }
+  u.facing=angleLerp(u.facing,Math.atan2(dx,dz),dt*13);
+  u.group.rotation.y=u.facing;
+  u.moving=true; u.walkPhase+=dt*sp*1.55;
+}
+function nearestEnemy(u,maxDist,kinds){
+  let best=null,bd=maxDist;
+  for(const e of G.units){
+    if(!e.alive||e.team===u.team) continue;
+    if(u.team!==2&&e.team===2&&!(kinds&&kinds.includes('monster'))) continue;
+    if(kinds&&!kinds.includes(e.kind)) continue;
+    const d=distU(u,e)-e.radius;
+    if(d<bd){ bd=d; best=e; }
+  }
+  return best;
+}
+function tryAttack(u,target){
+  if(!u.alive||u.atkCd>0||u.stun>0||u.dash||u.recallT>0) return false;
+  if(u.anim.type==='cast'||u.anim.type==='ult') return false;
+  if(!target||!target.alive) return false;
+  const d=distU(u,target);
+  if(d>u.range+target.radius+0.55) return false;
+  faceToward(u,target.group.position.x,target.group.position.z,0.05,30);
+  u.atkCd=1/u.atkSpeed;
+  const combo=u.kind==='hero'?u.comboIdx:0;
+  if(u.kind==='hero'){ u.comboIdx=(u.comboIdx+1)%3; u.comboWindow=1.6; }
+  u.anim={type:'attack',t:0,dur:u.kind==='hero'?0.4:0.46,combo,
+    hitAt:u.kind==='hero'?0.17:0.24,hitDone:false,target};
+  if(u.isPlayer) AudioSys.swing();
+  return true;
+}
+function applyAttackHit(u){
+  const target=u.anim.target;
+  const p=u.group.position;
+  const ranged=u.kind==='tower'||(u.clsDef&&u.clsDef.ranged)||u.ranged;
+  if(ranged){
+    if(target&&target.alive){
+      const tp=target.group.position;
+      const dx=tp.x-p.x,dz=tp.z-p.z,L=Math.hypot(dx,dz)||1;
+      spawnProjectile(u,p.x,1.55,p.z,dx/L,dz/L,{
+        speed:u.kind==='tower'?21:27,dmg:u.atk,homing:target,
+        color:u.kind==='tower'?TEAM_COLOR[u.team]:(u.clsDef?u.clsDef.element:TEAM_COLOR[u.team]),
+        scale:u.kind==='tower'?1.9:1.05,radius:0.6,life:1.6});
+      if(u.kind==='tower'&&target.isPlayer) feed('🗼 防御塔锁定了你，快撤出塔圈！');
+    }
+    return;
+  }
+  // 近战：前方扇形
+  const reach=u.range+0.75;
+  let hitAny=false;
+  for(const e of G.units){
+    if(!e.alive||e.team===u.team) continue;
+    if(u.team!==2&&e.team===2&&e!==target) continue;
+    const ep=e.group.position;
+    const d=Math.hypot(ep.x-p.x,ep.z-p.z);
+    if(d>reach+e.radius) continue;
+    const ang=Math.atan2(ep.x-p.x,ep.z-p.z);
+    if(e!==target&&angleDiff(ang,u.facing)>1.25) continue;
+    const comboMul=u.kind==='hero'?[1,1.12,1.32][u.anim.combo]:1;
+    dealDamage(u,e,u.atk*comboMul,{color:u.clsDef?u.clsDef.element:0xffd76a,
+      knock:u.anim.combo===2?4.2:1.4});
+    hitAny=true;
+  }
+  if(hitAny&&u.isPlayer) G.shake=Math.max(G.shake,0.07);
+}
+function aoeDamage(u,x,z,radius,mult,opt={}){
+  let hit=0;
+  for(const e of G.units){
+    if(!e.alive||e.team===u.team) continue;
+    if(e.kind==='tower'||e.kind==='base') continue;
+    if(u.team!==2&&e.team===2&&!opt.hitMonsters) continue;
+    const p=e.group.position;
+    if(Math.hypot(p.x-x,p.z-z)<=radius+e.radius){
+      dealDamage(u,e,u.atk*mult,Object.assign({color:opt.color},opt));
+      hit++;
+    }
+  }
+  return hit;
+}
+function castSkill(u,idx,aimX,aimZ){
+  if(!u.alive||u.stun>0||G.state!=='playing') return false;
+  const sk=u.clsDef.skills[idx];
+  if(u.skillCds[idx]>0||u.mp<sk.mp) {
+    if(u.isPlayer&&u.skillCds[idx]<=0&&u.mp<sk.mp) feed('🔷 蓝量不足');
+    return false;
+  }
+  if(idx===3&&u.level<4){ if(u.isPlayer) feed('🌩️ 4级解锁大招'); return false; }
+  const p=u.group.position;
+  let dx,dz;
+  if(aimX!==undefined&&(Math.abs(aimX)>0.05||Math.abs(aimZ)>0.05)){
+    const L=Math.hypot(aimX,aimZ); dx=aimX/L; dz=aimZ/L;
+  }else{
+    const t=nearestEnemy(u,15,['hero','minion','monster','tower']);
+    if(t){ const tp=t.group.position; dx=tp.x-p.x; dz=tp.z-p.z;
+      const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; }
+    else { dx=Math.sin(u.facing); dz=Math.cos(u.facing); }
+  }
+  u.skillCds[idx]=sk.cd*(u.buffMpT>0?0.82:1);
+  u.mp-=sk.mp; u.recallT=0;
+  u.facing=Math.atan2(dx,dz); u.group.rotation.y=u.facing;
+  u.anim={type:idx===3?'ult':'cast',t:0,dur:idx===3?0.85:0.48,combo:idx,
+    hitAt:0.2,hitDone:true,target:null};
+  if(u.isPlayer){ if(idx===3){ AudioSys.ult(); startCinematic(); } else AudioSys.skill(); }
+  else if(distU(u,G.player)<26&&idx===3) AudioSys.ult();
+
+  if(sk.type==='line'){
+    spawnProjectile(u,p.x+dx*0.8,1.5,p.z+dz*0.8,dx,dz,{
+      speed:sk.speed,dmg:u.atk*sk.dmg,pierce:true,radius:sk.width*0.62,
+      life:sk.range/sk.speed,color:sk.color,scale:1.7});
+    spawnParticles(p.x+dx,1.5,p.z+dz,18,sk.color,{speed:2,up:1,life:0.4,size:1.8});
+  }else if(sk.type==='aoeSelf'){
+    shockwave(p.x,p.z,sk.color,sk.radius,0.55);
+    spawnParticles(p.x,0.6,p.z,54,sk.color,{speed:6.5,up:3.4,life:0.7,size:1.9,flat:true});
+    aoeDamage(u,p.x,p.z,sk.radius,sk.dmg,{color:sk.color,slow:sk.slow,
+      slowT:sk.slowT,stun:sk.stun,knock:2.2,hitMonsters:true});
+    if(u.isPlayer) G.shake=Math.max(G.shake,0.16);
+  }else if(sk.type==='aoeFront'){
+    const cx=p.x+dx*2.2, cz=p.z+dz*2.2;
+    shockwave(cx,cz,sk.color,sk.radius,0.5);
+    spawnParticles(cx,0.4,cz,50,sk.color,{speed:5.5,up:4.5,life:0.75,size:2.1});
+    aoeDamage(u,cx,cz,sk.radius,sk.dmg,{color:sk.color,stun:sk.stun,knock:3.4,hitMonsters:true});
+    if(u.isPlayer) G.shake=Math.max(G.shake,0.22);
+  }else if(sk.type==='aoeTarget'){
+    const t=nearestEnemy(u,sk.range+4,['hero','minion','monster']);
+    let cx=p.x+dx*7, cz=p.z+dz*7;
+    if(t&&aimX===undefined){ cx=t.group.position.x; cz=t.group.position.z; }
+    cx=PURE.clamp(cx,p.x-sk.range,p.x+sk.range);
+    cz=PURE.clamp(cz,p.z-sk.range,p.z+sk.range);
+    // 预警圈后落焰
+    shockwave(cx,cz,0xff5a4e,sk.radius,0.55);
+    for(let i=0;i<5;i++) after(i*0.11,()=>{
+      if(G.state!=='playing') return;
+      const ox=cx+(Math.random()-0.5)*sk.radius*1.2, oz=cz+(Math.random()-0.5)*sk.radius*1.2;
+      spawnParticles(ox,4.6,oz,16,sk.color,{speed:0.8,up:-6,life:0.5,size:2.2,gravity:0});
+      shockwave(ox,oz,sk.color,1.9,0.4);
+    });
+    after(0.5,()=>{ aoeDamage(u,cx,cz,sk.radius,sk.dmg,{color:sk.color,hitMonsters:true});
+      spawnParticles(cx,0.7,cz,60,sk.color,{speed:6,up:5,life:0.8,size:2.1});
+      if(u.isPlayer) G.shake=Math.max(G.shake,0.18); });
+  }else if(sk.type==='dash'){
+    u.dash={t:0,dur:sk.dist/26,dx,dz,speed:26,dmg:sk.dmg,hitSet:new Set(),
+      color:sk.color,launch:sk.launch};
+    u.invulnT=Math.max(u.invulnT,0.22);
+    if(sk.haste){ u.hasteT=sk.hasteT; u.hastePct=sk.haste; }
+    spawnParticles(p.x,1,p.z,26,sk.color,{speed:2.4,up:1.4,life:0.5,size:1.8});
+  }else if(sk.type==='shield'){
+    u.shield=Math.max(u.shield,u.maxHp*sk.shield); u.shieldT=4.5;
+    u.hp=Math.min(u.maxHp,u.hp+u.maxHp*sk.heal);
+    shockwave(p.x,p.z,sk.color,2.6,0.55,1.1);
+    spawnParticles(p.x,1.2,p.z,40,sk.color,{speed:2.2,up:3.6,life:0.8,size:1.8});
+    dmgNumber(p.x,3,p.z,'护盾','#aee9ff',false);
+  }else if(sk.type==='ultRain'){
+    shockwave(p.x,p.z,sk.color,sk.radius,0.8);
+    for(let i=0;i<sk.hits;i++) after(0.18+i*0.13,()=>{
+      if(G.state!=='playing'||!u.alive) return;
+      const a=Math.random()*Math.PI*2, r=Math.random()*sk.radius*0.85;
+      const cx=p.x+Math.cos(a)*r, cz=p.z+Math.sin(a)*r;
+      spawnParticles(cx,7.5,cz,10,0xfff2b0,{speed:0.5,up:-11,life:0.42,size:2.4,gravity:0});
+      after(0.3,()=>{ shockwave(cx,cz,sk.color,2.5,0.42);
+        spawnParticles(cx,0.5,cz,26,sk.color,{speed:5,up:5.5,life:0.6,size:2});
+        aoeDamage(u,cx,cz,2.5,sk.dmg,{color:sk.color,stun:0.35,hitMonsters:true});
+        AudioSys.noise(0.24,0.12,800);
+        if(u.isPlayer) G.shake=Math.max(G.shake,0.2); });
+    });
+  }else if(sk.type==='ultCone'){
+    for(let i=0;i<sk.hits;i++) after(i*0.07,()=>{
+      if(G.state!=='playing'||!u.alive) return;
+      const spread=(i/(sk.hits-1)-0.5)*0.85;
+      const a=Math.atan2(dx,dz)+spread;
+      spawnProjectile(u,p.x,1.7,p.z,Math.sin(a),Math.cos(a),{
+        speed:31,dmg:u.atk*sk.dmg,pierce:true,radius:0.62,
+        life:sk.range/31,color:sk.color,scale:1.35});
+    });
+    spawnParticles(p.x+dx*2,1.8,p.z+dz*2,42,sk.color,{speed:4,up:2.4,life:0.6,size:1.9});
+  }else if(sk.type==='ultQuake'){
+    shockwave(p.x,p.z,0xff5a4e,sk.radius,0.6);
+    after(0.5,()=>{ if(G.state!=='playing') return;
+      shockwave(p.x,p.z,sk.color,sk.radius,0.85);
+      shockwave(p.x,p.z,0xffffff,sk.radius*0.65,0.6);
+      spawnParticles(p.x,0.5,p.z,110,sk.color,{speed:9,up:7.5,life:1.0,size:2.3,flat:true});
+      aoeDamage(u,p.x,p.z,sk.radius,sk.dmg,{color:sk.color,launch:1,knock:5,hitMonsters:true});
+      AudioSys.boom(); G.shake=Math.max(G.shake,0.55);
+    });
+  }
+  return true;
+}
+function startCinematic(){
+  G.cineT=1.15; G.slowT=0.85; document.body.classList.add('cine');
+}
+function dodge(u,dx,dz){
+  if(!u.alive||u.stun>0||u.dodgeCd>0) return;
+  let L=Math.hypot(dx,dz);
+  if(L<0.1){ dx=Math.sin(u.facing); dz=Math.cos(u.facing); L=1; }
+  u.dash={t:0,dur:0.2,dx:dx/L,dz:dz/L,speed:25,dmg:0,hitSet:new Set(),
+    color:0xbfefff,launch:0};
+  u.invulnT=Math.max(u.invulnT,0.38); u.dodgeCd=2.6;
+  u.anim={type:'dodge',t:0,dur:0.42,combo:0,hitAt:9,hitDone:true,target:null};
+  spawnParticles(u.group.position.x,0.8,u.group.position.z,20,0xbfefff,
+    {speed:2,up:1.6,life:0.45,size:1.6});
+}
+
+/* ================= AI ================= */
+function lanePointFor(u,t){ // t: 从蓝方基地起的比例
+  return PURE.pointOnPath(LANES[u.lane].pts,u.team===0?t:1-t);
+}
+function heroAI(u,dt){
+  u.aiT-=dt;
+  const p=u.group.position;
+  const homeX=u.team===0?-46:46, homeZ=u.team===0?46:-46;
+  if(u.hp/u.maxHp<0.3) u.retreat=true;
+  if(u.retreat&&u.hp/u.maxHp>0.88) u.retreat=false;
+  if(u.retreat){
+    if(Math.hypot(p.x-homeX,p.z-homeZ)>4) moveUnit(u,homeX-p.x,homeZ-p.z,dt);
+    else u.moving=false;
+    return;
+  }
+  // 找目标：优先残血敌方英雄，其次小兵/野怪，最后塔
+  let target=null;
+  const foeHeroes=G.heroes.filter(h=>h.alive&&h.team!==u.team&&distU(u,h)<17);
+  if(foeHeroes.length){
+    foeHeroes.sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp));
+    target=foeHeroes[0];
+    if(u.hp/u.maxHp<0.42&&target.hp/target.maxHp>0.55&&distU(u,target)<7){
+      moveUnit(u,p.x-target.group.position.x,p.z-target.group.position.z,dt);
+      if(Math.random()<dt*0.7) dodge(u,p.x-target.group.position.x,p.z-target.group.position.z);
+      return;
+    }
+  }
+  if(!target) target=nearestEnemy(u,11,['minion']);
+  if(!target&&u.aiT<=0){
+    // 偶尔打野（等级落后或附近有野）
+    const mon=nearestEnemy(u,15,['monster']);
+    if(mon&&Math.random()<0.5) target=mon;
+  }
+  // 推塔目标
+  const enemyTowers=G.units.filter(t=>t.kind==='tower'&&t.team!==u.team&&t.alive&&
+    t.lane===u.lane&&!towerProtected(t));
+  const towerTarget=enemyTowers.length?enemyTowers[0]:null;
+  const baseTarget=G.units.find(t=>t.kind==='base'&&t.team!==u.team&&t.alive);
+  if(!target&&towerTarget&&distU(u,towerTarget)<15) target=towerTarget;
+  if(!target&&baseTarget&&!towerProtected(baseTarget)&&distU(u,baseTarget)<16) target=baseTarget;
+
+  if(u.aiT<=0){ u.aiT=0.22+Math.random()*0.15;
+    // 放技能
+    const foe=nearestEnemy(u,13,['hero','minion','monster']);
+    if(foe){
+      const fd=distU(u,foe);
+      const tp=foe.group.position;
+      const dx=tp.x-p.x,dz=tp.z-p.z,L=Math.hypot(dx,dz)||1;
+      if(u.level>=4&&u.skillCds[3]<=0&&foe.kind==='hero'&&
+        (foe.hp/foe.maxHp<0.55||foeHeroes.length>=2)&&fd<10.5)
+        castSkill(u,3,dx/L,dz/L);
+      else if(u.skillCds[0]<=0&&fd<12&&Math.random()<0.8) castSkill(u,0,dx/L,dz/L);
+      else if(u.skillCds[1]<=0&&fd<(u.cls==='bow'?11:5.2)&&Math.random()<0.75)
+        castSkill(u,1,dx/L,dz/L);
+      else if(u.skillCds[2]<=0&&foe.kind==='hero'&&fd>4&&fd<10&&Math.random()<0.6)
+        castSkill(u,2,dx/L,dz/L);
+      if(u.hp/u.maxHp<0.45&&u.cls==='guard'&&u.skillCds[1]<=0) castSkill(u,1,dx/L,dz/L);
+    }
+    // 买装备
+    if(u.itemIdx<ITEMS.length&&u.gold>=ITEMS[u.itemIdx].cost){
+      u.gold-=ITEMS[u.itemIdx].cost; u.itemIdx++; recalcHero(u);
+    }
+  }
+  if(target){
+    const d=distU(u,target);
+    // 不要无兵线顶塔
+    if(target.kind==='tower'){
+      const alliedMinions=G.units.some(m=>m.kind==='minion'&&m.team===u.team&&m.alive&&
+        distU(m,target)<11);
+      if(!alliedMinions&&d<12.5){
+        moveUnit(u,p.x-target.group.position.x,p.z-target.group.position.z,dt);
+        return;
+      }
+    }
+    if(d>u.range+target.radius*0.7){
+      const tp=target.group.position;
+      moveUnit(u,tp.x-p.x,tp.z-p.z,dt);
+    }else{
+      u.moving=false;
+      faceToward(u,target.group.position.x,target.group.position.z,dt);
+      tryAttack(u,target);
+      // 远程英雄走位拉扯
+      if(u.clsDef.ranged&&d<4.5) moveUnit(u,p.x-target.group.position.x,
+        p.z-target.group.position.z,dt,0.85);
+    }
+    return;
+  }
+  // 沿兵线推进：跟随最前面的己方小兵，没有就走到中线附近等兵
+  const myMinions=G.units.filter(m=>m.kind==='minion'&&m.team===u.team&&m.alive&&m.lane===u.lane);
+  let dest;
+  if(myMinions.length){
+    myMinions.sort((a,b)=>{
+      const da=Math.hypot(a.group.position.x-homeX,a.group.position.z-homeZ);
+      const db=Math.hypot(b.group.position.x-homeX,b.group.position.z-homeZ);
+      return db-da; });
+    const lead=myMinions[0].group.position;
+    dest=[lead.x+(homeX-lead.x)*0.06,lead.z+(homeZ-lead.z)*0.06];
+  }else{
+    dest=lanePointFor(u,0.42);
+  }
+  if(Math.hypot(dest[0]-p.x,dest[1]-p.z)>2.2) moveUnit(u,dest[0]-p.x,dest[1]-p.z,dt);
+  else u.moving=false;
+}
+function minionAI(u,dt){
+  const p=u.group.position;
+  let target=nearestEnemy(u,9.5,['minion','tower','base']);
+  const foeHero=nearestEnemy(u,5.5,['hero']);
+  if(foeHero&&(!target||distU(u,foeHero)<3.4)) target=foeHero;
+  if(target&&towerProtected(target)) target=null;
+  if(target){
+    const d=distU(u,target);
+    if(d>u.range+target.radius*0.7){
+      const tp=target.group.position; moveUnit(u,tp.x-p.x,tp.z-p.z,dt);
+    }else{ u.moving=false;
+      faceToward(u,target.group.position.x,target.group.position.z,dt);
+      tryAttack(u,target); }
+    return;
+  }
+  // 沿路推进：记住路径进度，朝前方路点走（省性能）
+  if(u.pathT===undefined) u.pathT=u.team===0?0.035:0.965;
+  const pts=LANES[u.lane].pts;
+  let [tx,tz]=PURE.pointOnPath(pts,u.pathT);
+  if(Math.hypot(tx-p.x,tz-p.z)<2.4)
+    u.pathT=PURE.clamp(u.pathT+(u.team===0?0.03:-0.03),0,1);
+  [tx,tz]=PURE.pointOnPath(pts,u.pathT);
+  moveUnit(u,tx-p.x,tz-p.z,dt);
+}
+function monsterAI(u,dt){
+  const p=u.group.position;
+  if(u.aggro&&(!u.aggro.alive||Math.hypot(p.x-u.homeX,p.z-u.homeZ)>15)) u.aggro=null;
+  if(!u.aggro){
+    const near=nearestEnemy(u,6.5,['hero']);
+    if(near) u.aggro=near;
+  }
+  if(u.aggro){
+    const d=distU(u,u.aggro);
+    if(d>u.range+u.aggro.radius*0.7){
+      const tp=u.aggro.group.position; moveUnit(u,tp.x-p.x,tp.z-p.z,dt);
+    }else{ u.moving=false;
+      faceToward(u,u.aggro.group.position.x,u.aggro.group.position.z,dt);
+      tryAttack(u,u.aggro); }
+  }else if(Math.hypot(p.x-u.homeX,p.z-u.homeZ)>1.2){
+    moveUnit(u,u.homeX-p.x,u.homeZ-p.z,dt,0.8);
+    u.hp=Math.min(u.maxHp,u.hp+u.maxHp*0.05*dt);
+  }else u.moving=false;
+}
+function towerAI(u,dt){
+  // 优先打小兵，其次英雄
+  let target=nearestEnemy(u,u.range,['minion']);
+  if(!target) target=nearestEnemy(u,u.range,['hero']);
+  if(target){
+    u.crystal.rotation.y+=dt*3;
+    tryAttack(u,target);
+  }
+}
+
+/* ================= 动画 ================= */
+// 攻击姿态关键帧：[时间比, 右臂x, 右臂z, 左臂x, 躯干y转, 躯干x倾, 身体y]
+const ATTACK_POSES=[
+  // 一段 横斩：蓄力后拉 -> 横扫 -> 收招
+  [[0,0.3,-0.5,-0.3,0.55,0.05,0],[0.32,-1.35,-1.5,0.7,0.95,0.08,0.04],
+   [0.55,-1.5,1.15,-0.9,-0.85,0.16,0.02],[1,0.25,-0.35,-0.25,0,0.02,0]],
+  // 二段 竖劈：举过头顶 -> 重劈
+  [[0,0.4,-0.3,-0.4,0.2,0,0],[0.36,-2.85,-0.25,0.9,0.35,-0.22,0.14],
+   [0.58,-0.55,-0.15,-0.7,-0.1,0.42,-0.08],[1,0.25,-0.35,-0.25,0,0.02,0]],
+  // 三段 突刺旋斩：收剑蓄力 -> 突刺 -> 旋转
+  [[0,0.3,-0.4,-0.3,0.4,0.05,0],[0.3,1.15,0.55,0.9,0.8,0.18,-0.05],
+   [0.52,-1.62,0.1,-1.1,-0.5,0.3,0.05],[0.78,-1.5,-1.3,0.6,-2.6,0.12,0.1],
+   [1,0.25,-0.35,-0.25,-3.14,0.02,0]],
+];
+function samplePose(pose,k){
+  for(let i=0;i<pose.length-1;i++){
+    if(k>=pose[i][0]&&k<=pose[i+1][0]){
+      const t=(k-pose[i][0])/Math.max(0.0001,pose[i+1][0]-pose[i][0]);
+      const e=t*t*(3-2*t);
+      return pose[i].map((v,j)=>j===0?v:PURE.lerp(v,pose[i+1][j],e));
+    }
+  }
+  return pose[pose.length-1];
+}
+function animateUnit(u,dt,t){
+  const m=u.model;
+  if(u.kind==='tower'){ if(m.crystal){ m.crystal.rotation.y+=dt*1.4;
+      m.crystal.position.y=8.9+Math.sin(t*2+u.id)*0.16; }
+    if(m.flag) m.flag.rotation.y=Math.sin(t*3.2+u.id)*0.4;
+    if(!u.alive){ u.group.rotation.z=Math.min(1.35,u.group.rotation.z+dt*0.9);
+      u.group.position.y=Math.max(-3.4,u.group.position.y-dt*0.8); }
+    return; }
+  if(u.kind==='base'){ if(m.crystal){ m.crystal.rotation.y+=dt*0.9;
+      m.crystal.position.y=6.6+Math.sin(t*1.6)*0.22; }
+    if(m.halo){ m.halo.rotation.z+=dt*0.7; m.halo.position.y=6.6+Math.sin(t*1.6)*0.22; }
+    return; }
+  const body=m.body;
+  if(!u.alive){
+    u.deadT+=dt;
+    body.rotation.x=Math.max(-Math.PI/2,body.rotation.x-dt*5);
+    body.position.y=Math.max(-0.25,body.position.y-dt*0.4);
+    if(u.kind==='minion'&&u.deadT>1.1) u.group.visible=false;
+    if(u.kind==='monster') u.group.visible=false;
+    return;
+  }
+  body.rotation.x=0;
+  const speedF=u.moving?1:0;
+  const wp=u.walkPhase;
+  const anim=u.anim;
+  let armRx=0.18,armRz=-0.32,armLx=-0.18,armLz=0.32,torsoY=0,torsoX=0.04,bodyY=0,spin=0;
+  if(u.moving){
+    armRx=Math.sin(wp)*0.85; armLx=Math.sin(wp+Math.PI)*0.85;
+    bodyY=Math.abs(Math.sin(wp))*0.09; torsoX=0.14;
+  }else{
+    armRx=0.18+Math.sin(t*2+u.id)*0.05; armLx=-0.18+Math.sin(t*2+u.id+1)*0.05;
+    bodyY=Math.sin(t*2.2+u.id)*0.025;
+  }
+  if(anim.type==='attack'){
+    const k=PURE.clamp(anim.t/anim.dur,0,1);
+    if(u.kind==='hero'&&!u.clsDef.ranged){
+      const pose=samplePose(ATTACK_POSES[anim.combo],k);
+      armRx=pose[1]; armRz=pose[2]; armLx=pose[3]; torsoY=pose[4];
+      torsoX=pose[5]; bodyY+=pose[6];
+      if(anim.combo===2&&k>0.52) spin=(k-0.52)*Math.PI*2.1;
+    }else if(u.kind==='hero'&&u.clsDef.ranged){
+      // 拉弓：左臂前伸，右臂后拉，放箭回弹
+      const draw=k<0.45?k/0.45:Math.max(0,1-(k-0.45)*4);
+      armLx=-1.5; armLz=0.1; armRx=-1.35+draw*0.75; armRz=-0.9*draw;
+      torsoY=0.55; torsoX=0.06;
+    }else{
+      const swing=Math.sin(k*Math.PI);
+      armRx=-2.1*swing+0.3; armLx=0.7*swing; torsoX=0.3*swing;
+    }
+    // 武器残影
+    if(m.trail){
+      const show=k>0.3&&k<0.78;
+      m.trail.visible=show;
+      if(show){
+        m.trail.material.opacity=0.5*Math.sin((k-0.3)/0.48*Math.PI);
+        if(anim.combo===1){ m.trail.rotation.set(0,0,0);
+          m.trail.rotation.y=Math.PI/2; m.trail.rotation.x=0.4;
+          m.trail.position.y=1.7; }
+        else { m.trail.rotation.set(-Math.PI/2+0.35,0,0);
+          m.trail.rotation.z=2.6-k*3.4; m.trail.position.y=1.45; }
+        const sc=1+ (G.combo>6?0.25:0); m.trail.scale.set(sc,sc,1);
+      }
+    }
+  }else if(anim.type==='cast'){
+    const k=PURE.clamp(anim.t/anim.dur,0,1), s=Math.sin(k*Math.PI);
+    armRx=-2.5*s; armLx=-2.2*s; armRz=-0.7*s; armLz=0.7*s;
+    torsoX=-0.16*s; bodyY+=0.16*s;
+    if(m.trail) m.trail.visible=false;
+  }else if(anim.type==='ult'){
+    const k=PURE.clamp(anim.t/anim.dur,0,1), s=Math.sin(Math.min(1,k*1.15)*Math.PI);
+    armRx=-3.0*s; armLx=-2.7*s; armRz=-0.9*s; armLz=0.9*s;
+    torsoX=-0.28*s; bodyY+=0.34*s; spin=k<0.7?k*Math.PI*2:Math.PI*2;
+    if(m.trail){ m.trail.visible=k>0.15&&k<0.9;
+      m.trail.rotation.set(-Math.PI/2,0,k*9);
+      m.trail.material.opacity=0.55*s; m.trail.position.y=1.5;
+      m.trail.scale.set(1.5,1.5,1); }
+  }else if(anim.type==='dodge'){
+    const k=PURE.clamp(anim.t/anim.dur,0,1);
+    body.rotation.x=-k*Math.PI*2;
+    bodyY=Math.sin(k*Math.PI)*0.35;
+    armRx=-1.6; armLx=-1.6;
+    if(m.trail) m.trail.visible=false;
+  }else if(m.trail) m.trail.visible=false;
+
+  if(u.flashT>0){ // 受击后仰
+    torsoX-=u.flashT*1.6; bodyY+=u.flashT*0.3;
+  }
+  if(u.stun>0){ torsoY=Math.sin(t*22+u.id)*0.1; armRx=0.7; armLx=0.7; }
+  if(m.armR){ m.armR.sh.rotation.x=armRx; m.armR.sh.rotation.z=armRz;
+    m.armR.el.rotation.x=u.clsDef&&u.clsDef.ranged?-0.25:-0.42-Math.max(0,-armRx)*0.16; }
+  if(m.armL){ m.armL.sh.rotation.x=armLx; m.armL.sh.rotation.z=armLz;
+    m.armL.el.rotation.x=-0.5; }
+  if(m.torso&&u.kind==='hero'){ m.torso.rotation.y=torsoY; m.torso.rotation.x=torsoX; }
+  if(m.legL){
+    const legSwing=u.moving?Math.sin(wp)*0.95:0;
+    m.legL.hip.rotation.x=legSwing; m.legR.hip.rotation.x=-legSwing;
+    if(m.legL.knee!==m.legL.hip){
+      m.legL.knee.rotation.x=Math.max(0,-Math.sin(wp))*0.9;
+      m.legR.knee.rotation.x=Math.max(0,Math.sin(wp))*0.9;
+    }
+  }
+  if(anim.type!=='dodge') body.rotation.y=spin;
+  body.position.y=bodyY+u.yOff+(u.kind==='monster'&&u.camp&&u.camp.kind==='wraith'?0.25+Math.sin(t*2.6+u.id)*0.14:0);
+  // 披风与马尾摆动
+  const sway=(u.moving?0.55:0.16)+Math.sin(t*3.4+u.id)*0.08+(u.dash?0.7:0);
+  (m.capeSegs||[]).forEach((seg,i)=>{
+    seg.rotation.x=sway*(0.55+i*0.34)+Math.sin(t*4.6+u.id+i)*0.07; });
+  (m.ponySegs||[]).forEach((seg,i)=>{
+    seg.rotation.x=0.24+sway*(0.4+i*0.3)+Math.sin(t*5+u.id+i*1.3)*0.09;
+    seg.rotation.z=Math.sin(t*3.8+u.id+i)*0.1; });
+  if(m.skirt) m.skirt.rotation.y=Math.sin(wp*0.5)*0.2+(anim.type==='attack'?anim.t*4:0);
+  if(m.gem) m.gem.rotation.y+=dt*3;
+  if(m.ring){ const s=1+Math.sin(t*4+u.id)*0.05; m.ring.scale.set(s,s,1); }
+  // 受击闪白
+  const flash=u.flashT>0?0.55:0;
+  (u.hitFlashMats||[]).forEach(mat=>{
+    if(mat.emissive) mat.emissive.setRGB(flash,flash*0.92,flash*0.85); });
+}
+
+/* ================= 单位更新 ================= */
+function updateUnit(u,dt){
+  // 计时器
+  u.atkCd=Math.max(0,u.atkCd-dt);
+  u.stun=Math.max(0,u.stun-dt);
+  u.slowT=Math.max(0,u.slowT-dt); if(u.slowT<=0)u.slowPct=0;
+  u.hasteT=Math.max(0,u.hasteT-dt); if(u.hasteT<=0)u.hastePct=0;
+  u.flashT=Math.max(0,u.flashT-dt);
+  u.invulnT=Math.max(0,u.invulnT-dt);
+  u.dodgeCd=Math.max(0,(u.dodgeCd||0)-dt);
+  u.comboWindow-=dt; if(u.comboWindow<=0) u.comboIdx=0;
+  u.buffDmgT=Math.max(0,u.buffDmgT-dt);
+  u.buffMpT=Math.max(0,u.buffMpT-dt);
+  if(u.shieldT>0){ u.shieldT-=dt; if(u.shieldT<=0)u.shield=0; }
+  for(let i=0;i<4;i++) u.skillCds[i]=Math.max(0,u.skillCds[i]-dt);
+
+  if(!u.alive){
+    if(u.kind==='hero'||u.kind==='monster'){
+      u.respawnT-=dt;
+      if(u.respawnT<=0) respawnUnit(u);
+    }
+    return;
+  }
+  // 击退与浮空物理
+  const p=u.group.position;
+  if(Math.abs(u.vx)>0.05||Math.abs(u.vz)>0.05){
+    p.x=PURE.clamp(p.x+u.vx*dt,-MAP_R,MAP_R);
+    p.z=PURE.clamp(p.z+u.vz*dt,-MAP_R,MAP_R);
+    const decay=Math.pow(0.0018,dt); u.vx*=decay; u.vz*=decay;
+  }
+  if(u.yOff>0||u.vy>0){
+    u.vy-=26*dt; u.yOff+=u.vy*dt;
+    if(u.yOff<=0){ u.yOff=0; u.vy=0;
+      spawnParticles(p.x,0.25,p.z,10,0xd8cdb0,{speed:2.6,up:1.2,life:0.4,size:1.3}); }
+  }
+  // 冲刺
+  if(u.dash){
+    const d=u.dash; d.t+=dt;
+    p.x=PURE.clamp(p.x+d.dx*d.speed*dt,-MAP_R,MAP_R);
+    p.z=PURE.clamp(p.z+d.dz*d.speed*dt,-MAP_R,MAP_R);
+    spawnParticles(p.x,1.0,p.z,3,d.color,{speed:0.6,up:0.6,life:0.4,size:1.9,gravity:0});
+    if(d.dmg>0){
+      for(const e of G.units){
+        if(!e.alive||e.team===u.team||e.kind==='tower'||e.kind==='base') continue;
+        if(d.hitSet.has(e.id)) continue;
+        if(Math.hypot(e.group.position.x-p.x,e.group.position.z-p.z)<1.7+e.radius){
+          d.hitSet.add(e.id);
+          dealDamage(u,e,u.atk*d.dmg,{color:d.color,knock:3,launch:d.launch});
+        }
+      }
+    }
+    if(d.t>=d.dur) u.dash=null;
+  }
+  // 动画推进与命中帧
+  const anim=u.anim;
+  if(anim.type!=='idle'){
+    anim.t+=dt;
+    if(!anim.hitDone&&anim.t>=anim.hitAt){ anim.hitDone=true; applyAttackHit(u); }
+    if(anim.t>=anim.dur) u.anim={type:'idle',t:0,dur:0.4,combo:0,hitDone:true,target:null};
+  }
+  // 回复 / 泉水 / 被动收入
+  if(u.kind==='hero'){
+    u.hp=Math.min(u.maxHp,u.hp+u.regen*dt);
+    u.mp=Math.min(u.maxMp,u.mp+(7+(u.buffMpT>0?16:0))*dt);
+    u.gold+=2.6*dt;
+    const homeX=u.team===0?-48:48, homeZ=u.team===0?48:-48;
+    if(Math.hypot(p.x-homeX,p.z-homeZ)<10.5){
+      u.hp=Math.min(u.maxHp,u.hp+u.maxHp*0.09*dt);
+      u.mp=Math.min(u.maxMp,u.mp+u.maxMp*0.12*dt);
+      if(Math.random()<dt*7) spawnParticles(p.x,0.4,p.z,2,0x8af0c8,
+        {speed:0.8,up:2.6,life:0.7,size:1.5,gravity:1.5});
+    }
+    // 回城
+    if(u.recallT>0){
+      u.recallT-=dt; u.moving=false;
+      spawnParticles(p.x,0.3,p.z,2,0x7ae0ff,{speed:1.6,up:3.4,life:0.6,size:1.6,gravity:2});
+      if(u.recallT<=0){
+        p.x=homeX+(u.team===0?3.4:-3.4); p.z=homeZ+(u.team===0?-3.4:3.4);
+        spawnParticles(p.x,1.2,p.z,46,0x7ae0ff,{speed:3.4,up:4.6,life:0.8,size:1.9});
+        if(u.isPlayer) feed('🏠 已回城补给');
+      }
+      return;
+    }
+  }
+  // AI
+  if(u.stun>0||u.dash){ u.moving=false; }
+  else if(u.kind==='hero'&&!u.isPlayer) heroAI(u,dt);
+  else if(u.kind==='minion') minionAI(u,dt);
+  else if(u.kind==='monster') monsterAI(u,dt);
+  else if(u.kind==='tower') towerAI(u,dt);
+}
+function respawnUnit(u){
+  u.alive=true; u.hp=u.maxHp; u.mp=u.maxMp; u.stun=0; u.vx=u.vz=0; u.yOff=0;
+  u.group.visible=true; u.model.body.rotation.x=0; u.group.rotation.z=0;
+  u.group.position.y=0;
+  if(u.kind==='hero'){
+    const homeX=u.team===0?-46:46, homeZ=u.team===0?46:-46;
+    u.group.position.set(homeX,0,homeZ);
+    u.retreat=false;
+    spawnParticles(homeX,1.4,homeZ,44,TEAM_COLOR[u.team],
+      {speed:3.6,up:5,life:0.85,size:1.9});
+    if(u.isPlayer){ $('respawn').style.display='none'; banner('复活','#8af0c8'); }
+  }else if(u.kind==='monster'){
+    u.group.position.set(u.homeX,0,u.homeZ); u.aggro=null;
+    spawnParticles(u.homeX,1.2,u.homeZ,30,0xffc65c,{speed:3,up:4,life:0.7,size:1.8});
+  }
+  u.hpShown=-1;
+}
+function separation(dt){
+  const movers=G.units.filter(u=>u.alive&&(u.kind==='hero'||u.kind==='minion'||u.kind==='monster'));
+  for(let i=0;i<movers.length;i++) for(let j=i+1;j<movers.length;j++){
+    const a=movers[i],b=movers[j];
+    const pa=a.group.position,pb=b.group.position;
+    const dx=pb.x-pa.x,dz=pb.z-pa.z,rr=(a.radius+b.radius)*0.92;
+    const d2=dx*dx+dz*dz;
+    if(d2<rr*rr&&d2>0.0001){
+      const d=Math.sqrt(d2),push=(rr-d)/d*0.5;
+      pa.x-=dx*push; pa.z-=dz*push; pb.x+=dx*push; pb.z+=dz*push;
+    }
+  }
+}
+
+/* ================= 输入 ================= */
+const keys={};
+let joyVec={x:0,y:0}, atkHeld=false, mouseGround=null;
+addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(G.state!=='playing') return;
+  const u=G.player; if(!u||!u.alive) return;
+  const aim=mouseAimDir();
+  if(e.key==='1'||e.key.toLowerCase()==='k') castSkill(u,0,aim&&aim[0],aim&&aim[1]);
+  if(e.key==='2'||e.key.toLowerCase()==='l') castSkill(u,1,aim&&aim[0],aim&&aim[1]);
+  if(e.key==='3'||e.key.toLowerCase()==='u') castSkill(u,2,aim&&aim[0],aim&&aim[1]);
+  if(e.key==='4'||e.key.toLowerCase()==='r') castSkill(u,3,aim&&aim[0],aim&&aim[1]);
+  if(e.key==='Shift'){ const d=moveDir(); dodge(u,d[0],d[1]); }
+  if(e.key.toLowerCase()==='b') startRecall();
+  if(e.key.toLowerCase()==='h') usePotion();
+  if(e.key==='Escape') togglePause(true);
+});
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+function moveDir(){
+  let x=joyVec.x, y=joyVec.y;
+  if(keys['a']||keys['arrowleft']) x-=1;
+  if(keys['d']||keys['arrowright']) x+=1;
+  if(keys['w']||keys['arrowup']) y-=1;
+  if(keys['s']||keys['arrowdown']) y+=1;
+  const L=Math.hypot(x,y);
+  if(L>1){ x/=L; y/=L; }
+  return [x,y]; // y: 屏幕下为正 -> 世界+z
+}
+const raycaster=new THREE.Raycaster();
+const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+renderer.domElement.addEventListener('pointermove',e=>{
+  const ndc=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+  raycaster.setFromCamera(ndc,camera);
+  const hit=new THREE.Vector3();
+  if(raycaster.ray.intersectPlane(groundPlane,hit)) mouseGround=hit;
+});
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button===0) atkHeld=true;
+});
+addEventListener('pointerup',e=>{ if(e.pointerType==='mouse') atkHeld=false; });
+function mouseAimDir(){
+  if(!mouseGround||!G.player) return null;
+  const p=G.player.group.position;
+  const dx=mouseGround.x-p.x, dz=mouseGround.z-p.z, L=Math.hypot(dx,dz);
+  if(L<1.2) return null;
+  return [dx/L,dz/L];
+}
+// 摇杆
+{
+  const base=$('joyBase'), knob=$('joyKnob');
+  let joyId=null;
+  const setKnob=(dx,dy)=>{ knob.style.transform=
+    `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`; };
+  base.addEventListener('pointerdown',e=>{ joyId=e.pointerId;
+    base.setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+  base.addEventListener('pointermove',e=>{ if(e.pointerId===joyId) joyMove(e); });
+  const end=e=>{ if(e.pointerId===joyId){ joyId=null; joyVec={x:0,y:0}; setKnob(0,0); } };
+  base.addEventListener('pointerup',end); base.addEventListener('pointercancel',end);
+  function joyMove(e){
+    const r=base.getBoundingClientRect();
+    let dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+    const L=Math.hypot(dx,dy), max=r.width/2-8;
+    if(L>max){ dx*=max/L; dy*=max/L; }
+    setKnob(dx,dy);
+    joyVec={x:dx/max,y:dy/max};
+    if(Math.hypot(joyVec.x,joyVec.y)<0.14) joyVec={x:0,y:0};
+  }
+}
+// 技能瞄准指示
+const aimRing=new THREE.Mesh(new THREE.RingGeometry(0.9,1,36),
+  new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0.85,
+    side:THREE.DoubleSide,depthWrite:false}));
+aimRing.rotation.x=-Math.PI/2; aimRing.position.y=0.12; aimRing.visible=false; scene.add(aimRing);
+const aimLine=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),
+  new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0.3,
+    side:THREE.DoubleSide,depthWrite:false}));
+aimLine.rotation.x=-Math.PI/2; aimLine.position.y=0.1; aimLine.visible=false; scene.add(aimLine);
+function showAim(idx,dx,dz){
+  const u=G.player; if(!u) return;
+  const sk=u.clsDef.skills[idx], p=u.group.position;
+  const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L;
+  aimRing.visible=aimLine.visible=true;
+  aimRing.material.color.set(sk.color); aimLine.material.color.set(sk.color);
+  if(sk.type==='line'||sk.type==='ultCone'){
+    const len=sk.range||12;
+    aimLine.scale.set(1,len,1);
+    aimLine.position.set(p.x+dx*len/2,0.1,p.z+dz*len/2);
+    aimLine.rotation.z=Math.atan2(dx,dz)+Math.PI;
+    aimRing.scale.setScalar(1.1);
+    aimRing.position.set(p.x+dx*len,0.12,p.z+dz*len);
+  }else if(sk.type==='aoeTarget'){
+    aimLine.visible=false;
+    aimRing.scale.setScalar(sk.radius);
+    aimRing.position.set(p.x+dx*7,0.12,p.z+dz*7);
+  }else{
+    aimLine.visible=false;
+    aimRing.scale.setScalar(sk.radius||3);
+    aimRing.position.set(p.x,0.12,p.z);
+  }
+}
+function hideAim(){ aimRing.visible=aimLine.visible=false; }
+// 技能按钮：点按自动锁定，按住拖动瞄准松手释放
+[['btnS1',0],['btnS2',1],['btnS3',2],['btnUlt',3]].forEach(([id,idx])=>{
+  const btn=$(id); let startX=0,startY=0,active=false;
+  btn.addEventListener('pointerdown',e=>{ active=true; startX=e.clientX; startY=e.clientY;
+    btn.setPointerCapture(e.pointerId); e.preventDefault(); });
+  btn.addEventListener('pointermove',e=>{
+    if(!active) return;
+    const dx=e.clientX-startX, dy=e.clientY-startY;
+    if(Math.hypot(dx,dy)>16){ G.aiming=idx; showAim(idx,dx,dy); }
+  });
+  const release=e=>{
+    if(!active) return; active=false;
+    const dx=e.clientX-startX, dy=e.clientY-startY;
+    hideAim(); G.aiming=-1;
+    if(G.state!=='playing'||!G.player) return;
+    if(Math.hypot(dx,dy)>16) castSkill(G.player,idx,dx,dy);
+    else castSkill(G.player,idx);
+  };
+  btn.addEventListener('pointerup',release);
+  btn.addEventListener('pointercancel',()=>{ active=false; hideAim(); });
+});
+$('btnAtk').addEventListener('pointerdown',e=>{ atkHeld=true; e.preventDefault(); });
+$('btnAtk').addEventListener('pointerup',()=>atkHeld=false);
+$('btnAtk').addEventListener('pointercancel',()=>atkHeld=false);
+$('btnDodge').addEventListener('pointerdown',e=>{ e.preventDefault();
+  if(G.player){ const d=moveDir(); dodge(G.player,d[0],d[1]); } });
+function playerAttack(){
+  const u=G.player;
+  if(!u||!u.alive||u.atkCd>0||u.stun>0||u.dash) return;
+  let target=nearestEnemy(u,u.range+1.6,['hero','minion','monster','tower','base']);
+  if(target&&towerProtected(target)){
+    const alt=nearestEnemy(u,u.range+1.6,['hero','minion','monster']);
+    target=alt||target;
+  }
+  if(target){ tryAttack(u,target); return; }
+  // 空挥：朝移动/鼠标方向出招
+  const aim=mouseAimDir();
+  if(aim){ u.facing=Math.atan2(aim[0],aim[1]); u.group.rotation.y=u.facing; }
+  u.atkCd=1/u.atkSpeed;
+  const combo=u.comboIdx; u.comboIdx=(u.comboIdx+1)%3; u.comboWindow=1.6;
+  u.anim={type:'attack',t:0,dur:0.4,combo,hitAt:0.17,hitDone:false,target:null};
+  AudioSys.swing();
+  if(u.clsDef.ranged){
+    after(0.17,()=>{ if(!u.alive) return; const p=u.group.position;
+      spawnProjectile(u,p.x,1.55,p.z,Math.sin(u.facing),Math.cos(u.facing),{
+        speed:27,dmg:u.atk,color:u.clsDef.element,scale:1.05,radius:0.6,life:0.42});
+      u.anim.hitDone=true; });
+  }
+}
+let potionCd=0;
+function usePotion(){
+  const u=G.player;
+  if(!u||!u.alive||potionCd>0) return;
+  potionCd=18;
+  u.hp=Math.min(u.maxHp,u.hp+u.maxHp*0.34);
+  u.mp=Math.min(u.maxMp,u.mp+u.maxMp*0.3);
+  spawnParticles(u.group.position.x,1,u.group.position.z,36,0x8af0c8,
+    {speed:1.8,up:3.8,life:0.8,size:1.8});
+  dmgNumber(u.group.position.x,3,u.group.position.z,'+药水','#8af0c8',false);
+  AudioSys.coin();
+}
+function startRecall(){
+  const u=G.player;
+  if(!u||!u.alive||u.recallT>0) return;
+  u.recallT=4; feed('🏠 回城中…移动或受击会打断');
+}
+$('btnHeal').addEventListener('click',usePotion);
+$('btnRecall').addEventListener('click',startRecall);
+$('btnShop').addEventListener('click',()=>{
+  const u=G.player; if(!u||!u.alive) return;
+  if(u.itemIdx>=ITEMS.length){ feed('🛒 装备已满级'); return; }
+  const it=ITEMS[u.itemIdx];
+  if(u.gold<it.cost){ feed('🪙 金币不足：'+it.icon+it.name+' 需要 '+it.cost+'（现有 '+Math.floor(u.gold)+'）');
+    return; }
+  u.gold-=it.cost; u.itemIdx++; recalcHero(u);
+  u.hp=Math.min(u.maxHp,u.hp+(it.hp||0));
+  AudioSys.coin();
+  banner(it.icon+' '+it.name,'#ffe9a8');
+  feed('🛒 购买 '+it.icon+'<b>'+it.name+'</b>');
+});
+
+/* ================= HUD / 小地图 ================= */
+const skillBtns=[$('btnS1'),$('btnS2'),$('btnS3'),$('btnUlt')];
+skillBtns.forEach(btn=>{ const cd=document.createElement('span');
+  cd.className='cd'; cd.style.display='none'; btn.appendChild(cd); btn._cd=cd; });
+function refreshSkillButtons(){
+  const u=G.player; if(!u) return;
+  u.clsDef.skills.forEach((sk,i)=>{
+    skillBtns[i].firstChild.textContent=sk.icon;
+    skillBtns[i].querySelector('small').textContent=sk.name;
+  });
+  $('avatar').textContent=u.clsDef.face;
+  $('pname').textContent=u.name+' · '+u.clsDef.title;
+}
+let hudT=0;
+function updateHUD(dt){
+  hudT-=dt; if(hudT>0) return; hudT=0.1;
+  const u=G.player; if(!u) return;
+  $('hpFill').style.width=(PURE.clamp(u.hp/u.maxHp,0,1)*100)+'%';
+  $('mpFill').style.width=(PURE.clamp(u.mp/u.maxMp,0,1)*100)+'%';
+  $('xpFill').style.width=(u.level>=15?100:PURE.clamp(u.xp/PURE.xpNeed(u.level),0,1)*100)+'%';
+  $('plevel').textContent='Lv.'+u.level;
+  $('hpText').textContent=Math.ceil(u.hp)+'/'+u.maxHp;
+  $('goldText').textContent=Math.floor(u.gold);
+  $('kdaText').textContent=u.kills+'/'+u.deaths+'/'+u.assists;
+  $('buffText').textContent=(u.buffDmgT>0?'⚔️苍岩 ':'')+(u.buffMpT>0?'💧雾隐':'');
+  $('blueKills').textContent=G.kills[0]; $('redKills').textContent=G.kills[1];
+  $('blueTowers').textContent=G.towersDown[0]; $('redTowers').textContent=G.towersDown[1];
+  $('timer').textContent=PURE.fmtTime(G.time);
+  $('btnShop').textContent=u.itemIdx<ITEMS.length?
+    '🛒 '+ITEMS[u.itemIdx].icon+ITEMS[u.itemIdx].cost:'🛒 满装';
+  $('btnHeal').textContent=potionCd>0?'🧪 '+Math.ceil(potionCd)+'s':'🧪 药水';
+  u.clsDef.skills.forEach((sk,i)=>{
+    const cd=u.skillCds[i], locked=i===3&&u.level<4;
+    const el=skillBtns[i]._cd;
+    if(locked){ el.style.display='grid'; el.textContent='4级'; }
+    else if(cd>0){ el.style.display='grid'; el.textContent=cd.toFixed(cd<2?1:0); }
+    else if(u.mp<sk.mp){ el.style.display='grid'; el.textContent='缺蓝'; el.style.fontSize='13px'; }
+    else el.style.display='none';
+    if(!locked&&cd<=0) el.style.fontSize='20px';
+  });
+  // 连击
+  $('combo').style.opacity=G.combo>=3?'1':'0';
+  $('comboNum').textContent=G.combo;
+  // 目标血条
+  const target=nearestEnemy(u,17,['hero','tower','base','monster']);
+  if(target&&target.alive){
+    $('targetBar').style.display='block';
+    $('targetName').textContent=(target.kind==='hero'?'Lv.'+target.level+' ':'')+target.name+
+      (towerProtected(target)?'（无敌）':'');
+    $('targetHp').style.width=(PURE.clamp(target.hp/target.maxHp,0,1)*100)+'%';
+  }else $('targetBar').style.display='none';
+  if(!u.alive) $('respawnText').textContent=
+    Math.ceil(u.respawnT)+' 秒后在水晶复活 · 击杀 '+u.kills+' / 死亡 '+u.deaths;
+  drawMinimap();
+}
+function drawMinimap(){
+  const c=$('minimap'), g=c.getContext('2d'), S=c.width;
+  const W=v=>(v+62)/124*S;
+  g.clearRect(0,0,S,S);
+  g.fillStyle='#2c5a3c'; g.fillRect(0,0,S,S);
+  g.strokeStyle='#3f9db8'; g.lineWidth=7; g.lineCap='round';
+  g.beginPath(); g.moveTo(W(-56),W(-56)); g.quadraticCurveTo(W(-6),W(8),W(56),W(56)); g.stroke();
+  g.strokeStyle='#cdbb96'; g.lineWidth=5; g.lineJoin='round';
+  LANES.forEach(lane=>{ g.beginPath();
+    lane.pts.forEach((p,i)=>i?g.lineTo(W(p[0]),W(p[1])):g.moveTo(W(p[0]),W(p[1]))); g.stroke(); });
+  G.units.forEach(u=>{
+    const p=u.group.position, x=W(p.x), y=W(p.z);
+    if(u.kind==='tower'||u.kind==='base'){
+      g.fillStyle=u.alive?(u.team===0?'#39c2ff':'#ff5a4e'):'#555';
+      const s=u.kind==='base'?11:8;
+      g.fillRect(x-s/2,y-s/2,s,s);
+      g.strokeStyle='#fff'; g.lineWidth=1.4; g.strokeRect(x-s/2,y-s/2,s,s);
+    }else if(u.kind==='monster'&&u.alive){
+      g.fillStyle='#ffc65c'; g.beginPath(); g.arc(x,y,3.4,0,7); g.fill();
+    }else if(u.kind==='minion'&&u.alive){
+      g.fillStyle=u.team===0?'#7ad0ff':'#ff9a8a';
+      g.beginPath(); g.arc(x,y,2.2,0,7); g.fill();
+    }else if(u.kind==='hero'&&u.alive){
+      g.fillStyle=u.team===0?'#39c2ff':'#ff5a4e';
+      g.beginPath(); g.arc(x,y,u.isPlayer?6.5:5.2,0,7); g.fill();
+      g.strokeStyle=u.isPlayer?'#ffd76a':'#fff'; g.lineWidth=u.isPlayer?2.6:1.6; g.stroke();
+    }
+  });
+}
+
+/* ================= 对局流程 ================= */
+const STATIC_COLLIDERS=colliders.length;
+function setupMatch(){
+  // 清理旧单位
+  G.units.forEach(u=>scene.remove(u.group));
+  G.units=[]; G.heroes=[]; projectiles.forEach(pr=>scene.remove(pr.mesh));
+  projectiles.length=0; delayed.length=0;
+  colliders.length=STATIC_COLLIDERS;
+  G.time=0; G.kills=[0,0]; G.towersDown=[0,0]; G.waveNum=0; G.waveT=4;
+  G.firstBlood=false; G.combo=0; G.multiKill=0; potionCd=0;
+  $('feed').innerHTML='';
+  createBase(0); createBase(1);
+  for(let team=0;team<2;team++) for(let lane=0;lane<3;lane++)
+    for(let order=0;order<2;order++) createTower(team,lane,order);
+  CAMPS.forEach(camp=>createMonster(camp));
+  const cls=G.selectedCls;
+  G.player=createHero(cls,0,CLASSES[cls].name,null,1,true);
+  const others=Object.keys(CLASSES).filter(k=>k!==cls);
+  createHero(others[0],0,CLASSES[others[0]].name,null,0,false);
+  createHero(others[1],0,CLASSES[others[1]].name,null,2,false);
+  ENEMY_DEFS.forEach(d=>createHero(d.cls,1,d.name,d,d.lane,false));
+  refreshSkillButtons();
+  const p=G.player.group.position;
+  G.camPos.set(p.x,27,p.z+16.5);
+  camera.position.copy(G.camPos);
+  $('respawn').style.display='none';
+}
+function startMatch(){
+  AudioSys.init();
+  if(AudioSys.ctx&&AudioSys.ctx.state==='suspended') AudioSys.ctx.resume();
+  setupMatch();
+  G.state='playing';
+  $('startScreen').classList.add('hidden');
+  $('endScreen').classList.add('hidden');
+  $('pauseScreen').classList.add('hidden');
+  banner('战斗开始','#ffe9a8');
+  feed('🎯 你走中路：补兵升级，4级学大招，推塔破水晶！');
+  try{
+    const el=document.documentElement;
+    if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches){
+      el.requestFullscreen().then(()=>{
+        if(screen.orientation&&screen.orientation.lock)
+          screen.orientation.lock('landscape').catch(()=>{});
+      }).catch(()=>{});
+    }
+  }catch(e){}
+}
+function endMatch(winner){
+  if(G.state==='ended') return;
+  G.state='ended';
+  const win=winner===0, u=G.player;
+  banner(win?'胜 利':'败 北',win?'#ffd76a':'#ff5a4e');
+  if(win) AudioSys.level(); else AudioSys.death();
+  $('endTitle').textContent=win?'🏆 胜利':'💀 败北';
+  $('endSub').textContent=win?'敌方水晶已被攻破，云阙之巅属于你们！':'水晶陷落，调整出装再战一局。';
+  $('endStats').innerHTML=
+    '<div><b>'+PURE.fmtTime(G.time)+'</b>对局时长</div>'+
+    '<div><b>'+u.kills+'/'+u.deaths+'</b>击杀/死亡</div>'+
+    '<div><b>Lv.'+u.level+'</b>最终等级</div>'+
+    '<div><b>'+G.kills[0]+' : '+G.kills[1]+'</b>团队击杀</div>'+
+    '<div><b>'+G.towersDown[0]+' : '+G.towersDown[1]+'</b>推塔数</div>';
+  setTimeout(()=>$('endScreen').classList.remove('hidden'),1600);
+}
+function togglePause(force){
+  if(G.state==='playing'&&(force===true||force===undefined)){
+    G.state='paused'; $('pauseScreen').classList.remove('hidden');
+  }else if(G.state==='paused'&&force!==true){
+    G.state='playing'; $('pauseScreen').classList.add('hidden');
+  }
+}
+// 英雄选择卡
+{
+  const wrap=$('heroCards');
+  Object.entries(CLASSES).forEach(([key,def])=>{
+    const card=document.createElement('button');
+    card.className='heroCard'+(key===G.selectedCls?' sel':'');
+    card.innerHTML='<div class="face">'+def.face+'</div><h3>'+def.name+' · '+def.title+'</h3>'+
+      '<div class="role">'+def.role+'</div><p>'+def.desc+'</p><div class="sk">'+
+      def.skills.map(s=>s.icon+' '+s.name).join('<br>')+'</div>';
+    card.addEventListener('click',()=>{
+      G.selectedCls=key;
+      wrap.querySelectorAll('.heroCard').forEach(c=>c.classList.remove('sel'));
+      card.classList.add('sel');
+      setupMatch(); G.state='menu';
+    });
+    wrap.appendChild(card);
+  });
+}
+$('startBtn').addEventListener('click',startMatch);
+$('resumeBtn').addEventListener('click',()=>togglePause(false));
+$('restartBtn1').addEventListener('click',startMatch);
+$('restartBtn2').addEventListener('click',startMatch);
+$('pauseBtn').addEventListener('click',()=>togglePause());
+$('muteBtn').addEventListener('click',()=>{
+  AudioSys.muted=!AudioSys.muted;
+  $('muteBtn').textContent=AudioSys.muted?'🔇':'🔊';
+});
+$('rotateOk').addEventListener('click',()=>$('rotate').classList.add('dismissed'));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&G.state==='playing') togglePause(true);
+});
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ================= 主循环 ================= */
+setupMatch(); G.state='menu';
+let lastT=performance.now(), elapsed=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  let rawDt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  elapsed+=rawDt;
+  // 慢动作（大招电影感）
+  let timescale=1;
+  if(G.slowT>0){ G.slowT-=rawDt; timescale=0.38; }
+  if(G.cineT>0){ G.cineT-=rawDt; if(G.cineT<=0) document.body.classList.remove('cine'); }
+  const dt=rawDt*timescale;
+  animated.forEach(fn=>fn(elapsed,rawDt));
+
+  if(G.state==='playing'){
+    G.time+=dt;
+    potionCd=Math.max(0,potionCd-dt);
+    // 延迟事件
+    for(let i=delayed.length-1;i>=0;i--)
+      if(G.time>=delayed[i].at){ const fn=delayed[i].fn; delayed.splice(i,1); fn(); }
+    // 兵线
+    G.waveT-=dt;
+    if(G.waveT<=0){ spawnWave(); G.waveT=24; }
+    // 经验涓流，保证能升级打团
+    if(G.time>25) G.heroes.forEach(h=>gainXp(h,2.1*dt));
+    // 玩家移动
+    const u=G.player;
+    if(u.alive&&u.stun<=0&&!u.dash){
+      const [mx,my]=moveDir();
+      if(Math.hypot(mx,my)>0.08){
+        if(u.recallT>0){ u.recallT=0; feed('🏠 回城取消'); }
+        // 攻击后摇可取消：命中后移动立即衔接
+        if(u.anim.type==='attack'&&u.anim.hitDone)
+          u.anim={type:'idle',t:0,dur:0.4,combo:0,hitDone:true,target:null};
+        moveUnit(u,mx,my,dt);
+      }else u.moving=false;
+      if(atkHeld||keys['j']) playerAttack();
+    }
+    G.units.slice().forEach(unit=>updateUnit(unit,dt));
+    // 清理阵亡小兵
+    for(let i=G.units.length-1;i>=0;i--){
+      const unit=G.units[i];
+      if(unit.kind==='minion'&&!unit.alive&&unit.deadT>1.2){
+        scene.remove(unit.group); G.units.splice(i,1);
+      }
+    }
+    separation(dt);
+    updateProjectiles(dt);
+    if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=0; }
+    AudioSys.bgm(rawDt);
+    updateHUD(rawDt);
+  }
+  // 动画与血条（菜单时也动）
+  G.units.forEach(unit=>{
+    if(G.state==='playing'||G.state==='menu'||G.state==='ended')
+      animateUnit(unit,dt,elapsed);
+    if(unit.hpSprite){
+      unit.hpSprite.visible=unit.alive&&(unit.kind!=='hero'||unit.hp<unit.maxHp||unit.isPlayer);
+      if(unit.alive) drawHpBar(unit);
+    }
+  });
+  updateParticles(G.state==='paused'?0:dt);
+  updateRings(G.state==='paused'?0:dt);
+  updateDmgNumbers(rawDt);
+  // 相机
+  const u=G.player;
+  if(u){
+    const p=u.group.position;
+    let tx,ty,tz,lx,ly,lz;
+    if(G.state==='menu'){
+      const a=elapsed*0.14;
+      tx=p.x+Math.sin(a)*15; ty=8.5; tz=p.z+Math.cos(a)*15;
+      lx=p.x; ly=1.6; lz=p.z;
+    }else{
+      const zoom=G.cineT>0?0.7:1;
+      tx=p.x; ty=27*zoom+2; tz=p.z+16.5*zoom;
+      lx=p.x; ly=0.6; lz=p.z-2.2;
+    }
+    const k=1-Math.pow(0.0018,rawDt);
+    G.camPos.x+=(tx-G.camPos.x)*k;
+    G.camPos.y+=(ty-G.camPos.y)*k;
+    G.camPos.z+=(tz-G.camPos.z)*k;
+    G.shake=Math.max(0,G.shake-rawDt*1.7);
+    camera.position.set(
+      G.camPos.x+(Math.random()-0.5)*G.shake*0.9,
+      G.camPos.y+(Math.random()-0.5)*G.shake*0.6,
+      G.camPos.z);
+    camera.lookAt(lx,ly,lz);
+    const targetFov=G.cineT>0?43:50;
+    if(Math.abs(camera.fov-targetFov)>0.05){
+      camera.fov+=(targetFov-camera.fov)*rawDt*7;
+      camera.updateProjectionMatrix();
+    }
+    sun.position.set(p.x+34,46,p.z+20);
+    sun.target.position.set(p.x,0,p.z);
+  }
+  // 帧率自适应降分辨率
+  G.fpsAcc+=rawDt; G.fpsN++; G.fpsT+=rawDt;
+  if(G.fpsT>2.5){
+    const fps=G.fpsN/Math.max(0.001,G.fpsAcc);
+    G.fpsAcc=0; G.fpsN=0; G.fpsT=0;
+    if(fps<38&&G.quality>0.55){
+      G.quality=Math.max(0.55,G.quality-0.18);
+      renderer.setPixelRatio(Math.min(devicePixelRatio,2)*G.quality);
+      if(G.quality<=0.72&&sun.shadow.mapSize.x>1024){
+        sun.shadow.mapSize.set(1024,1024);
+        if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; }
+      }
+    }
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
