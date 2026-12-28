@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>弈境·五子棋</title>
+<meta name="description" content="弈境·五子棋：古风在线五子棋，好友联机、人机对战、人人对战。">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --ink:#0e1216; --ink2:#161d24; --gold:#c9a227; --gold2:#e8c766; --jade:#f2ead8;
+  --cinnabar:#b03a2e; --muted:#9aa7b1; --panel:rgba(22,29,36,.92); --line:rgba(201,162,39,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--ink);color:var(--jade);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100dvh}
+body{background:
+  radial-gradient(1100px 600px at 50% -10%,rgba(201,162,39,.16),transparent 60%),
+  radial-gradient(800px 500px at 90% 110%,rgba(176,58,46,.12),transparent 60%),
+  linear-gradient(180deg,#0b0f13,#12181f 55%,#0b0f13);}
+#bgfx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.clouds{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:radial-gradient(ellipse 90px 26px at 12% 18%,rgba(201,162,39,.10),transparent 70%),
+  radial-gradient(ellipse 120px 30px at 84% 26%,rgba(201,162,39,.08),transparent 70%),
+  radial-gradient(ellipse 100px 26px at 70% 82%,rgba(201,162,39,.07),transparent 70%),
+  radial-gradient(ellipse 80px 22px at 20% 88%,rgba(201,162,39,.06),transparent 70%);}
+main{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:18px 14px 40px}
+.screen{display:none;animation:fadeUp .45s ease both}
+.screen.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.kai{font-family:"STKaiti","KaiTi","楷体","PingFang SC",serif}
+h1.title{font-size:clamp(44px,10vw,84px);margin:26px 0 2px;text-align:center;letter-spacing:.14em;
+  background:linear-gradient(180deg,#f6e3a1,#c9a227 55%,#8a6d14);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 2px 24px rgba(201,162,39,.15)}
+.sub{text-align:center;color:var(--muted);letter-spacing:.5em;margin:6px 0 4px;font-size:13px}
+.seal{display:inline-block;background:var(--cinnabar);color:#fff;border-radius:6px;padding:2px 8px;
+  font-size:13px;letter-spacing:.2em;vertical-align:super;margin-left:8px;-webkit-text-fill-color:#fff}
+.rule{width:min(420px,80%);height:1px;margin:18px auto;background:linear-gradient(90deg,transparent,var(--gold),transparent);position:relative}
+.rule::after{content:"◆";position:absolute;left:50%;top:-9px;transform:translateX(-50%);color:var(--gold);font-size:12px;background:transparent}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;max-width:760px;margin:8px auto}
+.btn{appearance:none;border:1px solid var(--line);background:linear-gradient(180deg,rgba(38,48,58,.95),rgba(22,29,36,.95));
+  color:var(--jade);border-radius:14px;padding:16px 14px;font-size:18px;cursor:pointer;text-align:left;
+  transition:transform .12s,border-color .2s,box-shadow .2s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.btn small{display:block;color:var(--muted);font-size:12.5px;margin-top:5px;line-height:1.5}
+.btn:hover{border-color:var(--gold);box-shadow:0 8px 24px rgba(201,162,39,.18)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#d9b23a,#a8841a);color:#1c1605;border-color:#e8c766;font-weight:700}
+.btn.primary small{color:#4d3d08}
+.btn.danger{border-color:rgba(176,58,46,.6)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pill{border:1px solid var(--line);background:rgba(22,29,36,.85);color:var(--jade);border-radius:999px;
+  padding:8px 16px;font-size:14.5px;cursor:pointer;transition:all .15s}
+.pill:active{transform:scale(.95)}
+.pill.sel{background:linear-gradient(180deg,#d9b23a,#a8841a);color:#1c1605;border-color:#e8c766;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;
+  box-shadow:0 14px 40px rgba(0,0,0,.45)}
+/* game layout */
+#gameWrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:820px){#gameWrap{grid-template-columns:1fr}}
+.boardBox{position:relative;width:min(94vw,640px);margin:0 auto;aspect-ratio:1}
+#board{width:100%;height:100%;display:block;border-radius:12px;touch-action:none;cursor:pointer;
+  box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(201,162,39,.4),0 0 44px rgba(201,162,39,.10)}
+.side{display:flex;flex-direction:column;gap:12px}
+.playerCard{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.08);background:rgba(22,29,36,.85);transition:all .25s}
+.playerCard.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(201,162,39,.25)}
+.stoneIcon{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 -3px 6px rgba(0,0,0,.35)}
+.stoneIcon.black{background:radial-gradient(circle at 32% 28%,#6b7683,#232a31 45%,#05070a)}
+.stoneIcon.white{background:radial-gradient(circle at 32% 28%,#ffffff,#efe6d2 55%,#cbbd9c)}
+.playerCard b{font-size:16.5px}
+.playerCard .st{color:var(--muted);font-size:12.5px;margin-top:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:#5b6a75;display:inline-block;margin-right:5px}
+.dot.on{background:#3ecf6e;box-shadow:0 0 8px #3ecf6e}
+#statusBar{text-align:center;font-size:17px;padding:12px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(22,29,36,.9);min-height:50px}
+#statusBar b{color:var(--gold2)}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctrls .btn{text-align:center;padding:13px 8px;font-size:16px}
+.meta{color:var(--muted);font-size:13px;text-align:center;line-height:1.9}
+/* modal */
+#modalBack{position:fixed;inset:0;background:rgba(5,8,11,.72);backdrop-filter:blur(4px);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:16px}
+#modalBack.on{display:flex}
+.modal{width:min(440px,100%);max-height:90dvh;overflow:auto;animation:pop .3s ease both}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.modal h2{margin:2px 0 12px;font-size:24px;letter-spacing:.08em;color:var(--gold2)}
+.codeBig{font-size:40px;letter-spacing:.35em;text-align:center;color:var(--gold2);font-weight:800;
+  padding:14px;border:1px dashed var(--gold);border-radius:14px;margin:12px 0;background:rgba(201,162,39,.07)}
+input.code{width:100%;font-size:30px;letter-spacing:.35em;text-align:center;text-transform:uppercase;
+  background:#0d1319;color:var(--gold2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+input.code:focus{border-color:var(--gold)}
+.switchRow{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:16px}
+.switch{width:54px;height:30px;border-radius:999px;background:#39434c;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#dfe6ec;top:3px;left:3px;transition:left .2s}
+.switch.on{background:var(--gold)}
+.switch.on::after{left:27px;background:#fff8e1}
+table.stats{width:100%;border-collapse:collapse;font-size:15px}
+table.stats td{padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+table.stats td:last-child{text-align:right;color:var(--gold2);font-weight:700}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:80;
+  background:rgba(18,24,30,.96);border:1px solid var(--gold);color:var(--jade);padding:11px 20px;border-radius:999px;
+  font-size:15px;opacity:0;pointer-events:none;transition:all .3s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#celebrate{position:fixed;inset:0;pointer-events:none;z-index:60}
+.backLink{color:var(--muted);text-decoration:none;font-size:14px}
+.backLink:hover{color:var(--gold2)}
+.topbar{display:flex;justify-content:space-between;align-items:center;max-width:1060px;margin:0 auto}
+.iconBtn{background:rgba(22,29,36,.85);border:1px solid var(--line);color:var(--jade);border-radius:999px;
+  width:42px;height:42px;font-size:18px;cursor:pointer}
+.iconBtn:active{transform:scale(.93)}
+footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-height:1.9}
+</style>
+</head>
+<body>
+<canvas id="bgfx"></canvas><div class="clouds"></div><canvas id="celebrate"></canvas>
+<main>
+  <div class="topbar">
+    <a class="backLink" href="index.html">‹ 洋的空间</a>
+    <div>
+      <button class="iconBtn" id="soundBtn" title="音效开关">🔊</button>
+      <button class="iconBtn" id="musicBtn" title="音乐开关">🎵</button>
+    </div>
+  </div>
+
+  <!-- 大厅 -->
+  <section id="lobby" class="screen on">
+    <h1 class="title kai">弈境<span class="seal kai">五子棋</span></h1>
+    <p class="sub">落 子 无 悔 · 弈 境 天 成</p>
+    <div class="rule"></div>
+    <div class="menu">
+      <button class="btn primary" id="mStart">▶ 开始游戏<small>人人对战：同一台设备，两人轮流落子</small></button>
+      <button class="btn" id="mOnline">🌐 好友联机<small>生成邀请码，好友输入即可实时对战</small></button>
+      <button class="btn" id="mAI">🤖 人机对战<small>与电脑 AI 对弈，简单 / 中等 / 困难</small></button>
+      <button class="btn" id="mCreate">🏮 创建房间<small>当房主，选黑棋或白棋，发码邀好友</small></button>
+      <button class="btn" id="mJoin">🔑 加入房间<small>输入好友给的 6 位邀请码</small></button>
+      <button class="btn" id="mPractice">🍃 练习模式<small>自由摆棋练习，不记录胜负</small></button>
+      <button class="btn" id="mStats">🏆 战绩统计<small>查看你的胜负场次</small></button>
+      <button class="btn" id="mSettings">⚙️ 游戏设置<small>音效与背景音乐开关</small></button>
+    </div>
+    <footer>标准 15×15 棋盘 · 横竖斜连成五子获胜<br>联机为真实点对点实时对战（WebRTC），无需注册账号</footer>
+  </section>
+
+  <!-- 对局 -->
+  <section id="game" class="screen">
+    <h1 class="title kai" style="font-size:clamp(30px,6vw,44px);margin-top:8px">弈境·五子棋</h1>
+    <p class="sub" id="modeLabel">人人对战</p>
+    <div class="rule"></div>
+    <div id="gameWrap">
+      <div class="boardBox"><canvas id="board"></canvas></div>
+      <div class="side">
+        <div class="playerCard" id="cardBlack"><div class="stoneIcon black"></div>
+          <div><b id="nameBlack">黑棋</b><div class="st" id="stBlack"></div></div></div>
+        <div class="playerCard" id="cardWhite"><div class="stoneIcon white"></div>
+          <div><b id="nameWhite">白棋</b><div class="st" id="stWhite"></div></div></div>
+        <div id="statusBar">黑棋先行</div>
+        <div class="ctrls">
+          <button class="btn" id="btnUndo">↩ 悔棋</button>
+          <button class="btn" id="btnRestart">🔄 重新开始</button>
+          <button class="btn danger" id="btnResign">🏳 认输</button>
+          <button class="btn" id="btnLeave">🚪 退出房间</button>
+        </div>
+        <div class="meta" id="metaInfo"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modalBack"><div class="modal panel" id="modalBox"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/*CORE_START*/
+var N=15, EMPTY=0, BLACK=1, WHITE=2;
+function createBoard(){var b=[];for(var y=0;y<N;y++){var r=[];for(var x=0;x<N;x++)r.push(EMPTY);b.push(r);}return b;}
+function inBoard(x,y){return x>=0&&x<N&&y>=0&&y<N;}
+var DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+function checkWin(board,x,y,color){
+  for(var d=0;d<4;d++){var dx=DIRS[d][0],dy=DIRS[d][1],line=[[x,y]],i,nx,ny;
+    for(i=1;i<5;i++){nx=x+dx*i;ny=y+dy*i;if(!inBoard(nx,ny)||board[ny][nx]!==color)break;line.push([nx,ny]);}
+    for(i=1;i<5;i++){nx=x-dx*i;ny=y-dy*i;if(!inBoard(nx,ny)||board[ny][nx]!==color)break;line.unshift([nx,ny]);}
+    if(line.length>=5)return line.slice(0,5).length===5?findFive(line,x,y,dx,dy):line;
+  }
+  return null;
+}
+function findFive(line,x,y,dx,dy){
+  // line is contiguous run containing (x,y); return any 5-window containing it
+  var idx=0;for(var i=0;i<line.length;i++)if(line[i][0]===x&&line[i][1]===y)idx=i;
+  var start=Math.max(0,Math.min(idx,line.length-5));
+  return line.slice(start,start+5);
+}
+function validateMove(state,color,x,y){
+  if(!state||state.over)return{ok:false,reason:"对局已结束"};
+  if(color!==BLACK&&color!==WHITE)return{ok:false,reason:"棋子颜色非法"};
+  if(state.turn!==color)return{ok:false,reason:"还没轮到你"};
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!inBoard(x,y))return{ok:false,reason:"落子位置超出棋盘"};
+  if(state.board[y][x]!==EMPTY)return{ok:false,reason:"该位置已有棋子"};
+  return{ok:true};
+}
+function applyMove(state,color,x,y){
+  var v=validateMove(state,color,x,y);if(!v.ok)return v;
+  state.board[y][x]=color;state.moves.push({x:x,y:y,color:color});
+  var line=checkWin(state.board,x,y,color);
+  if(line){state.over=true;state.winner=color;state.winLine=line;}
+  else if(state.moves.length>=N*N){state.over=true;state.winner=0;state.winLine=null;}
+  else state.turn=(color===BLACK?WHITE:BLACK);
+  return{ok:true,win:!!line,draw:state.over&&state.winner===0};
+}
+function scorePoint(board,x,y,color){
+  var total=0;
+  for(var d=0;d<4;d++){var dx=DIRS[d][0],dy=DIRS[d][1],count=1,open=0,i,nx,ny;
+    for(i=1;i<5;i++){nx=x+dx*i;ny=y+dy*i;if(!inBoard(nx,ny))break;
+      if(board[ny][nx]===color)count++;else{if(board[ny][nx]===EMPTY)open++;break;}}
+    for(i=1;i<5;i++){nx=x-dx*i;ny=y-dy*i;if(!inBoard(nx,ny))break;
+      if(board[ny][nx]===color)count++;else{if(board[ny][nx]===EMPTY)open++;break;}}
+    if(count>=5)total+=1000000;
+    else if(count===4)total+=open===2?120000:(open===1?12000:0);
+    else if(count===3)total+=open===2?6000:(open===1?600:0);
+    else if(count===2)total+=open===2?260:(open===1?30:0);
+    else total+=open===2?12:2;
+  }
+  // slight center preference
+  total+=Math.max(0,14-Math.abs(x-7)-Math.abs(y-7));
+  return total;
+}
+function aiBestMove(board,aiColor,difficulty,rand){
+  rand=rand||Math.random;
+  var opp=(aiColor===BLACK?WHITE:BLACK),cands=[],seen={},x,y,dx,dy;
+  var any=false;
+  for(y=0;y<N;y++)for(x=0;x<N;x++)if(board[y][x]!==EMPTY)any=true;
+  if(!any)return{x:7,y:7};
+  for(y=0;y<N;y++)for(x=0;x<N;x++)if(board[y][x]!==EMPTY){
+    for(dy=-2;dy<=2;dy++)for(dx=-2;dx<=2;dx++){
+      var nx=x+dx,ny=y+dy,k=nx+","+ny;
+      if(inBoard(nx,ny)&&board[ny][nx]===EMPTY&&!seen[k]){seen[k]=1;cands.push([nx,ny]);}
+    }
+  }
+  var defW=difficulty==="hard"?0.92:(difficulty==="medium"?0.72:0.35);
+  var scored=cands.map(function(c){
+    var atk=scorePoint(board,c[0],c[1],aiColor);
+    var def=scorePoint(board,c[0],c[1],opp);
+    var s=atk+def*defW;
+    if(difficulty==="easy")s+=rand()*9000;
+    else if(difficulty==="medium")s+=rand()*700;
+    else s+=rand()*8;
+    return{x:c[0],y:c[1],s:s,atk:atk,def:def};
+  });
+  scored.sort(function(a,b){return b.s-a.s;});
+  if(difficulty==="easy"&&scored.length>6&&rand()<0.45){
+    // easy: often pick a merely decent move, but never ignore own five
+    if(scored[0].atk<1000000)return scored[Math.floor(rand()*Math.min(8,scored.length))];
+  }
+  return scored[0];
+}
+function makeRoomCode(rand){
+  rand=rand||Math.random;
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";
+  for(var i=0;i<6;i++)s+=chars[Math.floor(rand()*chars.length)];
+  return s;
+}
+var GomokuCore={N:N,BLACK:BLACK,WHITE:WHITE,createBoard:createBoard,checkWin:checkWin,
+  validateMove:validateMove,applyMove:applyMove,scorePoint:scorePoint,aiBestMove:aiBestMove,makeRoomCode:makeRoomCode};
+/*CORE_END*/
+if(typeof window!=="undefined")window.GomokuCore=GomokuCore;
+
+/* ---------- 状态 ---------- */
+var $=function(id){return document.getElementById(id);};
+var settings={sound:true,music:false};
+try{Object.assign(settings,JSON.parse(localStorage.getItem("yijing_settings")||"{}"));}catch(e){}
+var stats={aiWin:0,aiLose:0,aiDraw:0,onlineWin:0,onlineLose:0,onlineDraw:0,localBlack:0,localWhite:0,localDraw:0,total:0};
+try{Object.assign(stats,JSON.parse(localStorage.getItem("yijing_stats")||"{}"));}catch(e){}
+function saveSettings(){try{localStorage.setItem("yijing_settings",JSON.stringify(settings));}catch(e){}}
+function saveStats(){try{localStorage.setItem("yijing_stats",JSON.stringify(stats));}catch(e){}}
+
+var G=null; // 当前对局
+function newGame(mode,opts){
+  opts=opts||{};
+  G={mode:mode,board:createBoard(),moves:[],turn:BLACK,over:false,winner:0,winLine:null,
+     aiColor:opts.aiColor||WHITE,difficulty:opts.difficulty||"medium",
+     myColor:opts.myColor||BLACK,hostColor:opts.hostColor||BLACK,
+     recorded:false,lastMove:null,aiThinking:false};
+  return G;
+}
+
+/* ---------- 音频（WebAudio 合成） ---------- */
+var AC=null,musicTimer=null,musicStep=0;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function tone(freq,t0,dur,type,vol){
+  var ac=audio();if(!ac)return;
+  var o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||"sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||0.16,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05);
+}
+function sndStone(){
+  if(!settings.sound)return;var ac=audio();if(!ac)return;var t=ac.currentTime;
+  tone(190,t,0.12,"sine",0.5);tone(720,t,0.05,"triangle",0.12);
+  var len=ac.sampleRate*0.045,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=ac.createBufferSource();src.buffer=buf;
+  var f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=2400;
+  var g=ac.createGain();g.gain.value=0.35;
+  src.connect(f).connect(g).connect(ac.destination);src.start(t);
+}
+function sndClick(){if(!settings.sound)return;var ac=audio();if(ac)tone(880,ac.currentTime,0.07,"triangle",0.08);}
+function sndWin(){
+  if(!settings.sound)return;var ac=audio();if(!ac)return;var t=ac.currentTime;
+  [523.25,587.33,659.25,783.99,880,1046.5].forEach(function(fr,i){tone(fr,t+i*0.13,0.7,"triangle",0.18);});
+  tone(261.63,t,1.4,"sine",0.12);
+}
+var MELODY=[0,-1,2,-1,4,-1,2,0,-1,1,-1,2,-1,0,-1,-1, 0,-1,2,-1,4,-1,5,-1,4,2,-1,1,-1,0,-1,-1];
+var PENTA=[261.63,293.66,329.63,392,440,523.25];
+function musicTick(){
+  if(!settings.music)return;var ac=audio();if(!ac)return;
+  var n=MELODY[musicStep%MELODY.length];musicStep++;
+  if(n>=0){tone(PENTA[n],ac.currentTime,1.1,"triangle",0.07);tone(PENTA[n]*2,ac.currentTime,0.5,"sine",0.02);}
+  if(musicStep%16===0)tone(130.81,ac.currentTime,2.2,"sine",0.05);
+}
+function setMusic(on){
+  settings.music=on;saveSettings();syncAudioBtns();
+  if(on){audio();if(!musicTimer)musicTimer=setInterval(musicTick,430);}
+  else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+function syncAudioBtns(){
+  $("soundBtn").textContent=settings.sound?"🔊":"🔇";
+  $("musicBtn").textContent=settings.music?"🎵":"🔕";
+  $("soundBtn").style.opacity=settings.sound?1:.55;
+  $("musicBtn").style.opacity=settings.music?1:.55;
+}
+$("soundBtn").onclick=function(){settings.sound=!settings.sound;saveSettings();syncAudioBtns();sndClick();};
+$("musicBtn").onclick=function(){setMusic(!settings.music);toast(settings.music?"背景音乐已开":"背景音乐已关");};
+
+/* ---------- 背景粒子 ---------- */
+(function(){
+  var c=$("bgfx"),ctx=c.getContext("2d"),ps=[];
+  function rs(){c.width=innerWidth;c.height=innerHeight;}
+  rs();addEventListener("resize",rs);
+  for(var i=0;i<55;i++)ps.push({x:Math.random(),y:Math.random(),r:Math.random()*2+0.6,s:Math.random()*0.00035+0.0001,p:Math.random()*6.28});
+  (function loop(t){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(function(p){
+      p.y-=p.s;if(p.y<-0.02){p.y=1.02;p.x=Math.random();}
+      var a=0.25+0.35*Math.abs(Math.sin(t/1400+p.p));
+      ctx.beginPath();ctx.arc(p.x*c.width+Math.sin(t/900+p.p)*14,p.y*c.height,p.r,0,6.29);
+      ctx.fillStyle="rgba(232,199,102,"+a.toFixed(3)+")";ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  })(0);
+})();
+
+/* ---------- 棋盘渲染 ---------- */
+var boardCv=$("board"),bctx=boardCv.getContext("2d");
+var anims=[],particles=[],hoverCell=null,winPulse=0;
+function boardGeom(){
+  var size=boardCv.width,pad=size*0.055,cell=(size-pad*2)/(N-1);
+  return{size:size,pad:pad,cell:cell};
+}
+function resizeBoard(){
+  var box=boardCv.parentElement.getBoundingClientRect();
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var px=Math.max(300,Math.floor(box.width*dpr));
+  if(boardCv.width!==px){boardCv.width=px;boardCv.height=px;}
+  drawBoard();
+}
+addEventListener("resize",resizeBoard);
+function drawWood(ctx,size){
+  var g=ctx.createLinearGradient(0,0,size,size);
+  g.addColorStop(0,"#dcb26e");g.addColorStop(.45,"#c99a4e");g.addColorStop(1,"#b07f36");
+  ctx.fillStyle=g;ctx.fillRect(0,0,size,size);
+  // 程序化木纹
+  for(var i=0;i<46;i++){
+    var y0=(i/46)*size+Math.sin(i*7.3)*4;
+    ctx.beginPath();
+    for(var x=0;x<=size;x+=size/24){
+      var y=y0+Math.sin(x/size*6+i*1.7)*3.2+Math.sin(x/size*17+i)*1.2;
+      if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle="rgba(120,72,20,"+(0.05+((i*37)%10)/90)+")";
+    ctx.lineWidth=1+((i*13)%3)*0.7;ctx.stroke();
+  }
+  var v=ctx.createRadialGradient(size/2,size/2,size*0.32,size/2,size/2,size*0.75);
+  v.addColorStop(0,"rgba(255,240,200,0.10)");v.addColorStop(1,"rgba(60,32,0,0.28)");
+  ctx.fillStyle=v;ctx.fillRect(0,0,size,size);
+}
+function drawStone(ctx,cx,cy,r,color,scale,alpha){
+  scale=scale==null?1:scale;alpha=alpha==null?1:alpha;
+  var rr=r*scale;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.beginPath();ctx.ellipse(cx+rr*0.10,cy+rr*0.22,rr*0.94,rr*0.82,0,0,6.29);
+  ctx.fillStyle="rgba(40,20,0,0.38)";ctx.fill();
+  var g=ctx.createRadialGradient(cx-rr*0.36,cy-rr*0.42,rr*0.12,cx,cy,rr*1.05);
+  if(color===BLACK){g.addColorStop(0,"#7d8794");g.addColorStop(.35,"#2b333c");g.addColorStop(.8,"#0b0e12");g.addColorStop(1,"#000");}
+  else{g.addColorStop(0,"#ffffff");g.addColorStop(.5,"#f4ecd9");g.addColorStop(.85,"#d9c9a4");g.addColorStop(1,"#b7a37c");}
+  ctx.beginPath();ctx.arc(cx,cy,rr,0,6.29);ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx-rr*0.34,cy-rr*0.44,rr*0.30,rr*0.17,-0.6,0,6.29);
+  ctx.fillStyle=color===BLACK?"rgba(255,255,255,0.35)":"rgba(255,255,255,0.85)";ctx.fill();
+  ctx.restore();
+}
+function drawBoard(){
+  if(!G)return;
+  var geo=boardGeom(),size=geo.size,pad=geo.pad,cell=geo.cell,ctx=bctx;
+  drawWood(ctx,size);
+  ctx.strokeStyle="rgba(70,42,10,0.85)";ctx.lineWidth=Math.max(1,size/640);
+  for(var i=0;i<N;i++){
+    var p=pad+i*cell;
+    ctx.beginPath();ctx.moveTo(pad,p);ctx.lineTo(size-pad,p);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(p,pad);ctx.lineTo(p,size-pad);ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(70,42,10,0.95)";ctx.lineWidth=Math.max(2,size/320);
+  ctx.strokeRect(pad,pad,size-pad*2,size-pad*2);
+  // 星位
+  [3,7,11].forEach(function(a){[3,7,11].forEach(function(b){
+    ctx.beginPath();ctx.arc(pad+a*cell,pad+b*cell,cell*0.11,0,6.29);
+    ctx.fillStyle="rgba(70,42,10,0.9)";ctx.fill();
+  });});
+  // 坐标
+  ctx.fillStyle="rgba(70,42,10,0.75)";ctx.font=(cell*0.34)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(var k=0;k<N;k++){
+    ctx.fillText(String.fromCharCode(65+k),pad+k*cell,pad*0.48);
+    ctx.fillText(String(N-k),pad*0.48,pad+k*cell);
+  }
+  var now=performance.now();
+  var animMap={};
+  anims=anims.filter(function(a){return now-a.t0<380;});
+  anims.forEach(function(a){animMap[a.x+","+a.y]=a;});
+  for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+    var c=G.board[y][x];if(!c)continue;
+    var cx=pad+x*cell,cy=pad+y*cell,r=cell*0.46,scale=1;
+    var a=animMap[x+","+y];
+    if(a){var t=(now-a.t0)/380;scale=1.55-0.55*(1-Math.pow(1-t,3))+Math.sin(t*Math.PI)*0.06;}
+    drawStone(ctx,cx,cy,r,c,scale);
+  }
+  // 最后一手标记
+  if(G.lastMove&&!G.over){
+    var lx=pad+G.lastMove.x*cell,ly=pad+G.lastMove.y*cell;
+    ctx.beginPath();ctx.arc(lx,ly,cell*0.13,0,6.29);
+    ctx.fillStyle="#b03a2e";ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=1.4;ctx.stroke();
+  }
+  // 获胜五子高亮
+  if(G.winLine){
+    winPulse+=0.06;
+    var a0=G.winLine[0],a1=G.winLine[G.winLine.length-1];
+    ctx.save();
+    ctx.strokeStyle="rgba(201,162,39,"+(0.65+0.35*Math.sin(winPulse)).toFixed(3)+")";
+    ctx.lineWidth=cell*0.16;ctx.lineCap="round";
+    ctx.shadowColor="#e8c766";ctx.shadowBlur=18;
+    ctx.beginPath();ctx.moveTo(pad+a0[0]*cell,pad+a0[1]*cell);
+    ctx.lineTo(pad+a1[0]*cell,pad+a1[1]*cell);ctx.stroke();
+    G.winLine.forEach(function(p){
+      ctx.beginPath();ctx.arc(pad+p[0]*cell,pad+p[1]*cell,cell*0.52,0,6.29);
+      ctx.strokeStyle="rgba(232,199,102,0.95)";ctx.lineWidth=2.4;ctx.stroke();
+    });
+    ctx.restore();
+  }
+  // hover 预览
+  if(hoverCell&&!G.over&&canHumanPlay()&&G.board[hoverCell.y][hoverCell.x]===EMPTY){
+    drawStone(ctx,pad+hoverCell.x*cell,pad+hoverCell.y*cell,cell*0.46,G.turn,1,0.45);
+  }
+  // 落子粒子
+  particles=particles.filter(function(p){return now-p.t0<p.life;});
+  particles.forEach(function(p){
+    var t=(now-p.t0)/p.life;
+    ctx.beginPath();
+    ctx.arc(p.x+p.vx*t*cell*2.2,p.y+p.vy*t*cell*2.2-cell*0.5*t*t,p.r*(1-t)+0.4,0,6.29);
+    ctx.fillStyle="rgba(232,199,102,"+(0.9*(1-t)).toFixed(3)+")";ctx.fill();
+  });
+  if(anims.length||particles.length||G.winLine)requestAnimationFrame(drawBoard);
+}
+function burst(x,y){
+  var geo=boardGeom(),cx=geo.pad+x*geo.cell,cy=geo.pad+y*geo.cell,now=performance.now();
+  for(var i=0;i<16;i++){
+    var ang=Math.random()*6.28,sp=0.25+Math.random()*0.75;
+    particles.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-0.35,
+      r:1.6+Math.random()*2.6,t0:now,life:520+Math.random()*320});
+  }
+}
+function celebrate(){
+  var c=$("celebrate"),ctx=c.getContext("2d");
+  c.width=innerWidth;c.height=innerHeight;
+  var ps=[],t0=performance.now();
+  for(var i=0;i<240;i++)ps.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*0.5,
+    vx:(Math.random()-0.5)*1.6,vy:1.6+Math.random()*2.8,r:1.4+Math.random()*3.2,
+    hue:Math.random()<0.8?"232,199,102":"176,58,46",p:Math.random()*6.28});
+  (function loop(now){
+    var el=now-t0;ctx.clearRect(0,0,c.width,c.height);
+    if(el>4200)return;
+    ps.forEach(function(p){
+      p.x+=p.vx+Math.sin(now/300+p.p)*0.7;p.y+=p.vy;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);
+      ctx.fillStyle="rgba("+p.hue+","+Math.max(0,0.95-el/4200).toFixed(3)+")";ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  })(t0);
+}
+
+/* ---------- UI 通用 ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on");},2600);
+}
+function showScreen(id){
+  ["lobby","game"].forEach(function(s){$(s).classList.toggle("on",s===id);});
+  if(id==="game")requestAnimationFrame(resizeBoard);
+  window.scrollTo(0,0);
+}
+function openModal(html){$("modalBox").innerHTML=html;$("modalBack").classList.add("on");}
+function closeModal(){$("modalBack").classList.remove("on");}
+$("modalBack").addEventListener("click",function(e){if(e.target===this)closeModal();});
+function confirmModal(title,body,okText,onOk){
+  openModal("<h2 class='kai'>"+title+"</h2><p style='line-height:1.8;color:var(--muted)'>"+body+"</p>"+
+    "<div class='row' style='margin-top:16px'><button class='btn primary' id='cfOk' style='text-align:center'>"+okText+"</button>"+
+    "<button class='btn' id='cfNo' style='text-align:center'>取消</button></div>");
+  $("cfOk").onclick=function(){closeModal();onOk();};
+  $("cfNo").onclick=closeModal;
+}
+function colorName(c){return c===BLACK?"黑棋":"白棋";}
+function canHumanPlay(){
+  if(!G||G.over||G.aiThinking)return false;
+  if(G.mode==="local"||G.mode==="practice")return true;
+  if(G.mode==="ai")return G.turn!==G.aiColor;
+  if(G.mode==="online")return NET.connected&&G.turn===G.myColor&&!NET.waiting;
+  return false;
+}
+function modeTitle(){
+  if(!G)return"";
+  return {local:"人人对战 · 同设备",ai:"人机对战 · "+({easy:"简单",medium:"中等",hard:"困难"}[G.difficulty]),
+    practice:"练习模式 · 不计战绩",online:"好友联机 · 房间 "+(NET.code||"")}[G.mode]||"";
+}
+function refreshUI(){
+  if(!G)return;
+  $("modeLabel").textContent=modeTitle();
+  var names={local:["黑棋","白棋"],practice:["黑棋","白棋"],
+    ai:G.aiColor===BLACK?["电脑 AI","你"]:["你","电脑 AI"],
+    online:G.myColor===BLACK?["你（房主"+(NET.isHost?"":"")+"）","好友"]:["好友","你"]};
+  if(G.mode==="online"){
+    names.online=G.myColor===BLACK?
+      ["你"+(NET.isHost?"（房主）":""),"好友"+(NET.isHost?"":"（房主）")]:
+      ["好友"+(NET.isHost?"":"（房主）"),"你"+(NET.isHost?"（房主）":"")];
+  }
+  $("nameBlack").textContent=names[G.mode][0]+" · 黑";
+  $("nameWhite").textContent=names[G.mode][1]+" · 白";
+  function presence(color){
+    if(G.mode!=="online")return G.turn===color&&!G.over?"思考中…":"";
+    var mine=color===G.myColor;
+    var on=mine?true:NET.connected;
+    return "<span class='dot"+(on?" on":"")+"'></span>"+(on?"在线":"已离线");
+  }
+  $("stBlack").innerHTML=presence(BLACK);
+  $("stWhite").innerHTML=presence(WHITE);
+  $("cardBlack").classList.toggle("turn",!G.over&&G.turn===BLACK);
+  $("cardWhite").classList.toggle("turn",!G.over&&G.turn===WHITE);
+  var sb=$("statusBar");
+  if(G.over){
+    sb.innerHTML=G.winner===0?"🤝 <b>和棋</b>，棋盘下满了":
+      "🏆 <b>"+colorName(G.winner)+"获胜</b>"+(G.mode==="online"?(G.winner===G.myColor?"，你赢了！":"，好友赢了"):"");
+  }else if(G.mode==="online"&&!NET.connected){
+    sb.innerHTML=NET.isHost?"⏳ 等待好友加入，邀请码 <b>"+NET.code+"</b>":"⏳ 正在连接房主…";
+  }else if(G.mode==="ai"&&G.turn===G.aiColor){
+    sb.innerHTML="🤖 电脑思考中…";
+  }else{
+    sb.innerHTML="轮到 <b>"+colorName(G.turn)+"</b> 落子"+
+      (G.mode==="online"?(G.turn===G.myColor?"（你）":"（好友）"):"");
+  }
+  $("metaInfo").innerHTML="已下 "+G.moves.length+" 手"+
+    (G.mode==="online"?"<br>邀请码 <b style='color:var(--gold2);letter-spacing:.2em'>"+NET.code+"</b>":"")+
+    (G.mode==="practice"?"<br>练习模式不记录胜负":"");
+  drawBoard();
+}
+function recordResult(){
+  if(!G||!G.over||G.recorded||G.mode==="practice")return;
+  G.recorded=true;stats.total++;
+  if(G.mode==="ai"){
+    if(G.winner===0)stats.aiDraw++;else if(G.winner===G.aiColor)stats.aiLose++;else stats.aiWin++;
+  }else if(G.mode==="online"){
+    if(G.winner===0)stats.onlineDraw++;else if(G.winner===G.myColor)stats.onlineWin++;else stats.onlineLose++;
+  }else if(G.mode==="local"){
+    if(G.winner===0)stats.localDraw++;else if(G.winner===BLACK)stats.localBlack++;else stats.localWhite++;
+  }
+  saveStats();
+}
+function onGameOver(){
+  recordResult();refreshUI();
+  if(G.winner!==0){sndWin();celebrate();}
+  setTimeout(function(){
+    if(!G||!G.over)return;
+    var title=G.winner===0?"和棋":colorName(G.winner)+"获胜";
+    var extra="";
+    if(G.mode==="ai")extra=G.winner===G.aiColor?"电脑赢了，再来一局扳回来？":"你赢了电脑，漂亮！";
+    if(G.mode==="online")extra=G.winner===G.myColor?"你赢了好友！":"好友赢了，不服再战。";
+    openModal("<h2 class='kai' style='text-align:center;font-size:34px'>🏆 "+title+"</h2>"+
+      "<p style='text-align:center;color:var(--muted);line-height:1.9'>共 "+G.moves.length+" 手。"+extra+"</p>"+
+      "<div class='row' style='margin-top:14px'><button class='btn primary' id='againBtn' style='text-align:center'>再来一局</button>"+
+      "<button class='btn' id='lobbyBtn' style='text-align:center'>回大厅</button></div>");
+    $("againBtn").onclick=function(){closeModal();requestRestart();};
+    $("lobbyBtn").onclick=function(){closeModal();leaveToLobby();};
+  },1100);
+}
+function afterMove(x,y){
+  G.lastMove={x:x,y:y};
+  anims.push({x:x,y:y,t0:performance.now()});
+  burst(x,y);sndStone();refreshUI();
+  if(G.over){onGameOver();return;}
+  maybeAiMove();
+}
+function humanMove(x,y){
+  if(!canHumanPlay())return;
+  if(G.mode==="online"){
+    if(NET.isHost){
+      var r=applyMove(G,G.myColor,x,y);
+      if(!r.ok){toast(r.reason);return;}
+      NET.broadcastState();afterMove(x,y);
+    }else{
+      NET.waiting=true;refreshUI();
+      NET.send({t:"move",x:x,y:y});
+      setTimeout(function(){if(NET.waiting){NET.waiting=false;refreshUI();}},4000);
+    }
+    return;
+  }
+  var res=applyMove(G,G.turn,x,y);
+  if(!res.ok){toast(res.reason);return;}
+  afterMove(x,y);
+}
+function maybeAiMove(){
+  if(!G||G.mode!=="ai"||G.over||G.turn!==G.aiColor)return;
+  G.aiThinking=true;refreshUI();
+  setTimeout(function(){
+    if(!G||G.over){if(G)G.aiThinking=false;return;}
+    var m=aiBestMove(G.board,G.aiColor,G.difficulty);
+    G.aiThinking=false;
+    var r=applyMove(G,G.aiColor,m.x,m.y);
+    if(r.ok)afterMove(m.x,m.y);else refreshUI();
+  },420+Math.random()*380);
+}
+/* 棋盘点击/触摸 */
+function cellFromEvent(e){
+  var rect=boardCv.getBoundingClientRect(),geo=boardGeom();
+  var px=(e.clientX-rect.left)/rect.width*geo.size;
+  var py=(e.clientY-rect.top)/rect.height*geo.size;
+  var x=Math.round((px-geo.pad)/geo.cell),y=Math.round((py-geo.pad)/geo.cell);
+  if(!inBoard(x,y))return null;
+  if(Math.abs(px-(geo.pad+x*geo.cell))>geo.cell*0.52||Math.abs(py-(geo.pad+y*geo.cell))>geo.cell*0.52)return null;
+  return{x:x,y:y};
+}
+boardCv.addEventListener("pointerdown",function(e){
+  e.preventDefault();audio();
+  var c=cellFromEvent(e);if(c)humanMove(c.x,c.y);
+});
+boardCv.addEventListener("pointermove",function(e){
+  if(e.pointerType!=="mouse")return;
+  var c=cellFromEvent(e);
+  if(JSON.stringify(c)!==JSON.stringify(hoverCell)){hoverCell=c;drawBoard();}
+});
+boardCv.addEventListener("pointerleave",function(){hoverCell=null;drawBoard();});
+
+/* ---------- 悔棋 / 重开 / 认输 / 退出 ---------- */
+function doUndoLocal(){
+  if(!G||G.moves.length===0){toast("还没有棋可悔");return;}
+  if(G.mode==="ai"){
+    if(G.aiThinking)return;
+    var n=G.moves.length>=2?2:1;
+    for(var i=0;i<n;i++){var m=G.moves.pop();G.board[m.y][m.x]=EMPTY;}
+    G.turn=(G.aiColor===BLACK?WHITE:BLACK);
+  }else{
+    var m2=G.moves.pop();G.board[m2.y][m2.x]=EMPTY;G.turn=m2.color;
+  }
+  G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
+  G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;
+  refreshUI();toast("已悔棋");
+}
+function doRestartLocal(){
+  var keep={mode:G.mode,aiColor:G.aiColor,difficulty:G.difficulty,myColor:G.myColor,hostColor:G.hostColor};
+  newGame(keep.mode,keep);refreshUI();maybeAiMove();toast("新对局开始，黑棋先行");
+}
+function requestRestart(){
+  if(G.mode==="online"){
+    if(NET.isHost){NET.send({t:"restart-request"});toast("已向好友请求重新开始，等对方同意");}
+    else NET.send({t:"restart-request"}),toast("已向房主请求重新开始，等对方同意");
+    return;
+  }
+  doRestartLocal();
+}
+$("btnUndo").onclick=function(){
+  sndClick();if(!G)return;
+  if(G.mode==="online"){
+    if(G.moves.length===0){toast("还没有棋可悔");return;}
+    NET.send({t:"undo-request"});toast("已向好友请求悔棋，等对方同意");return;
+  }
+  doUndoLocal();
+};
+$("btnRestart").onclick=function(){
+  sndClick();if(!G)return;
+  if(G.moves.length>0&&!G.over)confirmModal("重新开始","当前对局还没下完，确定重新开始吗？","重新开始",requestRestart);
+  else requestRestart();
+};
+$("btnResign").onclick=function(){
+  sndClick();if(!G||G.over){toast("对局已结束");return;}
+  confirmModal("认输","确定认输吗？对方将获胜。","认输",function(){
+    if(G.mode==="online"){
+      if(NET.isHost){G.over=true;G.winner=(G.myColor===BLACK?WHITE:BLACK);NET.broadcastState();onGameOver();}
+      else NET.send({t:"resign"});
+      return;
+    }
+    var loser=G.mode==="ai"?(G.aiColor===BLACK?WHITE:BLACK):G.turn;
+    G.over=true;G.winner=(loser===BLACK?WHITE:BLACK);onGameOver();
+  });
+};
+function leaveToLobby(){
+  if(G&&G.mode==="online")NET.close();
+  G=null;showScreen("lobby");
+}
+$("btnLeave").onclick=function(){
+  sndClick();
+  if(G&&G.mode==="online"&&!G.over&&G.moves.length>0)
+    confirmModal("退出房间","对局还没结束，退出后好友会看到你离线。确定退出吗？","退出",leaveToLobby);
+  else leaveToLobby();
+};
+function startLocal(mode,opts){
+  newGame(mode,opts);showScreen("game");refreshUI();maybeAiMove();
+}
+
+/* ---------- 联机：PeerJS 公共信令 + WebRTC 点对点，房主权威校验 ---------- */
+var NET={peer:null,conn:null,code:null,isHost:false,connected:false,waiting:false,heartbeat:null,lastSeen:0};
+NET.send=function(obj){if(NET.conn&&NET.conn.open)NET.conn.send(obj);};
+NET.stateMsg=function(){
+  return{t:"state",board:G.board,moves:G.moves,turn:G.turn,over:G.over,winner:G.winner,
+    winLine:G.winLine,hostColor:G.hostColor,lastMove:G.lastMove};
+};
+NET.broadcastState=function(){NET.send(NET.stateMsg());};
+NET.close=function(){
+  if(NET.heartbeat)clearInterval(NET.heartbeat);
+  NET.heartbeat=null;
+  try{if(NET.conn)NET.conn.close();}catch(e){}
+  try{if(NET.peer)NET.peer.destroy();}catch(e){}
+  NET.peer=null;NET.conn=null;NET.connected=false;NET.waiting=false;NET.code=null;NET.isHost=false;
+};
+function peerAvailable(){
+  if(typeof Peer==="undefined"){toast("联机组件没加载出来，检查网络后刷新再试");return false;}
+  return true;
+}
+function startHeartbeat(){
+  if(NET.heartbeat)clearInterval(NET.heartbeat);
+  NET.lastSeen=Date.now();
+  NET.heartbeat=setInterval(function(){
+    NET.send({t:"ping"});
+    if(NET.connected&&Date.now()-NET.lastSeen>16000){
+      NET.connected=false;refreshUI();
+      toast(NET.isHost?"好友好像掉线了，等他用邀请码重连":"和房主的连接断了，可退出后用邀请码重连");
+    }
+  },5000);
+}
+function wireConn(conn){
+  NET.conn=conn;
+  conn.on("data",function(msg){handleNetMsg(msg);});
+  conn.on("close",function(){
+    if(NET.conn===conn){NET.connected=false;refreshUI();
+      toast(NET.isHost?"好友已离线，他可用邀请码重连恢复对局":"房主已离线，对局暂停");}
+  });
+  conn.on("error",function(){toast("连接出错，可重试加入");});
+}
+function handleNetMsg(msg){
+  if(!msg||typeof msg!=="object")return;
+  NET.lastSeen=Date.now();
+  if(msg.t==="ping"){NET.send({t:"pong"});return;}
+  if(msg.t==="pong"){if(!NET.connected){NET.connected=true;refreshUI();}return;}
+  if(NET.isHost){
+    if(msg.t==="hello"){
+      NET.connected=true;NET.broadcastState();refreshUI();
+      toast("好友已加入，开始对弈！");
+    }else if(msg.t==="move"){
+      var guestColor=(G.hostColor===BLACK?WHITE:BLACK);
+      var r=applyMove(G,guestColor,msg.x,msg.y);
+      if(!r.ok){NET.send({t:"reject",reason:r.reason});NET.broadcastState();return;}
+      NET.broadcastState();afterMove(msg.x,msg.y);
+    }else if(msg.t==="undo-request"){
+      confirmModal("好友请求悔棋","好友想悔一步棋，同意吗？","同意悔棋",function(){
+        if(G.moves.length){var m=G.moves.pop();G.board[m.y][m.x]=EMPTY;G.turn=m.color;
+          G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
+          G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;}
+        NET.broadcastState();refreshUI();
+      });
+    }else if(msg.t==="restart-request"){
+      confirmModal("好友请求重新开始","同意重开一局吗？","同意重开",function(){
+        doRestartLocal();NET.broadcastState();
+      });
+    }else if(msg.t==="resign"){
+      G.over=true;G.winner=G.hostColor;NET.broadcastState();onGameOver();
+    }
+  }else{
+    if(msg.t==="state"){
+      var wasOver=G.over,prevMoves=G.moves.length;
+      G.board=msg.board;G.moves=msg.moves;G.turn=msg.turn;G.over=msg.over;
+      G.winner=msg.winner;G.winLine=msg.winLine;G.hostColor=msg.hostColor;
+      G.myColor=(msg.hostColor===BLACK?WHITE:BLACK);
+      G.lastMove=msg.lastMove;NET.connected=true;NET.waiting=false;
+      if(G.moves.length>prevMoves&&G.lastMove){
+        anims.push({x:G.lastMove.x,y:G.lastMove.y,t0:performance.now()});
+        burst(G.lastMove.x,G.lastMove.y);sndStone();
+      }
+      refreshUI();
+      if(G.over&&!wasOver)onGameOver();
+    }else if(msg.t==="reject"){
+      NET.waiting=false;toast(msg.reason||"这步不合法");refreshUI();
+    }else if(msg.t==="undo-request"){
+      confirmModal("房主请求悔棋","房主想悔一步棋，同意吗？","同意悔棋",function(){
+        NET.send({t:"undo-agree"});
+      });
+      // 房主收到 undo-agree 的处理见下方补丁分支
+    }else if(msg.t==="restart-request"){
+      confirmModal("房主请求重新开始","同意重开一局吗？","同意重开",function(){
+        NET.send({t:"restart-agree"});
+      });
+    }
+  }
+  // 房主收到客人同意
+  if(NET.isHost&&msg.t==="undo-agree"){
+    if(G.moves.length){var m2=G.moves.pop();G.board[m2.y][m2.x]=EMPTY;G.turn=m2.color;
+      G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
+      G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;}
+    NET.broadcastState();refreshUI();toast("好友同意了，已悔棋");
+  }
+  if(NET.isHost&&msg.t==="restart-agree"){
+    doRestartLocal();NET.broadcastState();toast("好友同意了，新对局开始");
+  }
+}
+function createRoom(hostColor){
+  if(!peerAvailable())return;
+  NET.close();
+  var code=makeRoomCode();
+  NET.code=code;NET.isHost=true;NET.connected=false;
+  newGame("online",{myColor:hostColor,hostColor:hostColor});
+  showScreen("game");refreshUI();
+  openModal("<h2 class='kai'>房间已创建</h2>"+
+    "<p style='color:var(--muted);line-height:1.8'>把邀请码发给好友，他在《弈境·五子棋》点「加入房间」输入即可。你执"+colorName(hostColor)+"。</p>"+
+    "<div class='codeBig'>"+code+"</div>"+
+    "<div class='row'><button class='btn primary' id='copyCode' style='text-align:center'>复制邀请码</button>"+
+    "<button class='btn' id='copyLink' style='text-align:center'>复制邀请链接</button>"+
+    "<button class='btn' id='waitOk' style='text-align:center'>等好友加入</button></div>");
+  $("copyCode").onclick=function(){copyText(code,"邀请码已复制，发给好友吧");};
+  $("copyLink").onclick=function(){copyText(location.origin+location.pathname+"?room="+code,"邀请链接已复制");};
+  $("waitOk").onclick=closeModal;
+  var peer=new Peer("yijing-gomoku-"+code.toLowerCase(),{debug:0});
+  NET.peer=peer;
+  peer.on("open",function(){startHeartbeat();refreshUI();});
+  peer.on("connection",function(conn){
+    // 新连接顶替旧连接（客人掉线重连恢复）
+    if(NET.conn&&NET.conn!==conn){try{NET.conn.close();}catch(e){}}
+    wireConn(conn);
+    conn.on("open",function(){NET.lastSeen=Date.now();});
+  });
+  peer.on("error",function(err){
+    if(err&&err.type==="unavailable-id"){
+      toast("邀请码撞了，自动换一个…");createRoom(hostColor);
+    }else toast("联机出错："+(err&&err.type||"未知")+"，可退出重试");
+  });
+  peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
+}
+function joinRoom(code){
+  code=(code||"").trim().toUpperCase();
+  if(code.length!==6){toast("邀请码是 6 位，再检查一下");return;}
+  if(!peerAvailable())return;
+  NET.close();
+  NET.code=code;NET.isHost=false;NET.connected=false;
+  newGame("online",{myColor:WHITE,hostColor:BLACK});
+  showScreen("game");refreshUI();closeModal();
+  toast("正在连接房主…");
+  var peer=new Peer({debug:0});
+  NET.peer=peer;
+  peer.on("open",function(){
+    var conn=peer.connect("yijing-gomoku-"+code.toLowerCase(),{reliable:true});
+    wireConn(conn);
+    conn.on("open",function(){
+      NET.connected=true;NET.lastSeen=Date.now();startHeartbeat();
+      NET.send({t:"hello"});refreshUI();toast("已加入房间，等房主同步棋盘");
+    });
+    setTimeout(function(){
+      if(!NET.connected)toast("还没连上：确认邀请码没错、房主还开着房间页面");
+    },9000);
+  });
+  peer.on("error",function(err){
+    if(err&&err.type==="peer-unavailable")toast("找不到这个房间，邀请码可能错了或房主已退出");
+    else toast("联机出错："+(err&&err.type||"未知"));
+  });
+  peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
+}
+function copyText(text,okMsg){
+  function done(){toast(okMsg);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,function(){fallback();});
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){toast("复制失败，手动记一下："+text);}
+    ta.remove();
+  }
+}
+
+/* ---------- 大厅按钮与弹窗 ---------- */
+function bindMenu(id,fn){$(id).onclick=function(){audio();sndClick();fn();};}
+bindMenu("mStart",function(){startLocal("local");toast("黑棋先行，两人轮流点棋盘落子");});
+bindMenu("mPractice",function(){startLocal("practice");toast("练习模式：随便摆，不记胜负");});
+bindMenu("mAI",function(){
+  var diff="medium",side="black";
+  openModal("<h2 class='kai'>人机对战</h2>"+
+    "<p style='color:var(--muted)'>选择难度</p><div class='row' id='diffRow'>"+
+    "<button class='pill' data-d='easy'>简单</button><button class='pill sel' data-d='medium'>中等</button>"+
+    "<button class='pill' data-d='hard'>困难</button></div>"+
+    "<p style='color:var(--muted);margin-top:16px'>你执</p><div class='row' id='sideRow'>"+
+    "<button class='pill sel' data-s='black'>⚫ 黑棋先行</button><button class='pill' data-s='white'>⚪ 白棋后行</button></div>"+
+    "<div class='row' style='margin-top:20px'><button class='btn primary' id='aiGo' style='text-align:center'>开始对弈</button></div>");
+  $("diffRow").querySelectorAll(".pill").forEach(function(b){b.onclick=function(){
+    diff=b.dataset.d;$("diffRow").querySelectorAll(".pill").forEach(function(x){x.classList.toggle("sel",x===b);});sndClick();};});
+  $("sideRow").querySelectorAll(".pill").forEach(function(b){b.onclick=function(){
+    side=b.dataset.s;$("sideRow").querySelectorAll(".pill").forEach(function(x){x.classList.toggle("sel",x===b);});sndClick();};});
+  $("aiGo").onclick=function(){
+    closeModal();
+    startLocal("ai",{difficulty:diff,aiColor:side==="black"?WHITE:BLACK});
+  };
+});
+function createRoomModal(){
+  var side="black";
+  openModal("<h2 class='kai'>创建房间</h2>"+
+    "<p style='color:var(--muted);line-height:1.8'>你当房主，选好执黑还是执白，生成 6 位邀请码发给好友。</p>"+
+    "<div class='row' id='hostSide'>"+
+    "<button class='pill sel' data-s='black'>⚫ 我执黑（先行）</button>"+
+    "<button class='pill' data-s='white'>⚪ 我执白（后行）</button></div>"+
+    "<div class='row' style='margin-top:20px'><button class='btn primary' id='createGo' style='text-align:center'>创建并生成邀请码</button></div>");
+  $("hostSide").querySelectorAll(".pill").forEach(function(b){b.onclick=function(){
+    side=b.dataset.s;$("hostSide").querySelectorAll(".pill").forEach(function(x){x.classList.toggle("sel",x===b);});sndClick();};});
+  $("createGo").onclick=function(){createRoom(side==="black"?BLACK:WHITE);};
+}
+function joinRoomModal(prefill){
+  openModal("<h2 class='kai'>加入房间</h2>"+
+    "<p style='color:var(--muted);line-height:1.8'>输入好友给你的 6 位邀请码。</p>"+
+    "<input class='code' id='joinCode' maxlength='6' placeholder='ABC123' value='"+(prefill||"")+"' autocomplete='off'>"+
+    "<div class='row' style='margin-top:18px'><button class='btn primary' id='joinGo' style='text-align:center'>加入对战</button></div>");
+  var inp=$("joinCode");inp.focus();
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter")$("joinGo").click();});
+  $("joinGo").onclick=function(){joinRoom(inp.value);};
+}
+bindMenu("mCreate",createRoomModal);
+bindMenu("mOnline",function(){
+  openModal("<h2 class='kai'>好友联机</h2>"+
+    "<p style='color:var(--muted);line-height:1.9'>真实在线对战：一方创建房间拿到 6 位邀请码，另一方输入邀请码加入，棋盘实时同步。掉线后用同一个邀请码重新加入即可恢复对局（房主页面别关）。</p>"+
+    "<div class='row' style='margin-top:16px'><button class='btn primary' id='onCreate' style='text-align:center'>🏮 创建房间</button>"+
+    "<button class='btn' id='onJoin' style='text-align:center'>🔑 加入房间</button></div>");
+  $("onCreate").onclick=createRoomModal;
+  $("onJoin").onclick=function(){joinRoomModal();};
+});
+bindMenu("mJoin",function(){joinRoomModal();});
+bindMenu("mStats",function(){
+  openModal("<h2 class='kai'>战绩统计</h2><table class='stats'>"+
+    "<tr><td>总对局</td><td>"+stats.total+"</td></tr>"+
+    "<tr><td>人机：胜 / 负 / 和</td><td>"+stats.aiWin+" / "+stats.aiLose+" / "+stats.aiDraw+"</td></tr>"+
+    "<tr><td>联机：胜 / 负 / 和</td><td>"+stats.onlineWin+" / "+stats.onlineLose+" / "+stats.onlineDraw+"</td></tr>"+
+    "<tr><td>人人：黑胜 / 白胜 / 和</td><td>"+stats.localBlack+" / "+stats.localWhite+" / "+stats.localDraw+"</td></tr>"+
+    "</table><p style='color:var(--muted);font-size:13px'>战绩保存在本机浏览器，练习模式不计。</p>"+
+    "<div class='row' style='margin-top:12px'><button class='btn' id='statsClose' style='text-align:center'>关闭</button></div>");
+  $("statsClose").onclick=closeModal;
+});
+bindMenu("mSettings",function(){
+  openModal("<h2 class='kai'>游戏设置</h2>"+
+    "<div class='switchRow'><span>🔊 落子 / 胜利音效</span><div class='switch"+(settings.sound?" on":"")+"' id='swSound'></div></div>"+
+    "<div class='switchRow'><span>🎵 古风背景音乐</span><div class='switch"+(settings.music?" on":"")+"' id='swMusic'></div></div>"+
+    "<div class='row' style='margin-top:16px'><button class='btn primary' id='setClose' style='text-align:center'>完成</button></div>");
+  $("swSound").onclick=function(){settings.sound=!settings.sound;saveSettings();syncAudioBtns();
+    this.classList.toggle("on",settings.sound);sndClick();};
+  $("swMusic").onclick=function(){setMusic(!settings.music);this.classList.toggle("on",settings.music);};
+  $("setClose").onclick=closeModal;
+});
+
+/* ---------- 初始化 ---------- */
+syncAudioBtns();
+newGame("local"); // 供棋盘预渲染，回到大厅时不影响
+G=null;
+(function(){
+  var m=location.search.match(/[?&]room=([A-Za-z0-9]{6})/);
+  if(m)joinRoomModal(m[1].toUpperCase());
+})();
+</script>
+</body>
+</html>
