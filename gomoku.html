@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>弈境·五子棋</title>
 <meta name="description" content="弈境·五子棋：古风在线五子棋，好友联机、人机对战、人人对战。">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 :root{
   --ink:#0e1216; --ink2:#161d24; --gold:#c9a227; --gold2:#e8c766; --jade:#f2ead8;
@@ -138,7 +138,7 @@ footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-hei
       <button class="btn" id="mStats">🏆 战绩统计<small>查看你的胜负场次</small></button>
       <button class="btn" id="mSettings">⚙️ 游戏设置<small>音效与背景音乐开关</small></button>
     </div>
-    <footer>标准 15×15 棋盘 · 横竖斜连成五子获胜<br>联机为真实点对点实时对战（WebRTC），无需注册账号</footer>
+    <footer>标准 15×15 棋盘 · 横竖斜连成五子获胜<br>联机为真实在线实时对战，无需注册账号，掉线同码重连恢复</footer>
   </section>
 
   <!-- 对局 -->
@@ -546,7 +546,7 @@ function refreshUI(){
   function presence(color){
     if(G.mode!=="online")return G.turn===color&&!G.over?"思考中…":"";
     var mine=color===G.myColor;
-    var on=mine?true:NET.connected;
+    var on=mine?true:(NET.peerOnline&&(Date.now()-NET.peerTs<20000));
     return "<span class='dot"+(on?" on":"")+"'></span>"+(on?"在线":"已离线");
   }
   $("stBlack").innerHTML=presence(BLACK);
@@ -557,8 +557,10 @@ function refreshUI(){
   if(G.over){
     sb.innerHTML=G.winner===0?"🤝 <b>和棋</b>，棋盘下满了":
       "🏆 <b>"+colorName(G.winner)+"获胜</b>"+(G.mode==="online"?(G.winner===G.myColor?"，你赢了！":"，好友赢了"):"");
-  }else if(G.mode==="online"&&!NET.connected){
-    sb.innerHTML=NET.isHost?"⏳ 等待好友加入，邀请码 <b>"+NET.code+"</b>":"⏳ 正在连接房主…";
+  }else if(G.mode==="online"&&!NET.joined){
+    sb.innerHTML="⏳ 正在连接房间…";
+  }else if(G.mode==="online"&&NET.isHost&&!(NET.peerOnline&&(Date.now()-NET.peerTs<20000))&&G.moves.length===0){
+    sb.innerHTML="⏳ 等待好友加入，邀请码 <b>"+NET.code+"</b>";
   }else if(G.mode==="ai"&&G.turn===G.aiColor){
     sb.innerHTML="🤖 电脑思考中…";
   }else{
@@ -722,72 +724,105 @@ function startLocal(mode,opts){
   newGame(mode,opts);showScreen("game");refreshUI();maybeAiMove();
 }
 
-/* ---------- 联机：PeerJS 公共信令 + WebRTC 点对点，房主权威校验 ---------- */
-var NET={peer:null,conn:null,code:null,isHost:false,connected:false,waiting:false,heartbeat:null,lastSeen:0};
-NET.send=function(obj){if(NET.conn&&NET.conn.open)NET.conn.send(obj);};
-NET.stateMsg=function(){
-  return{t:"state",board:G.board,moves:G.moves,turn:G.turn,over:G.over,winner:G.winner,
-    winLine:G.winLine,hostColor:G.hostColor,lastMove:G.lastMove};
-};
-NET.broadcastState=function(){NET.send(NET.stateMsg());};
-NET.close=function(){
-  if(NET.heartbeat)clearInterval(NET.heartbeat);
-  NET.heartbeat=null;
-  try{if(NET.conn)NET.conn.close();}catch(e){}
-  try{if(NET.peer)NET.peer.destroy();}catch(e){}
-  NET.peer=null;NET.conn=null;NET.connected=false;NET.waiting=false;NET.code=null;NET.isHost=false;
-};
-function peerAvailable(){
-  if(typeof Peer==="undefined"){toast("联机组件没加载出来，检查网络后刷新再试");return false;}
+/* ---------- 联机：MQTT over WSS 公共 broker 中继，房主权威校验 ----------
+   公共 broker 只传棋局数据（棋盘/落子/在线状态），不传任何个人信息。
+   房主状态 retained 发布：客人加入/掉线重连订阅即恢复棋盘。
+   客人按顺序在各 broker 找房（订阅 retained state），与房主落到同一 broker。 */
+var NET={client:null,code:null,isHost:false,connected:false,waiting:false,heartbeat:null,
+  lastSeen:0,brokerIdx:0,searchTimer:null,joined:false,peerOnline:false,peerTs:0};
+var MQTT_BROKERS=[
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://mqtt.eclipseprojects.io:443/mqtt",
+  "wss://broker-cn.emqx.io:8084/mqtt"
+];
+function netTopic(suffix){return "yijing-gomoku/"+NET.code+"/"+suffix;}
+function mqttAvailable(){
+  if(typeof mqtt==="undefined"){toast("联机组件没加载出来，检查网络后刷新再试");return false;}
   return true;
 }
+function netPublish(suffix,obj,retain){
+  if(!NET.client||!NET.client.connected)return;
+  NET.client.publish(netTopic(suffix),typeof obj==="string"?obj:JSON.stringify(obj),
+    {qos:1,retain:!!retain});
+}
+NET.send=function(obj){
+  if(!obj||!obj.t)return;
+  if(obj.t==="move"&&!NET.isHost){netPublish("guest/move",obj);return;}
+  if(obj.t==="reject"&&NET.isHost){netPublish("host/move-ack",obj);return;}
+  var m={};for(var k in obj)m[k]=obj[k];
+  m.from=NET.isHost?"host":"guest";
+  netPublish("req",m);
+};
+NET.stateMsg=function(){
+  return{t:"state",board:G.board,moves:G.moves,turn:G.turn,over:G.over,winner:G.winner,
+    winLine:G.winLine,hostColor:G.hostColor,lastMove:G.lastMove,ts:Date.now()};
+};
+NET.broadcastState=function(){if(NET.isHost)netPublish("host/state",NET.stateMsg(),true);};
+function publishPresence(){
+  netPublish(NET.isHost?"presence/host":"presence/guest",{online:true,ts:Date.now()},true);
+}
+NET.close=function(){
+  if(NET.heartbeat)clearInterval(NET.heartbeat);
+  if(NET.searchTimer)clearTimeout(NET.searchTimer);
+  NET.heartbeat=null;NET.searchTimer=null;
+  if(NET.client){
+    var c=NET.client,code=NET.code,isHost=NET.isHost;
+    NET.client=null;
+    try{
+      if(c.connected&&code){
+        c.publish("yijing-gomoku/"+code+(isHost?"/presence/host":"/presence/guest"),
+          JSON.stringify({online:false,ts:Date.now()}),{qos:1,retain:true});
+        if(isHost)c.publish("yijing-gomoku/"+code+"/host/state","",{qos:1,retain:true});
+      }
+    }catch(e){}
+    try{c.end(true);}catch(e){}
+  }
+  NET.connected=false;NET.waiting=false;NET.code=null;NET.isHost=false;
+  NET.joined=false;NET.peerOnline=false;NET.peerTs=0;
+};
 function startHeartbeat(){
   if(NET.heartbeat)clearInterval(NET.heartbeat);
-  NET.lastSeen=Date.now();
   NET.heartbeat=setInterval(function(){
-    NET.send({t:"ping"});
-    if(NET.connected&&Date.now()-NET.lastSeen>16000){
-      NET.connected=false;refreshUI();
-      toast(NET.isHost?"好友好像掉线了，等他用邀请码重连":"和房主的连接断了，可退出后用邀请码重连");
-    }
+    publishPresence();
+    if(NET.client&&NET.client.connected&&NET.joined)NET.connected=true;
+    refreshUI();
   },5000);
 }
-function wireConn(conn){
-  NET.conn=conn;
-  conn.on("data",function(msg){handleNetMsg(msg);});
-  conn.on("close",function(){
-    if(NET.conn===conn){NET.connected=false;refreshUI();
-      toast(NET.isHost?"好友已离线，他可用邀请码重连恢复对局":"房主已离线，对局暂停");}
-  });
-  conn.on("error",function(){toast("连接出错，可重试加入");});
+function handlePresence(msg){
+  if(!msg)return;
+  NET.peerOnline=!!msg.online;
+  NET.peerTs=msg.ts||Date.now();
+  if(NET.joined)NET.connected=true;
+  refreshUI();
 }
 function handleNetMsg(msg){
   if(!msg||typeof msg!=="object")return;
   NET.lastSeen=Date.now();
-  if(msg.t==="ping"){NET.send({t:"pong"});return;}
-  if(msg.t==="pong"){if(!NET.connected){NET.connected=true;refreshUI();}return;}
   if(NET.isHost){
     if(msg.t==="hello"){
-      NET.connected=true;NET.broadcastState();refreshUI();
+      NET.joined=true;NET.broadcastState();refreshUI();
       toast("好友已加入，开始对弈！");
     }else if(msg.t==="move"){
       var guestColor=(G.hostColor===BLACK?WHITE:BLACK);
       var r=applyMove(G,guestColor,msg.x,msg.y);
       if(!r.ok){NET.send({t:"reject",reason:r.reason});NET.broadcastState();return;}
+      netPublish("host/move-ack",{t:"ack",x:msg.x,y:msg.y});
       NET.broadcastState();afterMove(msg.x,msg.y);
     }else if(msg.t==="undo-request"){
       confirmModal("好友请求悔棋","好友想悔一步棋，同意吗？","同意悔棋",function(){
-        if(G.moves.length){var m=G.moves.pop();G.board[m.y][m.x]=EMPTY;G.turn=m.color;
-          G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
-          G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;}
-        NET.broadcastState();refreshUI();
+        undoOneMove();NET.broadcastState();refreshUI();
       });
     }else if(msg.t==="restart-request"){
       confirmModal("好友请求重新开始","同意重开一局吗？","同意重开",function(){
         doRestartLocal();NET.broadcastState();
       });
     }else if(msg.t==="resign"){
-      G.over=true;G.winner=G.hostColor;NET.broadcastState();onGameOver();
+      if(!G.over){G.over=true;G.winner=G.hostColor;NET.broadcastState();onGameOver();}
+    }else if(msg.t==="undo-agree"){
+      undoOneMove();NET.broadcastState();refreshUI();toast("好友同意了，已悔棋");
+    }else if(msg.t==="restart-agree"){
+      doRestartLocal();NET.broadcastState();toast("好友同意了，新对局开始");
     }
   }else{
     if(msg.t==="state"){
@@ -795,7 +830,8 @@ function handleNetMsg(msg){
       G.board=msg.board;G.moves=msg.moves;G.turn=msg.turn;G.over=msg.over;
       G.winner=msg.winner;G.winLine=msg.winLine;G.hostColor=msg.hostColor;
       G.myColor=(msg.hostColor===BLACK?WHITE:BLACK);
-      G.lastMove=msg.lastMove;NET.connected=true;NET.waiting=false;
+      G.lastMove=msg.lastMove;NET.waiting=false;
+      if(!NET.joined){NET.joined=true;NET.connected=true;toast("已加入房间，开始对弈！");}
       if(G.moves.length>prevMoves&&G.lastMove){
         anims.push({x:G.lastMove.x,y:G.lastMove.y,t0:performance.now()});
         burst(G.lastMove.x,G.lastMove.y);sndStone();
@@ -808,33 +844,69 @@ function handleNetMsg(msg){
       confirmModal("房主请求悔棋","房主想悔一步棋，同意吗？","同意悔棋",function(){
         NET.send({t:"undo-agree"});
       });
-      // 房主收到 undo-agree 的处理见下方补丁分支
     }else if(msg.t==="restart-request"){
       confirmModal("房主请求重新开始","同意重开一局吗？","同意重开",function(){
         NET.send({t:"restart-agree"});
       });
     }
   }
-  // 房主收到客人同意
-  if(NET.isHost&&msg.t==="undo-agree"){
-    if(G.moves.length){var m2=G.moves.pop();G.board[m2.y][m2.x]=EMPTY;G.turn=m2.color;
-      G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
-      G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;}
-    NET.broadcastState();refreshUI();toast("好友同意了，已悔棋");
-  }
-  if(NET.isHost&&msg.t==="restart-agree"){
-    doRestartLocal();NET.broadcastState();toast("好友同意了，新对局开始");
-  }
+}
+function undoOneMove(){
+  if(G.moves.length){var m=G.moves.pop();G.board[m.y][m.x]=EMPTY;G.turn=m.color;
+    G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
+    G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;}
+}
+function netConnect(brokerIdx,onReady){
+  NET.brokerIdx=brokerIdx;
+  var url=MQTT_BROKERS[brokerIdx%MQTT_BROKERS.length];
+  var role=NET.isHost?"host":"guest";
+  var client=mqtt.connect(url,{
+    clientId:"yijing-"+role+"-"+Math.random().toString(36).slice(2,10)+Date.now().toString(36),
+    clean:true,connectTimeout:8000,reconnectPeriod:3000,keepalive:30,
+    will:{topic:netTopic("presence/"+role),
+      payload:JSON.stringify({online:false,ts:Date.now()}),qos:1,retain:true}
+  });
+  NET.client=client;
+  var ready=false;
+  client.on("connect",function(){
+    if(NET.client!==client)return;
+    var subs=NET.isHost?
+      ["guest/move","presence/guest","req"]:
+      ["host/state","host/move-ack","presence/host","req"];
+    subs.forEach(function(s){client.subscribe(netTopic(s),{qos:1});});
+    publishPresence();
+    if(NET.isHost)NET.broadcastState();
+    if(!ready){ready=true;onReady(true);}
+  });
+  client.on("message",function(topic,payload){
+    if(NET.client!==client||!payload||payload.length===0)return;
+    var msg;try{msg=JSON.parse(payload.toString());}catch(e){return;}
+    if(topic===netTopic("presence/host")||topic===netTopic("presence/guest")){
+      handlePresence(msg);return;
+    }
+    if(topic===netTopic("req")){
+      if(msg.from===(NET.isHost?"host":"guest"))return; // 忽略自己发的
+      handleNetMsg(msg);return;
+    }
+    handleNetMsg(msg);
+  });
+  client.on("error",function(){
+    if(NET.client===client&&!ready){ready=true;onReady(false);}
+  });
+  client.on("offline",function(){
+    if(NET.client===client&&!ready){ready=true;onReady(false);}
+  });
+  return client;
 }
 function createRoom(hostColor){
-  if(!peerAvailable())return;
+  if(!mqttAvailable())return;
   NET.close();
   var code=makeRoomCode();
-  NET.code=code;NET.isHost=true;NET.connected=false;
+  NET.code=code;NET.isHost=true;NET.connected=false;NET.joined=true;
   newGame("online",{myColor:hostColor,hostColor:hostColor});
   showScreen("game");refreshUI();
   openModal("<h2 class='kai'>房间已创建</h2>"+
-    "<p style='color:var(--muted);line-height:1.8'>把邀请码发给好友，他在《弈境·五子棋》点「加入房间」输入即可。你执"+colorName(hostColor)+"。</p>"+
+    "<p style='color:var(--muted);line-height:1.8'>把邀请码发给好友，他在《弈境·五子棋》点「加入房间」输入即可。你执"+colorName(hostColor)+"。切到别的 App 也不怕掉线，好友进来棋盘会自动同步。</p>"+
     "<div class='codeBig'>"+code+"</div>"+
     "<div class='row'><button class='btn primary' id='copyCode' style='text-align:center'>复制邀请码</button>"+
     "<button class='btn' id='copyLink' style='text-align:center'>复制邀请链接</button>"+
@@ -842,49 +914,53 @@ function createRoom(hostColor){
   $("copyCode").onclick=function(){copyText(code,"邀请码已复制，发给好友吧");};
   $("copyLink").onclick=function(){copyText(location.origin+location.pathname+"?room="+code,"邀请链接已复制");};
   $("waitOk").onclick=closeModal;
-  var peer=new Peer("yijing-gomoku-"+code.toLowerCase(),{debug:0});
-  NET.peer=peer;
-  peer.on("open",function(){startHeartbeat();refreshUI();});
-  peer.on("connection",function(conn){
-    // 新连接顶替旧连接（客人掉线重连恢复）
-    if(NET.conn&&NET.conn!==conn){try{NET.conn.close();}catch(e){}}
-    wireConn(conn);
-    conn.on("open",function(){NET.lastSeen=Date.now();});
-  });
-  peer.on("error",function(err){
-    if(err&&err.type==="unavailable-id"){
-      toast("邀请码撞了，自动换一个…");createRoom(hostColor);
-    }else toast("联机出错："+(err&&err.type||"未知")+"，可退出重试");
-  });
-  peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
+  startHeartbeat();
+  (function tryBroker(i){
+    if(!NET.code||NET.code!==code)return;
+    if(i>=MQTT_BROKERS.length){toast("联机服务器都连不上，检查网络后退出重试");return;}
+    netConnect(i,function(ok){
+      if(!NET.code||NET.code!==code)return;
+      if(ok){refreshUI();}
+      else{
+        try{NET.client.end(true);}catch(e){}
+        NET.client=null;tryBroker(i+1);
+      }
+    });
+  })(0);
 }
 function joinRoom(code){
   code=(code||"").trim().toUpperCase();
   if(code.length!==6){toast("邀请码是 6 位，再检查一下");return;}
-  if(!peerAvailable())return;
+  if(!mqttAvailable())return;
   NET.close();
-  NET.code=code;NET.isHost=false;NET.connected=false;
+  NET.code=code;NET.isHost=false;NET.connected=false;NET.joined=false;
   newGame("online",{myColor:WHITE,hostColor:BLACK});
   showScreen("game");refreshUI();closeModal();
-  toast("正在连接房主…");
-  var peer=new Peer({debug:0});
-  NET.peer=peer;
-  peer.on("open",function(){
-    var conn=peer.connect("yijing-gomoku-"+code.toLowerCase(),{reliable:true});
-    wireConn(conn);
-    conn.on("open",function(){
-      NET.connected=true;NET.lastSeen=Date.now();startHeartbeat();
-      NET.send({t:"hello"});refreshUI();toast("已加入房间，等房主同步棋盘");
+  toast("正在连接房间…");
+  startHeartbeat();
+  var rounds=0;
+  (function tryBroker(i){
+    if(!NET.code||NET.code!==code||NET.joined)return;
+    if(i>=MQTT_BROKERS.length){
+      rounds++;
+      if(rounds>=3){toast("还没连上：确认邀请码没错、房主已创建房间");return;}
+      i=0;
+    }
+    netConnect(i,function(ok){
+      if(!NET.code||NET.code!==code||NET.joined)return;
+      if(!ok){
+        try{NET.client.end(true);}catch(e){}
+        NET.client=null;tryBroker(i+1);return;
+      }
+      NET.send({t:"hello"});
+      // 等 retained state：4 秒没等到说明房主不在这个 broker，换下一个找
+      NET.searchTimer=setTimeout(function(){
+        if(!NET.code||NET.code!==code||NET.joined)return;
+        try{NET.client.end(true);}catch(e){}
+        NET.client=null;tryBroker(i+1);
+      },4000);
     });
-    setTimeout(function(){
-      if(!NET.connected)toast("还没连上：确认邀请码没错、房主还开着房间页面");
-    },9000);
-  });
-  peer.on("error",function(err){
-    if(err&&err.type==="peer-unavailable")toast("找不到这个房间，邀请码可能错了或房主已退出");
-    else toast("联机出错："+(err&&err.type||"未知"));
-  });
-  peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
+  })(0);
 }
 function copyText(text,okMsg){
   function done(){toast(okMsg);}
@@ -944,7 +1020,7 @@ function joinRoomModal(prefill){
 bindMenu("mCreate",createRoomModal);
 bindMenu("mOnline",function(){
   openModal("<h2 class='kai'>好友联机</h2>"+
-    "<p style='color:var(--muted);line-height:1.9'>真实在线对战：一方创建房间拿到 6 位邀请码，另一方输入邀请码加入，棋盘实时同步。掉线后用同一个邀请码重新加入即可恢复对局（房主页面别关）。</p>"+
+    "<p style='color:var(--muted);line-height:1.9'>真实在线对战：一方创建房间拿到 6 位邀请码，另一方输入邀请码加入，棋盘实时同步。掉线后用同一个邀请码重新加入即可恢复对局。</p>"+
     "<div class='row' style='margin-top:16px'><button class='btn primary' id='onCreate' style='text-align:center'>🏮 创建房间</button>"+
     "<button class='btn' id='onJoin' style='text-align:center'>🔑 加入房间</button></div>");
   $("onCreate").onclick=createRoomModal;
