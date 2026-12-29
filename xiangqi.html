@@ -1450,18 +1450,20 @@ function renderStatus(){
 /* ================= 皮肤系统 ================= */
 const Skin=(()=>{
   const BOARDS=[
-    {id:"nebula",name:"深空霓虹",desc:"蓝紫星云 · 经典未来",prev:"linear-gradient(150deg,#1e1b4b,#05060f 60%,#2e1065)",hues:[190,255,300,210]},
-    {id:"magma",name:"熔岩核心",desc:"黑曜熔火 · 金红河界",prev:"linear-gradient(150deg,#450a0a,#0a0202 60%,#7c2d12)",hues:[18,36,4,45]},
-    {id:"glacier",name:"冰晶极光",desc:"极地冰蓝 · 翠绿极光",prev:"linear-gradient(150deg,#082f49,#02141c 60%,#064e3b)",hues:[174,199,160,187]},
-    {id:"jade",name:"翡翠星云",desc:"墨玉翡翠 · 鎏金点缀",prev:"linear-gradient(150deg,#06281c,#020f0a 60%,#42340a)",hues:[152,45,168,84]}];
+    {id:"moyu",name:"墨玉星河",desc:"深墨玉 · 香槟金线 · 青绿边缘（默认）",prev:"linear-gradient(150deg,#0a2e26,#04120e 60%,#2a2110)",hues:[160,45,174,84]},
+    {id:"nebula",name:"深空星际",desc:"深蓝黑 · 青蓝全息 · 星云悬浮",prev:"linear-gradient(150deg,#1e1b4b,#05060f 60%,#2e1065)",hues:[190,255,300,210]},
+    {id:"magma",name:"赤金熔岩",desc:"黑曜石 · 金红纹路 · 熔岩流动",prev:"linear-gradient(150deg,#450a0a,#0a0202 60%,#7c2d12)",hues:[18,36,4,45]},
+    {id:"glacier",name:"极光冰晶",desc:"冰蓝晶体 · 银白线 · 流动冰晶",prev:"linear-gradient(150deg,#082f49,#02141c 60%,#064e3b)",hues:[174,199,160,187]},
+    {id:"zijin",name:"紫金神域",desc:"深紫水晶 · 紫金雕刻 · 神兽符文",prev:"linear-gradient(150deg,#2e1065,#0d0524 60%,#4a2c0a)",hues:[270,45,300,262]}];
   const PIECES=[
     {id:"lava",name:"熔岩电光",desc:"炽红熔岩 × 冰蓝电光",r:["#ff7a45","#e8321e","#ffd9c9"],b:["#38bdf8","#4f46e5","#e0f2fe"],hues:{r:[18,42,2],b:[205,278,258]}},
     {id:"crystal",name:"水晶玻璃",desc:"玫瑰水晶 × 海蓝宝石",r:["#fecdd3","#fb7185","#881337"],b:["#bae6fd","#38bdf8","#0c2d4d"],hues:{r:[350,20,330],b:[199,174,220]}},
     {id:"obsidian",name:"黑金曜石",desc:"鎏金黑曜 × 银辉黑曜",r:["#3f2a10","#17110a","#fcd34d"],b:["#2a3040","#11141d","#e2e8f0"],hues:{r:[42,30,18],b:[210,230,190]}},
     {id:"aurora",name:"极光幻彩",desc:"幻彩粉紫 × 极光青蓝",r:["#f472b6","#a855f7","#fff7ed"],b:["#2dd4bf","#0ea5e9","#ecfeff"],hues:{r:[318,270,290],b:[174,199,160]}}];
-  let cur={board:"nebula",piece:"lava"};
+  let cur={board:"moyu",piece:"lava"};
   try{ const saved=JSON.parse(localStorage.getItem("xq-skin")||"{}");
-    if(BOARDS.some(x=>x.id===saved.board))cur.board=saved.board;
+    if(!localStorage.getItem("xq-skin-v18")){cur.board="moyu";localStorage.setItem("xq-skin-v18","1");}
+    else if(BOARDS.some(x=>x.id===saved.board))cur.board=saved.board;
     if(PIECES.some(x=>x.id===saved.piece))cur.piece=saved.piece; }catch(e){}
   function apply(scan){
     document.documentElement.dataset.board=cur.board;
@@ -3200,6 +3202,52 @@ html[data-fx="0"] .piece::after{animation:coreFlow 9s linear infinite!important;
 @media (prefers-reduced-motion:reduce){
  .piece::before{animation:energyBreath2 3.2s ease-in-out infinite alternate!important}
  .piece::after{animation:coreFlow 10s linear infinite!important}}
+</style>
+<style id="xq-v18-style">
+/* v18 棋盘5套皮肤: 棋盘沉稳不抢戏, 棋子是主角; 边缘能量流动/四角纹样/将军九宫亮/胜利能量阵 */
+.board-outer::before{display:block!important;content:"";position:absolute;inset:-2px;border-radius:20px;padding:2px;pointer-events:none;z-index:7;
+ background:conic-gradient(from var(--ang,0deg),transparent 0 62%,var(--sk-edge,#2dd4bf) 78%,var(--sk-edge2,#d4af37) 88%,transparent 100%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+ animation:edgeSpin 5s linear infinite,edgePulse 2.6s ease-in-out infinite;opacity:.85}
+.board::before{display:block!important;content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;
+ background:
+  radial-gradient(circle at 4% 3.5%,transparent 0 14px,var(--sk-corner,rgba(212,175,55,.5)) 15px 16.5px,transparent 18px),
+  radial-gradient(circle at 96% 3.5%,transparent 0 14px,var(--sk-corner,rgba(212,175,55,.5)) 15px 16.5px,transparent 18px),
+  radial-gradient(circle at 4% 96.5%,transparent 0 14px,var(--sk-corner,rgba(212,175,55,.5)) 15px 16.5px,transparent 18px),
+  radial-gradient(circle at 96% 96.5%,transparent 0 14px,var(--sk-corner,rgba(212,175,55,.5)) 15px 16.5px,transparent 18px);
+ animation:cornerGlow 3.4s ease-in-out infinite alternate}
+@keyframes cornerGlow{from{opacity:.3}to{opacity:.65}}
+.board.check-alert::after{display:block!important;content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse 34% 16% at 50% 10%,rgba(255,59,48,.38),transparent 70%),
+            radial-gradient(ellipse 34% 16% at 50% 90%,rgba(255,59,48,.38),transparent 70%);
+ animation:palaceAlert .7s ease-in-out infinite alternate}
+@keyframes palaceAlert{from{opacity:.45}to{opacity:1}}
+#settle::after{content:"";position:absolute;left:50%;top:44%;width:72vmin;height:72vmin;pointer-events:none;
+ transform:translate(-50%,-50%);border-radius:50%;opacity:0;
+ background:repeating-conic-gradient(from 0deg,var(--sk-edge2,#ffd166) 0 2deg,transparent 2deg 18deg);
+ -webkit-mask:radial-gradient(circle,transparent 42%,#000 46% 48%,transparent 52%,#000 60% 61.5%,transparent 66%);
+ mask:radial-gradient(circle,transparent 42%,#000 46% 48%,transparent 52%,#000 60% 61.5%,transparent 66%);
+ animation:settleArray 2.7s ease-out forwards}
+@keyframes settleArray{0%{opacity:0;transform:translate(-50%,-50%) rotate(0) scale(.6)}
+ 25%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) rotate(120deg) scale(1.15)}}
+html[data-board="moyu"]{--b-line:rgba(216,190,130,.62);--sk-edge:#2dd4bf;--sk-edge2:#d8be82;--sk-corner:rgba(216,190,130,.55)}
+html[data-board="moyu"] .board{background:radial-gradient(ellipse 80% 55% at 50% 40%,#10362c,#04120e 74%),linear-gradient(165deg,#0a2e26,#030d0a 62%,#171207)}
+html[data-board="moyu"] .board-outer{background:linear-gradient(150deg,#0c2b23,#04120e 58%,#241b0c);border-color:rgba(45,212,191,.4)}
+html[data-board="moyu"] .river span{color:#e8d5a0;text-shadow:0 1px 0 #6b5316,0 2px 3px rgba(0,0,0,.9),0 0 12px rgba(216,190,130,.45)}
+html[data-board="nebula"]{--b-line:rgba(125,211,252,.6);--sk-edge:#38bdf8;--sk-edge2:#a78bfa;--sk-corner:rgba(125,211,252,.5)}
+html[data-board="nebula"] .board{background:radial-gradient(ellipse 70% 34% at 50% 8%,rgba(56,189,248,.13),transparent 70%),radial-gradient(ellipse 90% 70% at 50% 42%,#101c44,#03050f 76%)}
+html[data-board="magma"]{--b-line:rgba(240,180,110,.6);--sk-edge:#ff7a2e;--sk-edge2:#ffd166;--sk-corner:rgba(255,150,60,.55)}
+html[data-board="magma"] .board{background:radial-gradient(ellipse 75% 45% at 50% 88%,rgba(255,90,31,.16),transparent 70%),radial-gradient(ellipse 90% 70% at 50% 40%,#2a0d06,#0a0202 76%)}
+html[data-board="magma"] .river span{color:#fde68a;text-shadow:0 0 12px rgba(245,158,11,.6),0 2px 3px rgba(0,0,0,.9)}
+html[data-board="glacier"]{--b-line:rgba(220,240,250,.62);--sk-edge:#7dd3fc;--sk-edge2:#e0f7ff;--sk-corner:rgba(186,240,255,.55)}
+html[data-board="glacier"] .board{background:radial-gradient(ellipse 80% 55% at 50% 36%,#0d3049,#02141c 76%),linear-gradient(165deg,#082f49,#02141c 62%,#042a24)}
+html[data-board="glacier"] .river span{color:#e0f7ff;text-shadow:0 0 12px rgba(125,211,252,.55),0 2px 3px rgba(0,0,0,.9)}
+html[data-board="zijin"]{--b-line:rgba(216,180,254,.6);--sk-edge:#a855f7;--sk-edge2:#ffd166;--sk-corner:rgba(216,180,254,.6)}
+html[data-board="zijin"] .board{background:radial-gradient(ellipse 80% 55% at 50% 40%,#2a1454,#0d0524 76%),linear-gradient(165deg,#2e1065,#0d0524 62%,#2a1a05)}
+html[data-board="zijin"] .board-outer{background:linear-gradient(150deg,#2a1454,#0d0524 58%,#33200a);border-color:rgba(168,85,247,.45)}
+html[data-board="zijin"] .river span{color:#f3e8ff;text-shadow:0 0 12px rgba(168,85,247,.65),0 2px 3px rgba(0,0,0,.9)}
+html[data-board="zijin"] .board::before{animation:cornerGlow 3.4s ease-in-out infinite alternate,coreFlow 40s linear infinite}
+.board svg.lines{filter:drop-shadow(0 0 2px rgba(255,255,255,.18))}
 </style>
 </body>
 </html>
