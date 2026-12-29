@@ -79,7 +79,7 @@ input[type=range]{accent-color:var(--violet)}
 .board-outer.boot{animation:boardBoot 1s cubic-bezier(.2,.8,.25,1)}
 @keyframes boardBoot{0%{opacity:0;transform:perspective(1100px) rotateX(16deg) translateY(34px) scale(.96);filter:brightness(2.4)}
  60%{opacity:1;filter:brightness(1.35)}100%{opacity:1;transform:perspective(1100px) rotateX(2.2deg);filter:none}}
-.board{position:relative;width:100%;aspect-ratio:9/10;border-radius:10px;touch-action:manipulation;user-select:none;overflow:hidden;
+.board{position:relative;width:100%;aspect-ratio:9/10;border-radius:10px;touch-action:none;contain:layout paint;user-select:none;overflow:hidden;
  background:radial-gradient(ellipse 90% 70% at 50% 42%,var(--b-inner-glow),rgba(5,7,24,.96) 72%),
  linear-gradient(165deg,var(--b-inner1),var(--b-inner2) 60%,var(--b-inner3));
  box-shadow:inset 0 0 44px rgba(0,0,0,.85),inset 0 0 90px var(--b-glow)}
@@ -87,11 +87,12 @@ input[type=range]{accent-color:var(--violet)}
  background:linear-gradient(180deg,transparent,var(--b-scan),transparent);
  height:22%;animation:scanFlow 6s linear infinite;will-change:transform}
 @keyframes scanFlow{from{transform:translateY(-120%)}to{transform:translateY(560%)}}
+html[data-fx="0"] .board::after,html[data-fx="0"] .river,html[data-fx="0"] .board-outer::before{animation:none}
 #marks,#pieces,#dots{position:absolute;inset:0;pointer-events:none}
 #marks{z-index:2}#pieces{z-index:3}#dots{z-index:4}
 #fx-board{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;will-change:transform;transform:translateZ(0)}
 .board svg.lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;
- filter:drop-shadow(0 0 3px var(--b-line-glow))}
+}
 .river{position:absolute;left:0;right:0;top:45%;height:10%;display:flex;justify-content:space-around;align-items:center;z-index:2;
  font-family:"STKaiti","KaiTi",serif;font-size:clamp(20px,5.4vw,38px);letter-spacing:.5em;pointer-events:none;
  color:var(--b-river);text-shadow:0 0 8px var(--b-river-glow),0 0 24px var(--b-river-glow),0 0 46px var(--b-river-glow2);
@@ -100,9 +101,9 @@ input[type=range]{accent-color:var(--violet)}
 .piece{position:absolute;width:10.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:none;
  display:flex;align-items:center;justify-content:center;z-index:3;
  font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(17px,4.6vw,34px);font-weight:700;
- transition:left .30s cubic-bezier(.2,.9,.25,1),top .30s cubic-bezier(.2,.9,.25,1)}
+ contain:layout style paint;transition:left .22s cubic-bezier(.2,.9,.25,1),top .22s cubic-bezier(.2,.9,.25,1)}
 .piece::before{content:"";position:absolute;inset:-7%;border-radius:50%;pointer-events:none;
- border:var(--ring-w) var(--ring-style) currentColor;opacity:.55;animation:ringSpin 9s linear infinite}
+ border:var(--ring-w) var(--ring-style) currentColor;opacity:.55}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
 .piece::after{content:"";position:absolute;inset:6%;border-radius:50%;border:var(--inner-w) solid currentColor;opacity:.85;
  box-shadow:inset 0 0 10px currentColor}
@@ -118,7 +119,7 @@ input[type=range]{accent-color:var(--violet)}
  text-shadow:0 0 6px var(--pb-tshadow),0 1px 2px rgba(0,0,0,.55)}
 .piece.sel{z-index:5;filter:brightness(1.3);will-change:transform;animation:selLift .28s cubic-bezier(.2,1.4,.3,1) forwards}
 @keyframes selLift{to{transform:translate(-50%,calc(-50% - 9px)) scale(1.12)}}
-.piece.sel::before{inset:-14%;border-style:solid;border-width:2.5px;opacity:1;animation:ringSpin 1.1s linear infinite;
+.piece.sel::before{inset:-14%;border-style:solid;border-width:2.5px;opacity:1;animation:ringSpin 1.1s linear infinite;will-change:transform;
  box-shadow:0 0 22px currentColor}
 .piece.checking{animation:checkPulse .5s ease-in-out infinite alternate}
 @keyframes checkPulse{from{box-shadow:0 0 0 3px #ff3b30,0 0 16px #ff3b30}to{box-shadow:0 0 0 7px #ff3b30,0 0 46px #ff3b30}}
@@ -1194,7 +1195,21 @@ function render(animFrom){
     document.getElementById("dots").innerHTML=G.legalCache.map(m=>
       `<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`).join("");
   }
+  _selEl=G.selected?_pieceEls.get(G.selected[0]+","+G.selected[1])||null:null;
+  if(typeof _boardRect!=="undefined")_boardRect=null; /* 布局可能变, 下次点按重测一次 */
   renderBars(); renderMoves(); renderStatus(); scheduleEvalBar();
+}
+let _selEl=null;
+function renderSelection(){ /* 选子只动2个棋子class+落点层, 不整盘render */
+  if(_selEl&&_selEl.isConnected)_selEl.classList.remove("sel");
+  _selEl=G.selected?_pieceEls.get(G.selected[0]+","+G.selected[1])||null:null;
+  if(_selEl)_selEl.classList.add("sel");
+  const flipNow=flip();
+  const dotSig=G.legalCache.map(m=>m.tx+","+m.ty+(m.captured?"c":"")).join(";")+flipNow;
+  if(dotSig!==_dotSig){ _dotSig=dotSig;
+    document.getElementById("dots").innerHTML=G.legalCache.map(m=>
+      `<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`).join("");
+  }
 }
 function fmtClock(ms){ if(ms==null)return "不限时"; ms=Math.max(0,ms);
   const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
@@ -1204,7 +1219,7 @@ function barHTML(color,name,online){
   return `<span><span class="avatar ${av}">${esc((name||"?").slice(0,1))}</span>${esc(name)}（${color==="r"?"红":"黑"}）${dot}</span>
     <span class="clock${G.clocks[color]!=null&&G.clocks[color]<60000?" low":""}">${fmtClock(G.clocks[color])}</span>`;
 }
-let barSig="";
+let barSig="",_clockEls=null,_clockTxt={};
 function renderBars(){
   const topColor=XQ.opp(G.myColor);
   const topName=G.mode==="online"?G.oppName:(G.mode==="ai"?"电脑 · "+({easy:"简单",medium:"中等",hard:"困难",hell:"地狱"}[G.diff]):"对手");
@@ -1212,15 +1227,16 @@ function renderBars(){
   const myOnline=G.mode==="online"?G.online.connected:null;
   const myName=(G.mode==="online"&&G.myServerName)?G.myServerName:store.name;
   const sig=[topColor,topName,topOnline,myOnline,G.myColor,myName].join("|");
-  if(sig!==barSig){ barSig=sig;
+  if(sig!==barSig){ barSig=sig; _clockTxt={};
     $("bar-top").innerHTML=barHTML(topColor,topName,topOnline);
     $("bar-bottom").innerHTML=barHTML(G.myColor,myName,myOnline);
-  }else{ /* 只更新时钟文字, 避免每250ms重建DOM */
-    const ct=$("bar-top").querySelector(".clock"),cb=$("bar-bottom").querySelector(".clock");
-    if(ct){ct.textContent=fmtClock(G.clocks[topColor]);
-      ct.classList.toggle("low",G.clocks[topColor]!=null&&G.clocks[topColor]<60000);}
-    if(cb){cb.textContent=fmtClock(G.clocks[G.myColor]);
-      cb.classList.toggle("low",G.clocks[G.myColor]!=null&&G.clocks[G.myColor]<60000);}
+    _clockEls=[$("bar-top").querySelector(".clock"),$("bar-bottom").querySelector(".clock")];
+  }else if(_clockEls){ /* 缓存节点+秒数没变不碰DOM */
+    const tt=fmtClock(G.clocks[topColor]),tb=fmtClock(G.clocks[G.myColor]);
+    if(_clockEls[0]&&_clockTxt.t!==tt){_clockTxt.t=tt;_clockEls[0].textContent=tt;
+      _clockEls[0].classList.toggle("low",G.clocks[topColor]!=null&&G.clocks[topColor]<60000);}
+    if(_clockEls[1]&&_clockTxt.b!==tb){_clockTxt.b=tb;_clockEls[1].textContent=tb;
+      _clockEls[1].classList.toggle("low",G.clocks[G.myColor]!=null&&G.clocks[G.myColor]<60000);}
   }
   $("bar-top").classList.toggle("turn",!G.over&&G.turn===topColor);
   $("bar-bottom").classList.toggle("turn",!G.over&&G.turn===G.myColor);
@@ -1329,7 +1345,7 @@ const FX=(()=>{
   let tier=reduced?0:((cores<=4||mem<=3||Math.min(innerWidth,innerHeight)<430)?1:2);
   const tierMax=reduced?0:2; /* 高刷且流畅可自动升到满档, 掉帧自动降 */
   document.documentElement.dataset.fx=tier;
-  const MAXP=()=>[90,175,270][tier];
+  const MAXP=()=>[60,120,200][tier];
   const DPR=()=>[1,1.25,1.5][tier];
   let frameEMA=16,slowFrames=0,fastFrames=0,lastTs=0;
   function setTier(n){
@@ -1373,7 +1389,7 @@ const FX=(()=>{
     }
   }
   function syncSampler(){
-    const want=fpsShow||inGame;
+    const want=fpsShow; /* 常驻采样耗电且抢帧; 分档由特效loop的noteFrame驱动 */
     if(want&&!samplerOn){ samplerOn=true; lastTs=0; fpsLast=0; fpsFrames=0;
       requestAnimationFrame(sampler); }
     else if(!want)samplerOn=false;
@@ -1402,11 +1418,10 @@ const FX=(()=>{
   addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{sizeBg();bcCache=null;},180);});
   let bgLast=0;
   function drawBg(ts){
-    requestAnimationFrame(drawBg);
+    const interval=tier===0?1000:tier===1?100:66;
+    setTimeout(()=>drawBg(performance.now()),interval); /* 定时器低频, 不占rAF帧 */
     if(document.hidden)return;
-    const interval=tier===0?100000:tier===1?100:66;
-    /* 星空背景故意低频（10-15fps）省电; 棋盘动画/粒子/FPS 采样不节流, 跟随刷新率 */
-    if(ts-bgLast<interval&&!bgDirty)return;
+    if(tier===0&&!bgDirty)return;
     bgLast=ts; bgDirty=false;
     bctx.clearRect(0,0,bg.width,bg.height);
     const t=ts/1000;
@@ -1429,7 +1444,7 @@ const FX=(()=>{
       if(shoot.life<=0)shoot=null;
     }
   }
-  requestAnimationFrame(drawBg);
+  drawBg(performance.now());
   /* --- 棋盘粒子: 只在特效期间跑 rAF --- */
   let parts=[],waves=[],beams=[],bolts=[],trails=[],fireballs=[],flashes=[],smokes=[],pillars=[],rafOn=false,bcCache=null;
   function boardCanvas(){
@@ -1595,7 +1610,7 @@ const FX=(()=>{
       hue,hue2,coolHue,tongues:tier===2?8:tier===1?5:0,seed:Math.random()*7});
     fireballs.push({x:cx,y:cy,maxR:bc.w*0.105*power,life:1,decay:0.105,
       hue:hue2,hue2:hue,coolHue,tongues:tier===2?6:tier===1?4:0,seed:Math.random()*7});
-    const base=[42,88,128][tier];
+    const base=[30,64,96][tier];
     const n=Math.round(base*power);
     for(let i=0;i<n&&parts.length<MAXP();i++){
       const kind=Math.random();
@@ -1695,6 +1710,10 @@ const SAVE_SLOTS=[
 const inGameScreen=()=>$("scr-game").classList.contains("on");
 const isSavableGame=()=>G.mode==="ai";
 function clearAutosave(){try{localStorage.removeItem("xq-save-auto");}catch(e){}}
+let _autosaveT=null;
+function scheduleAutosave(){ if(_autosaveT)return;
+  const run=()=>{_autosaveT=null;autosaveNow();};
+  _autosaveT=window.requestIdleCallback?requestIdleCallback(run,{timeout:800}):setTimeout(run,120); }
 function autosaveNow(){
   if(!isSavableGame())return false; /* 联机/未开局：不动人机自动存档 */
   if(G.over){clearAutosave();return false;}
@@ -1892,7 +1911,7 @@ function afterMove(m){
     else AudioSys.sfx.capture();
   } else AudioSys.sfx.move();
   render(true);
-  autosaveNow();
+  scheduleAutosave(); /* 落子动画先走, 存档空闲时写 */
   _pendingFeedback={m,before:evalBefore}; scheduleEvalBar();
   if(m.captured)FX.captureFX(m); else FX.trail(m);
   if(G.mode==="online"){ /* 联机终局由服务器delta判定, 本地不再全量生成合法着法 */
@@ -1931,15 +1950,24 @@ let clockTimer=setInterval(()=>{
     renderBars();
   }
 },250);
-/* 棋盘点击 */
-boardEl.addEventListener("click",e=>{
+/* 棋盘点击: pointerdown立即响应(不等click), 防重复触发, 坐标取最近交叉点 */
+let _boardRect=null,_lastTap={t:0,x:-1,y:-1};
+addEventListener("resize",()=>{_boardRect=null;},{passive:true});
+addEventListener("scroll",()=>{_boardRect=null;},{passive:true});
+boardEl.addEventListener("pointerdown",e=>{
+  if(e.button!=null&&e.button!==0)return;
+  e.preventDefault();
+  const now=performance.now();
+  if(now-_lastTap.t<120&&Math.abs(e.clientX-_lastTap.x)<8&&Math.abs(e.clientY-_lastTap.y)<8)return;
+  _lastTap={t:now,x:e.clientX,y:e.clientY};
   AudioSys.ensure();
   if(G.over||G.paused)return;
   if(G.turn!==G.myColor)return;
   if(G.mode==="online"&&!G.online.guestJoined){toast("好友还没加入");return;}
-  const rect=boardEl.getBoundingClientRect();
-  const dx=Math.floor((e.clientX-rect.left)/rect.width*9);
-  const dy=Math.floor((e.clientY-rect.top)/rect.height*10);
+  if(!_boardRect)_boardRect=boardEl.getBoundingClientRect();
+  const rect=_boardRect;
+  const dx=Math.max(0,Math.min(8,Math.round((e.clientX-rect.left)/rect.width*9-0.5)));
+  const dy=Math.max(0,Math.min(9,Math.round((e.clientY-rect.top)/rect.height*10-0.5)));
   const x=flip()?8-dx:dx, y=flip()?9-dy:dy;
   if(x<0||x>8||y<0||y>9)return;
   const p=G.board[y*9+x];
@@ -1963,8 +1991,8 @@ boardEl.addEventListener("click",e=>{
   }
   if(p&&XQ.colorOf(p)===G.myColor){
     G.selected=[x,y]; G.legalCache=XQ.legalFrom(G.board,x,y);
-    AudioSys.sfx.select(); render();
-  } else { G.selected=null; G.legalCache=[]; render(); }
+    AudioSys.sfx.select(); renderSelection();
+  } else if(G.selected){ G.selected=null; G.legalCache=[]; renderSelection(); }
 });
 /* ================= 人机 ================= */
 let aiSetup={color:"r",diff:"medium",minutes:10};
@@ -2086,7 +2114,7 @@ function maybeAiMove(){
     },info=>{
       $("thinking").textContent="电脑在算…已算"+info.depth+"层（"+info.nodes+"个局面）";
     });
-  },300+Math.random()*350);
+  },120+Math.random()*120); /* 思考拟人延迟缩短, 计算在Worker不挡界面 */
 }
 /* 控制按钮 */
 $("c-undo").onclick=()=>{
