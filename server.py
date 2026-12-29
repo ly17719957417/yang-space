@@ -25,7 +25,7 @@ N = 15
 EMPTY, BLACK, WHITE = 0, 1, 2
 CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 ROOM_TTL = 6 * 3600  # 房间空置 6 小时回收
-MAX_FRAME = 64 * 1024
+MAX_FRAME = int(2.5 * 1024 * 1024)  # 容纳象棋语音 base64（约 1.8MB）
 
 
 # ---------------- 棋局逻辑（与前端 GomokuCore 一致） ----------------
@@ -130,13 +130,15 @@ class Room:
 
 
 ROOMS = {}
+XQ_ROOMS = {}
+XQ_MATCH_QUEUE = []  # 随机匹配等待队列：[{conn, name, minutes, since}]
 LOCK = threading.Lock()
 
 
 def make_code():
     while True:
         code = "".join(secrets.choice(CODE_CHARS) for _ in range(6))
-        if code not in ROOMS:
+        if code not in ROOMS and code not in XQ_ROOMS:
             return code
 
 
@@ -222,6 +224,668 @@ def read_frame(rfile):
             return opcode, payload
 
 
+# ---------------- 《楚河汉界》中国象棋 ----------------
+# 棋盘 9 列 x=0..8、10 行 y=0..9，y=0 黑方底线，y=9 红方底线。
+# board 长度 90，index=y*9+x，空格 ''。红大写 K A B N R C P，黑小写。
+XQ_MINUTES = (0, 10, 20, 30)
+XQ_CHAT_MAX = 100
+XQ_TEXT_MAX = 500
+XQ_VOICE_MAX = int(1.8 * 1024 * 1024)
+XQ_VOICE_DUR_MAX = 60
+
+
+def xq_initial_board():
+    board = [""] * 90
+    back = ["r", "n", "b", "a", "k", "a", "b", "n", "r"]
+    for x, p in enumerate(back):
+        board[x] = p
+        board[9 * 9 + x] = p.upper()
+    for x in (1, 7):
+        board[2 * 9 + x] = "c"
+        board[7 * 9 + x] = "C"
+    for x in (0, 2, 4, 6, 8):
+        board[3 * 9 + x] = "p"
+        board[6 * 9 + x] = "P"
+    return board
+
+
+def xq_color(piece):
+    if not piece:
+        return None
+    return "r" if piece.isupper() else "b"
+
+
+def xq_opponent(color):
+    return "b" if color == "r" else "r"
+
+
+def xq_sanitize_name(name, default):
+    if not isinstance(name, str):
+        return default
+    cleaned = "".join(ch for ch in name.strip() if ch.isprintable())[:16]
+    return cleaned or default
+
+
+def xq_sanitize_minutes(minutes):
+    if isinstance(minutes, bool) or not isinstance(minutes, int):
+        return 0
+    return minutes if minutes in XQ_MINUTES else 0
+
+
+def xq_pseudo_moves(board, x, y, attack=False):
+    """某子的伪合法落点（不考虑走后己方将帅被攻击）。
+
+    attack=True 时将帅额外带照面（飞将）攻击线，仅用于将军检测，
+    不能作为实际走法吃掉对方将帅。
+    """
+    piece = board[y * 9 + x]
+    if not piece:
+        return []
+    color = xq_color(piece)
+    kind = piece.upper()
+    dests = []
+
+    def add(nx, ny):
+        if 0 <= nx < 9 and 0 <= ny < 10 \
+                and xq_color(board[ny * 9 + nx]) != color:
+            dests.append((nx, ny))
+
+    if kind == "R":  # 车：直线
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            while 0 <= nx < 9 and 0 <= ny < 10:
+                target = board[ny * 9 + nx]
+                if not target:
+                    dests.append((nx, ny))
+                else:
+                    if xq_color(target) != color:
+                        dests.append((nx, ny))
+                    break
+                nx, ny = nx + dx, ny + dy
+    elif kind == "C":  # 炮：隔一子吃
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            screen = False
+            nx, ny = x + dx, y + dy
+            while 0 <= nx < 9 and 0 <= ny < 10:
+                target = board[ny * 9 + nx]
+                if not screen:
+                    if not target:
+                        dests.append((nx, ny))
+                    else:
+                        screen = True
+                elif target:
+                    if xq_color(target) != color:
+                        dests.append((nx, ny))
+                    break
+                nx, ny = nx + dx, ny + dy
+    elif kind == "N":  # 马：走日，蹩马腿
+        for dx, dy in ((1, 2), (-1, 2), (1, -2), (-1, -2),
+                       (2, 1), (2, -1), (-2, 1), (-2, -1)):
+            if not (0 <= x + dx < 9 and 0 <= y + dy < 10):
+                continue
+            leg_x = x + (dx // 2 if abs(dx) == 2 else 0)
+            leg_y = y + (dy // 2 if abs(dy) == 2 else 0)
+            if board[leg_y * 9 + leg_x]:
+                continue
+            add(x + dx, y + dy)
+    elif kind == "B":  # 相/象：走田，塞象眼，不过河
+        for dx, dy in ((2, 2), (2, -2), (-2, 2), (-2, -2)):
+            nx, ny = x + dx, y + dy
+            if not (0 <= nx < 9 and 0 <= ny < 10):
+                continue
+            if color == "r" and ny < 5:
+                continue
+            if color == "b" and ny > 4:
+                continue
+            if board[(y + dy // 2) * 9 + (x + dx // 2)]:
+                continue
+            add(nx, ny)
+    elif kind == "A":  # 士：九宫内斜一格
+        for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            nx, ny = x + dx, y + dy
+            if 3 <= nx <= 5 and ((7 <= ny <= 9) if color == "r"
+                                 else (0 <= ny <= 2)):
+                add(nx, ny)
+    elif kind == "K":  # 将/帅：九宫内直一格（+照面攻击）
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            if 3 <= nx <= 5 and ((7 <= ny <= 9) if color == "r"
+                                 else (0 <= ny <= 2)):
+                add(nx, ny)
+        if attack:
+            dy = -1 if color == "r" else 1
+            ny = y + dy
+            while 0 <= ny < 10:
+                target = board[ny * 9 + x]
+                if target:
+                    if target.upper() == "K" and xq_color(target) != color:
+                        dests.append((x, ny))
+                    break
+                ny += dy
+    elif kind == "P":  # 兵/卒：过河前向前，过河后可横走，不能后退
+        add(x, y + (-1 if color == "r" else 1))
+        crossed = y <= 4 if color == "r" else y >= 5
+        if crossed:
+            add(x - 1, y)
+            add(x + 1, y)
+    return dests
+
+
+def xq_in_check(board, color):
+    king = "K" if color == "r" else "k"
+    try:
+        idx = board.index(king)
+    except ValueError:
+        return True
+    kx, ky = idx % 9, idx // 9
+    for i, piece in enumerate(board):
+        if piece and xq_color(piece) != color:
+            if (kx, ky) in xq_pseudo_moves(board, i % 9, i // 9, attack=True):
+                return True
+    return False
+
+
+def xq_board_after(board, fx, fy, tx, ty):
+    nb = list(board)
+    nb[ty * 9 + tx] = nb[fy * 9 + fx]
+    nb[fy * 9 + fx] = ""
+    return nb
+
+
+def xq_has_legal_move(board, color):
+    for i, piece in enumerate(board):
+        if not piece or xq_color(piece) != color:
+            continue
+        fx, fy = i % 9, i // 9
+        for tx, ty in xq_pseudo_moves(board, fx, fy):
+            if not xq_in_check(xq_board_after(board, fx, fy, tx, ty), color):
+                return True
+    return False
+
+
+class XqRoom:
+    def __init__(self, code, host_color, host_name, minutes):
+        self.code = code
+        self.host_color = host_color if host_color in ("r", "b") else "r"
+        self.host_name = host_name
+        self.guest_name = None
+        self.minutes = minutes
+        self.host_token = secrets.token_hex(8)
+        self.guest_token = None
+        self.host_conn = None
+        self.guest_conn = None
+        self.chat = []
+        self.chat_seq = 0
+        self.pending = None  # {kind, from} 待对方确认的请求
+        self.updated = time.time()
+        self.reset_board()
+
+    def reset_board(self):
+        self.board = xq_initial_board()
+        self.moves = []
+        self.clock_snapshots = []  # 与 moves 平行：每步走前时钟，供悔棋恢复
+        self.turn = "r"
+        self.over = False
+        self.winner = None
+        self.reason = None
+        self.last_move = None
+        self.pending = None
+        self.clocks = ({"r": self.minutes * 60000, "b": self.minutes * 60000}
+                       if self.minutes else None)
+        self.turn_started = None
+
+    def color_of(self, role):
+        if role == "host":
+            return self.host_color
+        return xq_opponent(self.host_color)
+
+    def name_of(self, role):
+        return self.host_name if role == "host" else self.guest_name
+
+    def start_clock(self):
+        if self.minutes and self.guest_token is not None and not self.over \
+                and self.turn_started is None:
+            self.turn_started = time.time()
+
+    def settle_clock(self, now=None):
+        """结算当前行棋方已用时间；返回 True 表示已超时。"""
+        if not self.minutes or self.turn_started is None or self.over:
+            return False
+        now = time.time() if now is None else now
+        elapsed_ms = int((now - self.turn_started) * 1000)
+        self.clocks[self.turn] -= elapsed_ms
+        self.turn_started = now
+        if self.clocks[self.turn] <= 0:
+            self.clocks[self.turn] = 0
+            return True
+        return False
+
+    def live_clocks(self):
+        if self.clocks is None:
+            return None
+        clocks = dict(self.clocks)
+        if self.turn_started is not None and not self.over:
+            elapsed_ms = int((time.time() - self.turn_started) * 1000)
+            clocks[self.turn] = max(0, clocks[self.turn] - elapsed_ms)
+        return clocks
+
+    def finish(self, winner, reason):
+        if self.minutes and self.turn_started is not None and not self.over:
+            elapsed_ms = int((time.time() - self.turn_started) * 1000)
+            self.clocks[self.turn] = max(0, self.clocks[self.turn] - elapsed_ms)
+        self.turn_started = None
+        self.over = True
+        self.winner = winner
+        self.reason = reason
+        self.pending = None
+
+    def check_color(self):
+        if xq_in_check(self.board, "r"):
+            return "r"
+        if xq_in_check(self.board, "b"):
+            return "b"
+        return None
+
+    def state(self):
+        return {
+            "t": "xq-state", "code": self.code, "board": list(self.board),
+            "moves": [dict(m) for m in self.moves], "turn": self.turn,
+            "over": self.over, "winner": self.winner, "reason": self.reason,
+            "check": self.check_color(), "hostColor": self.host_color,
+            "hostName": self.host_name, "guestName": self.guest_name,
+            "hostOnline": self.host_conn is not None,
+            "guestOnline": self.guest_conn is not None,
+            "guestJoined": self.guest_token is not None,
+            "lastMove": dict(self.last_move) if self.last_move else None,
+            "clocks": self.live_clocks(), "minutes": self.minutes,
+            "ts": int(time.time() * 1000),
+        }
+
+    def apply_move(self, role, fx, fy, tx, ty):
+        color = self.color_of(role)
+        if self.over:
+            return "对局已结束"
+        if self.guest_token is None:
+            return "好友还没加入"
+        if self.turn != color:
+            return "还没轮到你"
+        for v in (fx, fy, tx, ty):
+            if isinstance(v, bool) or not isinstance(v, int):
+                return "走子坐标不合法"
+        if not (0 <= fx < 9 and 0 <= tx < 9 and 0 <= fy < 10 and 0 <= ty < 10):
+            return "走子坐标超出棋盘"
+        piece = self.board[fy * 9 + fx]
+        if xq_color(piece) != color:
+            return "只能走自己的棋子"
+        if (tx, ty) not in xq_pseudo_moves(self.board, fx, fy):
+            return "走法不合规则"
+        nb = xq_board_after(self.board, fx, fy, tx, ty)
+        if xq_in_check(nb, color):
+            return "走后己方将帅会被攻击（含照面），不能这样走"
+        snapshot = dict(self.clocks) if self.clocks else None
+        if self.settle_clock():
+            self.finish(xq_opponent(color), "超时")
+            return "超时判负"
+        captured = self.board[ty * 9 + tx]
+        self.board = nb
+        self.moves.append({"fx": fx, "fy": fy, "tx": tx, "ty": ty,
+                           "piece": piece, "captured": captured})
+        self.clock_snapshots.append(snapshot)
+        self.last_move = {"fx": fx, "fy": fy, "tx": tx, "ty": ty}
+        self.pending = None
+        self.turn = xq_opponent(color)
+        if not xq_has_legal_move(self.board, self.turn):
+            reason = "将死" if xq_in_check(self.board, self.turn) else "困毙"
+            self.finish(color, reason)
+        elif self.minutes:
+            self.turn_started = time.time()
+        self.updated = time.time()
+        return None
+
+    def undo(self, requester_role):
+        """优先回退 2 步使轮次回到请求方；步数不足时回退 1 步。"""
+        if not self.moves:
+            return False
+        requester = self.color_of(requester_role)
+        steps = 2 if (self.turn == requester and len(self.moves) >= 2) else 1
+        snapshot = self.clock_snapshots[len(self.moves) - steps]
+        for _ in range(steps):
+            m = self.moves.pop()
+            self.clock_snapshots.pop()
+            self.board[m["fy"] * 9 + m["fx"]] = m["piece"]
+            self.board[m["ty"] * 9 + m["tx"]] = m["captured"]
+            self.turn = xq_color(m["piece"])
+        if self.clocks is not None and snapshot is not None:
+            self.clocks = dict(snapshot)
+            for c in ("r", "b"):
+                if self.clocks[c] <= 0:
+                    self.clocks[c] = 60000
+        self.over, self.winner, self.reason = False, None, None
+        self.pending = None
+        self.last_move = ({k: self.moves[-1][k] for k in ("fx", "fy", "tx", "ty")}
+                          if self.moves else None)
+        self.turn_started = None
+        self.start_clock()
+        self.updated = time.time()
+        return True
+
+    def add_chat(self, role, text=None, voice=None):
+        self.chat_seq += 1
+        msg = {"id": self.chat_seq, "fromRole": role,
+               "name": self.name_of(role), "ts": int(time.time() * 1000)}
+        if voice is not None:
+            msg["voice"] = voice
+        else:
+            msg["text"] = text
+        self.chat.append(msg)
+        if len(self.chat) > XQ_CHAT_MAX:
+            self.chat = self.chat[-XQ_CHAT_MAX:]
+        return msg
+
+
+def broadcast_xq(room):
+    msg = room.state()
+    for c in (room.host_conn, room.guest_conn):
+        if c is not None:
+            send_json(c, msg)
+
+
+def prune_xq_rooms():
+    now = time.time()
+    dead = [c for c, r in XQ_ROOMS.items()
+            if r.host_conn is None and r.guest_conn is None
+            and now - r.updated > ROOM_TTL]
+    for c in dead:
+        del XQ_ROOMS[c]
+
+
+def xq_remove_from_queue(conn):
+    XQ_MATCH_QUEUE[:] = [e for e in XQ_MATCH_QUEUE if e["conn"] is not conn]
+
+
+def xq_leave_room(conn):
+    """离开象棋房间：房主离开关房并通知客人，客人离开释放 guest 位。"""
+    room = conn.xq_room
+    if room is None:
+        return
+    if conn.xq_role == "host":
+        peer = room.guest_conn
+        if peer is not None:
+            send_json(peer, {"t": "xq-error", "reason": "房主已退出，房间关闭"})
+            peer.xq_room = None
+            peer.xq_role = None
+        XQ_ROOMS.pop(room.code, None)
+    else:
+        if not room.over and room.turn_started is not None:
+            room.settle_clock()
+            room.turn_started = None
+        room.guest_token = None
+        room.guest_name = None
+        room.guest_conn = None
+        room.pending = None
+        room.updated = time.time()
+        broadcast_xq(room)
+    conn.xq_room = None
+    conn.xq_role = None
+
+
+def xq_pair_match(entry_a, entry_b, minutes):
+    """entry_a（先到者）为 host、entry_b 为 guest，红黑随机。"""
+    host_color = secrets.choice(("r", "b"))
+    code = make_code()
+    room = XqRoom(code, host_color, entry_a["name"], minutes)
+    room.guest_name = entry_b["name"]
+    room.guest_token = secrets.token_hex(8)
+    room.host_conn = entry_a["conn"]
+    room.guest_conn = entry_b["conn"]
+    XQ_ROOMS[code] = room
+    entry_a["conn"].xq_room, entry_a["conn"].xq_role = room, "host"
+    entry_b["conn"].xq_room, entry_b["conn"].xq_role = room, "guest"
+    room.start_clock()
+    send_json(entry_a["conn"], {"t": "xq-matched", "code": code,
+                                "token": room.host_token, "role": "host",
+                                "color": room.color_of("host")})
+    send_json(entry_b["conn"], {"t": "xq-matched", "code": code,
+                                "token": room.guest_token, "role": "guest",
+                                "color": room.color_of("guest")})
+    broadcast_xq(room)
+
+
+def xq_scan_match_queue():
+    """后台扫描：同 minutes 配对；先到者等待超 10 秒可跨 minutes 配对，
+    时长以先到者为准。"""
+    now = time.time()
+    while len(XQ_MATCH_QUEUE) >= 2:
+        pair = None
+        for i in range(len(XQ_MATCH_QUEUE)):
+            for j in range(i + 1, len(XQ_MATCH_QUEUE)):
+                a, b = XQ_MATCH_QUEUE[i], XQ_MATCH_QUEUE[j]
+                if a["minutes"] == b["minutes"] or now - a["since"] > 10:
+                    pair = (i, j)
+                    break
+            if pair:
+                break
+        if not pair:
+            return
+        i, j = pair
+        entry_b = XQ_MATCH_QUEUE.pop(j)
+        entry_a = XQ_MATCH_QUEUE.pop(i)
+        xq_pair_match(entry_a, entry_b, entry_a["minutes"])
+
+
+def xq_check_timeouts():
+    for room in list(XQ_ROOMS.values()):
+        if not room.minutes or room.over or room.guest_token is None \
+                or room.turn_started is None:
+            continue
+        if room.live_clocks()[room.turn] <= 0:
+            room.clocks[room.turn] = 0
+            room.finish(xq_opponent(room.turn), "超时")
+            broadcast_xq(room)
+
+
+def xq_background():
+    while True:
+        time.sleep(1)
+        with LOCK:
+            prune_xq_rooms()
+            xq_scan_match_queue()
+            xq_check_timeouts()
+
+
+def handle_xq_msg(conn, msg):
+    """象棋消息处理，调用时已持有 LOCK。"""
+    t = msg.get("t")
+    prune_xq_rooms()
+    if t == "xq-create":
+        xq_remove_from_queue(conn)
+        xq_leave_room(conn)
+        code = make_code()
+        room = XqRoom(code, msg.get("color"),
+                      xq_sanitize_name(msg.get("name"), "房主"),
+                      xq_sanitize_minutes(msg.get("minutes")))
+        XQ_ROOMS[code] = room
+        room.host_conn = conn
+        conn.xq_room, conn.xq_role = room, "host"
+        send_json(conn, {"t": "xq-created", "code": code,
+                         "token": room.host_token, "role": "host",
+                         "color": room.color_of("host")})
+        broadcast_xq(room)
+        return
+    if t == "xq-join":
+        code = str(msg.get("code") or "").strip().upper()
+        room = XQ_ROOMS.get(code)
+        if room is None:
+            send_json(conn, {"t": "xq-error",
+                             "reason": "找不到这个房间，邀请码可能错了或房间已关闭"})
+            return
+        token = msg.get("token")
+        if token and token == room.host_token:
+            role = "host"
+        elif token and room.guest_token and token == room.guest_token:
+            role = "guest"
+        elif room.guest_token is None:
+            role = "guest"
+        else:
+            send_json(conn, {"t": "xq-error", "reason": "这个房间已经有两个人了"})
+            return
+        xq_remove_from_queue(conn)
+        if conn.xq_room is not None and conn.xq_room is not room:
+            xq_leave_room(conn)
+        if role == "guest" and room.guest_token is None:
+            room.guest_token = secrets.token_hex(8)
+            room.guest_name = xq_sanitize_name(msg.get("name"), "客人")
+        elif msg.get("name"):
+            name = xq_sanitize_name(msg.get("name"), room.name_of(role))
+            if role == "host":
+                room.host_name = name
+            else:
+                room.guest_name = name
+        old = room.host_conn if role == "host" else room.guest_conn
+        if old is not None and old is not conn:
+            old.xq_room = None
+            old.xq_role = None
+        if role == "host":
+            room.host_conn = conn
+        else:
+            room.guest_conn = conn
+        conn.xq_room, conn.xq_role = room, role
+        room.updated = time.time()
+        room.start_clock()
+        send_json(conn, {"t": "xq-joined", "code": code,
+                         "token": room.host_token if role == "host"
+                         else room.guest_token,
+                         "role": role, "color": room.color_of(role)})
+        broadcast_xq(room)
+        send_json(conn, {"t": "xq-chat-history", "chat": list(room.chat)})
+        return
+    if t == "xq-match":
+        if conn.xq_room is not None:
+            send_json(conn, {"t": "xq-reject", "reason": "已在房间中，先离开再匹配"})
+            return
+        xq_remove_from_queue(conn)
+        entry = {"conn": conn,
+                 "name": xq_sanitize_name(msg.get("name"), "玩家"),
+                 "minutes": xq_sanitize_minutes(msg.get("minutes")),
+                 "since": time.time()}
+        now = time.time()
+        candidate = None
+        for e in XQ_MATCH_QUEUE:
+            if e["minutes"] == entry["minutes"]:
+                candidate = e
+                break
+        if candidate is None:
+            for e in XQ_MATCH_QUEUE:
+                if now - e["since"] > 10:
+                    candidate = e
+                    break
+        if candidate is not None:
+            XQ_MATCH_QUEUE.remove(candidate)
+            xq_pair_match(candidate, entry, candidate["minutes"])
+        else:
+            XQ_MATCH_QUEUE.append(entry)
+            send_json(conn, {"t": "xq-waiting-match"})
+        return
+    if t == "xq-match-cancel":
+        xq_remove_from_queue(conn)
+        return
+    room = conn.xq_room
+    if room is None:
+        send_json(conn, {"t": "xq-error", "reason": "还没加入象棋房间"})
+        return
+    room.updated = time.time()
+    peer = room.guest_conn if conn.xq_role == "host" else room.host_conn
+    if t == "xq-move":
+        err = room.apply_move(conn.xq_role, msg.get("fx"), msg.get("fy"),
+                              msg.get("tx"), msg.get("ty"))
+        if err:
+            send_json(conn, {"t": "xq-reject", "reason": err})
+            if room.over:  # 超时判负需同步终局
+                broadcast_xq(room)
+        else:
+            broadcast_xq(room)
+    elif t in ("xq-undo-request", "xq-restart-request", "xq-draw-request"):
+        if t == "xq-undo-request" and not room.moves:
+            send_json(conn, {"t": "xq-reject", "reason": "还没有棋步可悔"})
+        elif t == "xq-draw-request" and room.over:
+            send_json(conn, {"t": "xq-reject", "reason": "对局已结束"})
+        elif peer is None:
+            send_json(conn, {"t": "xq-reject", "reason": "好友不在线，等他回来再说"})
+        else:
+            room.pending = {"kind": t, "from": conn.xq_role}
+            send_json(peer, {"t": "xq-req", "kind": t, "from": conn.xq_role})
+    elif t in ("xq-undo-agree", "xq-restart-agree", "xq-draw-agree"):
+        want = {"xq-undo-agree": "xq-undo-request",
+                "xq-restart-agree": "xq-restart-request",
+                "xq-draw-agree": "xq-draw-request"}[t]
+        pending = room.pending
+        if not pending or pending["kind"] != want \
+                or pending["from"] == conn.xq_role:
+            send_json(conn, {"t": "xq-reject", "reason": "没有待确认的请求"})
+            return
+        requester = pending["from"]
+        room.pending = None
+        if t == "xq-undo-agree":
+            if room.undo(requester):
+                broadcast_xq(room)
+            else:
+                send_json(conn, {"t": "xq-reject", "reason": "还没有棋步可悔"})
+        elif t == "xq-restart-agree":
+            room.reset_board()
+            room.start_clock()
+            broadcast_xq(room)
+        else:
+            if room.over:
+                send_json(conn, {"t": "xq-reject", "reason": "对局已结束"})
+            else:
+                room.finish("draw", "和棋")
+                broadcast_xq(room)
+    elif t == "xq-resign":
+        if room.over:
+            send_json(conn, {"t": "xq-reject", "reason": "对局已结束"})
+        elif room.guest_token is None:
+            send_json(conn, {"t": "xq-reject", "reason": "好友还没加入"})
+        else:
+            room.finish(xq_opponent(room.color_of(conn.xq_role)), "认输")
+            broadcast_xq(room)
+    elif t == "xq-leave":
+        xq_leave_room(conn)
+    elif t == "xq-chat":
+        text = msg.get("text")
+        if not isinstance(text, str) or not text.strip():
+            send_json(conn, {"t": "xq-reject", "reason": "聊天内容为空"})
+        elif len(text) > XQ_TEXT_MAX:
+            send_json(conn, {"t": "xq-reject", "reason": "聊天内容太长（最多500字）"})
+        else:
+            chat_msg = room.add_chat(conn.xq_role, text=text)
+            for c in (room.host_conn, room.guest_conn):
+                if c is not None:
+                    send_json(c, {"t": "xq-chat", "msg": chat_msg})
+    elif t == "xq-voice":
+        data = msg.get("data")
+        mime = msg.get("mime")
+        dur = msg.get("dur")
+        if not isinstance(data, str) or not data:
+            send_json(conn, {"t": "xq-reject", "reason": "语音数据为空"})
+        elif len(data) > XQ_VOICE_MAX:
+            send_json(conn, {"t": "xq-reject", "reason": "语音太大了"})
+        elif isinstance(dur, bool) or not isinstance(dur, (int, float)) \
+                or not (0 < dur <= XQ_VOICE_DUR_MAX):
+            send_json(conn, {"t": "xq-reject", "reason": "语音时长不合法（最多60秒）"})
+        elif mime is not None and (not isinstance(mime, str) or len(mime) > 64):
+            send_json(conn, {"t": "xq-reject", "reason": "语音格式不合法"})
+        else:
+            voice = {"data": data, "mime": mime or "", "dur": dur}
+            chat_msg = room.add_chat(conn.xq_role, voice=voice)
+            for c in (room.host_conn, room.guest_conn):
+                if c is not None:
+                    send_json(c, {"t": "xq-chat", "msg": chat_msg})
+    elif t == "xq-ping":
+        send_json(conn, {"t": "xq-pong"})
+    else:
+        send_json(conn, {"t": "xq-reject", "reason": "未知消息"})
+
+
 # ---------------- 房间消息处理 ----------------
 class Conn:
     def __init__(self, handler):
@@ -230,6 +894,8 @@ class Conn:
         self.send_lock = threading.Lock()
         self.room = None
         self.role = None
+        self.xq_room = None
+        self.xq_role = None
 
 
 def broadcast(room):
@@ -243,20 +909,33 @@ def detach(conn):
     """连接断开：标记离线并广播，房间保留供重连。"""
     with LOCK:
         room = conn.room
-        if room is None:
-            return
-        if room.host_conn is conn:
-            room.host_conn = None
-        if room.guest_conn is conn:
-            room.guest_conn = None
-        room.updated = time.time()
-        conn.room = None
-        broadcast(room)
+        if room is not None:
+            if room.host_conn is conn:
+                room.host_conn = None
+            if room.guest_conn is conn:
+                room.guest_conn = None
+            room.updated = time.time()
+            conn.room = None
+            broadcast(room)
+        xq_remove_from_queue(conn)
+        xq_room = conn.xq_room
+        if xq_room is not None:
+            if xq_room.host_conn is conn:
+                xq_room.host_conn = None
+            if xq_room.guest_conn is conn:
+                xq_room.guest_conn = None
+            xq_room.updated = time.time()
+            conn.xq_room = None
+            conn.xq_role = None
+            broadcast_xq(xq_room)
 
 
 def handle_msg(conn, msg):
     t = msg.get("t")
     with LOCK:
+        if isinstance(t, str) and t.startswith("xq-"):
+            handle_xq_msg(conn, msg)
+            return
         prune_rooms()
         if t == "create":
             code = make_code()
@@ -425,5 +1104,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
+    threading.Thread(target=xq_background, daemon=True).start()
     print(f"yang-space server on :{PORT}, root={ROOT}", flush=True)
     server.serve_forever()
