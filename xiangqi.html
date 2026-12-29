@@ -80,10 +80,6 @@ input[type=range]{accent-color:var(--violet)}
 .board-outer.boot{animation:boardBoot 1s cubic-bezier(.2,.8,.25,1)}
 @keyframes boardBoot{0%{opacity:0;transform:perspective(1100px) rotateX(16deg) translateY(34px) scale(.96);filter:brightness(2.4)}
  60%{opacity:1;filter:brightness(1.35)}100%{opacity:1;transform:perspective(1100px) rotateX(2.2deg);filter:none}}
-.board-outer.shake{animation:shakeIt .42s ease}
-@keyframes shakeIt{0%,100%{transform:perspective(1100px) rotateX(2.2deg) translate(0,0)}
- 18%{transform:perspective(1100px) rotateX(2.2deg) translate(-7px,3px)}38%{transform:perspective(1100px) rotateX(2.2deg) translate(6px,-4px)}
- 58%{transform:perspective(1100px) rotateX(2.2deg) translate(-4px,-2px)}78%{transform:perspective(1100px) rotateX(2.2deg) translate(3px,2px)}}
 .board{position:relative;width:100%;aspect-ratio:9/10;border-radius:10px;touch-action:manipulation;user-select:none;overflow:hidden;
  background:radial-gradient(ellipse 90% 70% at 50% 42%,rgba(37,47,110,.55),rgba(5,7,24,.96) 72%),
  linear-gradient(165deg,#0b1029,#05060f 60%,#0d0a26);
@@ -526,6 +522,22 @@ const AudioSys=(()=>{
     tone(freq,dur||0.5,vol,{type:"sine",slideTo:freq*0.42,delay:delay||0,attack:0.004});
     noise(0.16,vol*0.5,{freq:420,freqTo:90,delay:delay||0});
   }
+  /* 吃子: 清脆能量碎裂 + 金属共鸣 + 短促低音垫, 干净不轰 */
+  function shatter(base,delay){
+    delay=delay||0;
+    // 短促低音垫: 给分量但不轰鸣
+    tone(base/4,0.34,0.16,{type:"triangle",slideTo:base/5.2,delay,attack:0.006});
+    tone(base/2,0.22,0.07,{type:"sine",delay,attack:0.005});
+    // 金属共鸣: 非谐泛音列, 逐层衰减
+    [[1,0.20,0.65],[2.76,0.11,0.5],[5.4,0.055,0.34],[8.9,0.028,0.22]].forEach(([r,v,d])=>
+      tone(base*r,d,v,{type:"sine",delay:delay+0.004,attack:0.003}));
+    // 能量碎裂: 错落的高频细碎颗粒
+    [[0,7200,0.13],[0.028,8600,0.10],[0.062,6400,0.085],[0.105,9200,0.06],[0.16,7600,0.04]]
+      .forEach(([d,f,v])=>noise(0.055,v,{freq:f,freqTo:f*0.72,ftype:"bandpass",q:2.6,delay:delay+d}));
+    // 水晶收尾上行, 干净利落
+    [2,2.67,3.36].forEach((r,i)=>
+      tone(base*r,0.34,0.085-i*0.018,{type:"triangle",delay:delay+0.05+i*0.045}));
+  }
   /* 背景音乐: 电子氛围 pad + 琶音, 主页舒缓/对局紧张, intensity 动态增强 */
   const CHORDS=[[110,164.81,261.63,329.63],[87.31,130.81,220,261.63],
                 [98,146.83,246.94,293.66],[82.41,123.47,196,246.94]];
@@ -560,25 +572,23 @@ const AudioSys=(()=>{
   }
   function boost(v){ intensity=Math.min(1,intensity+v); }
   const sfx={
-    select(){ensure();tone(1568,0.14,0.28);tone(2349,0.20,0.18,{delay:0.045});},
-    move(){ensure();noise(0.09,0.5,{freq:2600,freqTo:700,ftype:"bandpass",q:1.4});
-      thump(180,0.55,0.30);tone(1046,0.16,0.20,{delay:0.02});},
-    capture(){ensure();boost(0.55);thump(72,1.0,0.85);
-      noise(0.7,0.85,{freq:5200,freqTo:160});
-      noise(0.35,0.4,{freq:9000,freqTo:2400,ftype:"highpass",delay:0.05});
-      [523,784,1175,1568].forEach((f,i)=>tone(f,0.55,0.22,{delay:0.06+i*0.055,type:"triangle"}));},
-    cannon(){ensure();boost(0.7);
-      tone(1400,0.42,0.5,{type:"sawtooth",slideTo:120});
-      noise(0.5,0.7,{freq:7000,freqTo:300,delay:0.03});
-      thump(60,1.0,1.0,0.16);
-      noise(0.8,0.8,{freq:4600,freqTo:140,delay:0.16});},
-    chariot(){ensure();boost(0.6);
-      noise(0.4,0.65,{freq:500,freqTo:5200,ftype:"bandpass",q:2.2});
-      thump(84,0.95,0.8,0.14);noise(0.6,0.75,{freq:4200,freqTo:150,delay:0.14});},
-    horse(){ensure();boost(0.6);
-      [0,0.05,0.11].forEach((d,i)=>noise(0.12,0.5,{freq:8000,freqTo:3000,ftype:"highpass",delay:d}));
-      tone(2093,0.3,0.3,{type:"square",slideTo:523});
-      thump(78,0.95,0.85,0.1);noise(0.65,0.8,{freq:4800,freqTo:150,delay:0.1});},
+    select(){ensure();tone(1318,0.12,0.16,{type:"triangle"});
+      tone(1975,0.18,0.10,{delay:0.04,type:"triangle"});},
+    move(){ensure();noise(0.055,0.26,{freq:3200,freqTo:1400,ftype:"bandpass",q:1.6});
+      tone(220,0.14,0.10,{type:"sine",slideTo:174});
+      tone(880,0.15,0.11,{delay:0.018,type:"triangle"});},
+    capture(){ensure();boost(0.4);shatter(784);},
+    cannon(){ensure();boost(0.5);
+      tone(740,0.20,0.16,{type:"sine",slideTo:1568});
+      noise(0.16,0.14,{freq:2400,freqTo:6800,ftype:"bandpass",q:1.8});
+      shatter(659,0.13);},
+    chariot(){ensure();boost(0.45);
+      noise(0.18,0.20,{freq:900,freqTo:4600,ftype:"bandpass",q:2.4});
+      shatter(587,0.11);},
+    horse(){ensure();boost(0.45);
+      [0,0.045].forEach(d=>noise(0.05,0.11,{freq:8800,freqTo:5200,ftype:"bandpass",q:3,delay:d}));
+      tone(1760,0.16,0.10,{type:"triangle",slideTo:1174});
+      shatter(880,0.08);},
     check(){ensure();boost(0.85);
       [0,0.22].forEach(d=>{tone(196,0.5,0.8,{type:"sawtooth",delay:d});
         tone(208,0.5,0.55,{type:"sawtooth",delay:d});thump(55,0.9,0.7,d);});
@@ -857,11 +867,6 @@ const FX=(()=>{
     }
     waves.push({x:cx,y:cy,r:bc.w*0.02,speed:bc.w*0.012*power,life:1,hue});
     waves.push({x:cx,y:cy,r:bc.w*0.008,speed:bc.w*0.007*power,life:0.9,hue:hue2});
-    if(!reduced){
-      const outer=boardEl.closest(".board-outer");
-      outer.classList.remove("shake"); void outer.offsetWidth; outer.classList.add("shake");
-      if(navigator.vibrate)navigator.vibrate(captured.toUpperCase()==="K"?[60,40,90]:28);
-    }
     kick();
   }
   function beam(m){ const bc=boardCanvas(); if(!bc)return;
