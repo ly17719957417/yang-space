@@ -13,9 +13,9 @@ html,body{min-height:100%}
 body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#03040c;overflow-x:hidden}
 #fx-bg{position:fixed;inset:0;z-index:-3;width:100%;height:100%}
 .bg{position:fixed;inset:0;z-index:-2;pointer-events:none;background:
- radial-gradient(ellipse 70% 45% at 18% -5%,rgba(124,58,237,.34),transparent 65%),
- radial-gradient(ellipse 60% 40% at 88% 8%,rgba(14,116,233,.28),transparent 65%),
- radial-gradient(ellipse 80% 50% at 50% 115%,rgba(190,24,93,.18),transparent 65%),
+ radial-gradient(ellipse 70% 45% at 18% -5%,var(--neb1),transparent 65%),
+ radial-gradient(ellipse 60% 40% at 88% 8%,var(--neb2),transparent 65%),
+ radial-gradient(ellipse 80% 50% at 50% 115%,var(--neb3),transparent 65%),
  linear-gradient(180deg,rgba(3,4,14,.25),rgba(3,4,14,.72))}
 button{font-family:inherit;cursor:pointer}
 .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px;position:relative}
@@ -65,12 +65,12 @@ input[type=range]{accent-color:var(--violet)}
 .clock{font-variant-numeric:tabular-nums;font-size:18px;color:var(--neon);text-shadow:0 0 10px rgba(110,231,255,.7)}
 .clock.low{color:#ff6b5e;text-shadow:0 0 12px rgba(255,77,61,.9)}
 .board-outer{position:relative;border-radius:18px;padding:12px;
- background:linear-gradient(150deg,rgba(30,27,75,.95),rgba(2,6,23,.97) 55%,rgba(46,16,101,.92));
- border:1px solid rgba(167,139,250,.65);
- box-shadow:0 26px 60px rgba(0,0,0,.75),0 0 38px rgba(124,58,237,.4),inset 0 0 34px rgba(14,116,233,.22);
+ background:linear-gradient(150deg,var(--b-outer1),var(--b-outer2) 55%,var(--b-outer3));
+ border:1px solid var(--b-edge);
+ box-shadow:0 26px 60px rgba(0,0,0,.75),0 0 38px var(--b-glow),inset 0 0 34px var(--b-inset);
  transform:perspective(1100px) rotateX(2.2deg);transform-origin:50% 100%}
 .board-outer::before{content:"";position:absolute;inset:-2px;border-radius:20px;padding:2px;pointer-events:none;
- background:conic-gradient(from var(--ang,0deg),transparent 0 68%,rgba(110,231,255,.95) 82%,rgba(232,121,249,.95) 90%,transparent 100%);
+ background:conic-gradient(from var(--ang,0deg),transparent 0 68%,var(--b-edge1) 82%,var(--b-edge2) 90%,transparent 100%);
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
  animation:edgePulse 2.6s ease-in-out infinite}
 @keyframes edgePulse{0%,100%{opacity:.55}50%{opacity:1}}
@@ -80,19 +80,19 @@ input[type=range]{accent-color:var(--violet)}
 @keyframes boardBoot{0%{opacity:0;transform:perspective(1100px) rotateX(16deg) translateY(34px) scale(.96);filter:brightness(2.4)}
  60%{opacity:1;filter:brightness(1.35)}100%{opacity:1;transform:perspective(1100px) rotateX(2.2deg);filter:none}}
 .board{position:relative;width:100%;aspect-ratio:9/10;border-radius:10px;touch-action:manipulation;user-select:none;overflow:hidden;
- background:radial-gradient(ellipse 90% 70% at 50% 42%,rgba(37,47,110,.55),rgba(5,7,24,.96) 72%),
- linear-gradient(165deg,#0b1029,#05060f 60%,#0d0a26);
- box-shadow:inset 0 0 44px rgba(0,0,0,.85),inset 0 0 90px rgba(124,58,237,.2)}
+ background:radial-gradient(ellipse 90% 70% at 50% 42%,var(--b-inner-glow),rgba(5,7,24,.96) 72%),
+ linear-gradient(165deg,var(--b-inner1),var(--b-inner2) 60%,var(--b-inner3));
+ box-shadow:inset 0 0 44px rgba(0,0,0,.85),inset 0 0 90px var(--b-glow)}
 .board::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
- background:linear-gradient(180deg,transparent,rgba(110,231,255,.08),transparent);
+ background:linear-gradient(180deg,transparent,var(--b-scan),transparent);
  height:22%;animation:scanFlow 6s linear infinite;will-change:transform}
 @keyframes scanFlow{from{transform:translateY(-120%)}to{transform:translateY(560%)}}
 #fx-board{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;will-change:transform;transform:translateZ(0)}
 .board svg.lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;
- filter:drop-shadow(0 0 3px rgba(110,231,255,.8))}
+ filter:drop-shadow(0 0 3px var(--b-line-glow))}
 .river{position:absolute;left:0;right:0;top:45%;height:10%;display:flex;justify-content:space-around;align-items:center;z-index:2;
  font-family:"STKaiti","KaiTi",serif;font-size:clamp(20px,5.4vw,38px);letter-spacing:.5em;pointer-events:none;
- color:rgba(165,243,252,.92);text-shadow:0 0 8px rgba(110,231,255,.95),0 0 24px rgba(129,140,248,.8),0 0 46px rgba(232,121,249,.55);
+ color:var(--b-river);text-shadow:0 0 8px var(--b-river-glow),0 0 24px var(--b-river-glow),0 0 46px var(--b-river-glow2);
  animation:holoFlicker 3.6s ease-in-out infinite}
 @keyframes holoFlicker{0%,100%{opacity:.92;transform:translateY(0)}48%{opacity:.72}52%{opacity:1}72%{opacity:.85;transform:translateY(-1.5px)}}
 .piece{position:absolute;width:10.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:none;
@@ -100,20 +100,20 @@ input[type=range]{accent-color:var(--violet)}
  font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(17px,4.6vw,34px);font-weight:700;
  transition:left .30s cubic-bezier(.2,.9,.25,1),top .30s cubic-bezier(.2,.9,.25,1)}
 .piece::before{content:"";position:absolute;inset:-7%;border-radius:50%;pointer-events:none;
- border:1.5px dashed currentColor;opacity:.5;animation:ringSpin 9s linear infinite}
+ border:var(--ring-w) var(--ring-style) currentColor;opacity:.55;animation:ringSpin 9s linear infinite}
 @keyframes ringSpin{to{transform:rotate(360deg)}}
-.piece::after{content:"";position:absolute;inset:6%;border-radius:50%;border:2px solid currentColor;opacity:.85;
+.piece::after{content:"";position:absolute;inset:6%;border-radius:50%;border:var(--inner-w) solid currentColor;opacity:.85;
  box-shadow:inset 0 0 10px currentColor}
-.piece.r{color:#ffd9c9;background:
- radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),rgba(255,170,120,.55) 26%,transparent 46%),
- radial-gradient(circle at 50% 55%,#ff7a45,#e8321e 52%,#7a0f04 88%);
- box-shadow:0 0 18px rgba(255,77,61,.75),0 10px 18px rgba(0,0,0,.6),inset 0 -6px 12px rgba(90,10,0,.75),inset 0 3px 6px rgba(255,220,190,.8);
- text-shadow:0 0 6px rgba(255,190,150,.95),0 1px 2px rgba(80,5,0,.9)}
-.piece.b{color:#e0f2fe;background:
- radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),rgba(165,243,252,.5) 26%,transparent 46%),
- radial-gradient(circle at 50% 55%,#38bdf8,#4f46e5 55%,#170f4d 90%);
- box-shadow:0 0 18px rgba(125,211,252,.75),0 10px 18px rgba(0,0,0,.6),inset 0 -6px 12px rgba(10,5,60,.8),inset 0 3px 6px rgba(220,245,255,.8);
- text-shadow:0 0 6px rgba(165,243,252,.95),0 1px 2px rgba(10,5,60,.9)}
+.piece.r{color:var(--pr-text);background:
+ radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),var(--pr-hi) 26%,transparent 46%),
+ radial-gradient(circle at 50% 55%,var(--pr-1),var(--pr-2) 52%,var(--pr-3) 88%);
+ box-shadow:0 0 18px var(--pr-glow),0 10px 18px rgba(0,0,0,.6),inset 0 -6px 12px var(--pr-in),inset 0 3px 6px var(--pr-top);
+ text-shadow:0 0 6px var(--pr-tshadow),0 1px 2px rgba(0,0,0,.55)}
+.piece.b{color:var(--pb-text);background:
+ radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),var(--pb-hi) 26%,transparent 46%),
+ radial-gradient(circle at 50% 55%,var(--pb-1),var(--pb-2) 55%,var(--pb-3) 90%);
+ box-shadow:0 0 18px var(--pb-glow),0 10px 18px rgba(0,0,0,.6),inset 0 -6px 12px var(--pb-in),inset 0 3px 6px var(--pb-top);
+ text-shadow:0 0 6px var(--pb-tshadow),0 1px 2px rgba(0,0,0,.55)}
 .piece.sel{z-index:5;filter:brightness(1.3);will-change:transform;animation:selLift .28s cubic-bezier(.2,1.4,.3,1) forwards}
 @keyframes selLift{to{transform:translate(-50%,calc(-50% - 9px)) scale(1.12)}}
 .piece.sel::before{inset:-14%;border-style:solid;border-width:2.5px;opacity:1;animation:ringSpin 1.1s linear infinite;
@@ -188,6 +188,86 @@ td,th{padding:7px 6px;border-bottom:1px solid rgba(110,231,255,.18);text-align:l
  box-shadow:0 0 18px rgba(110,231,255,.9);animation:scanSlide 1.15s ease-in-out infinite alternate}
 @keyframes scanSlide{from{left:-38%}to{left:100%}}
 .hidden{display:none!important}
+
+/* ===== 皮肤系统: data-board / data-piece 驱动 CSS 变量 ===== */
+:root{
+ --b-outer1:rgba(30,27,75,.95);--b-outer2:rgba(2,6,23,.97);--b-outer3:rgba(46,16,101,.92);
+ --b-edge:rgba(167,139,250,.65);--b-glow:rgba(124,58,237,.4);--b-inset:rgba(14,116,233,.22);
+ --b-edge1:rgba(110,231,255,.95);--b-edge2:rgba(232,121,249,.95);
+ --b-inner-glow:rgba(37,47,110,.55);--b-inner1:#0b1029;--b-inner2:#05060f;--b-inner3:#0d0a26;
+ --b-line:rgba(125,211,252,.85);--b-line-glow:rgba(110,231,255,.8);
+ --b-river:rgba(165,243,252,.92);--b-river-glow:rgba(110,231,255,.95);--b-river-glow2:rgba(232,121,249,.55);
+ --b-scan:rgba(110,231,255,.08);--neb1:rgba(124,58,237,.34);--neb2:rgba(14,116,233,.28);--neb3:rgba(190,24,93,.18);
+ --pr-text:#ffd9c9;--pr-hi:rgba(255,170,120,.55);--pr-1:#ff7a45;--pr-2:#e8321e;--pr-3:#7a0f04;
+ --pr-glow:rgba(255,77,61,.75);--pr-in:rgba(90,10,0,.75);--pr-top:rgba(255,220,190,.8);--pr-tshadow:rgba(255,190,150,.95);
+ --pb-text:#e0f2fe;--pb-hi:rgba(165,243,252,.5);--pb-1:#38bdf8;--pb-2:#4f46e5;--pb-3:#170f4d;
+ --pb-glow:rgba(125,211,252,.75);--pb-in:rgba(10,5,60,.8);--pb-top:rgba(220,245,255,.8);--pb-tshadow:rgba(165,243,252,.95);
+ --ring-style:dashed;--ring-w:1.5px;--inner-w:2px;--piece-extra:none;
+}
+html[data-board="magma"]{--neon:#ffb347;--violet:#ff7847;--magenta:#ff4757;--line:rgba(255,150,80,.4);
+ --b-outer1:rgba(69,10,10,.96);--b-outer2:rgba(12,2,2,.98);--b-outer3:rgba(124,45,18,.94);
+ --b-edge:rgba(251,146,60,.7);--b-glow:rgba(234,88,12,.5);--b-inset:rgba(220,38,38,.25);
+ --b-edge1:rgba(255,190,60,.98);--b-edge2:rgba(255,60,40,.98);
+ --b-inner-glow:rgba(153,27,27,.5);--b-inner1:#1c0705;--b-inner2:#0a0202;--b-inner3:#2a0d04;
+ --b-line:rgba(253,186,116,.9);--b-line-glow:rgba(249,115,22,.9);
+ --b-river:#fde68a;--b-river-glow:rgba(245,158,11,.98);--b-river-glow2:rgba(220,38,38,.65);
+ --b-scan:rgba(251,146,60,.1);--neb1:rgba(185,28,28,.36);--neb2:rgba(234,88,12,.3);--neb3:rgba(120,20,60,.2)}
+html[data-board="glacier"]{--neon:#5eead4;--violet:#38bdf8;--magenta:#34d399;--line:rgba(94,234,212,.4);
+ --b-outer1:rgba(8,47,73,.96);--b-outer2:rgba(2,18,28,.98);--b-outer3:rgba(6,78,59,.92);
+ --b-edge:rgba(45,212,191,.7);--b-glow:rgba(20,184,166,.45);--b-inset:rgba(56,189,248,.25);
+ --b-edge1:rgba(153,246,228,.98);--b-edge2:rgba(52,211,153,.98);
+ --b-inner-glow:rgba(13,84,110,.55);--b-inner1:#04202e;--b-inner2:#02141c;--b-inner3:#032a24;
+ --b-line:rgba(165,243,252,.92);--b-line-glow:rgba(45,212,191,.9);
+ --b-river:#ccfbf1;--b-river-glow:rgba(45,212,191,.98);--b-river-glow2:rgba(56,189,248,.6);
+ --b-scan:rgba(94,234,212,.1);--neb1:rgba(13,148,136,.34);--neb2:rgba(2,132,199,.3);--neb3:rgba(52,211,153,.18)}
+html[data-board="jade"]{--neon:#6ee7b7;--violet:#d4af37;--magenta:#10b981;--line:rgba(110,231,183,.38);
+ --b-outer1:rgba(6,40,28,.96);--b-outer2:rgba(2,14,10,.98);--b-outer3:rgba(66,52,10,.92);
+ --b-edge:rgba(212,175,55,.72);--b-glow:rgba(16,185,129,.42);--b-inset:rgba(212,175,55,.2);
+ --b-edge1:rgba(252,211,77,.98);--b-edge2:rgba(52,211,153,.98);
+ --b-inner-glow:rgba(6,78,59,.55);--b-inner1:#05231a;--b-inner2:#020f0a;--b-inner3:#1a1c07;
+ --b-line:rgba(167,243,208,.9);--b-line-glow:rgba(16,185,129,.9);
+ --b-river:#fef3c7;--b-river-glow:rgba(212,175,55,.98);--b-river-glow2:rgba(16,185,129,.6);
+ --b-scan:rgba(110,231,183,.1);--neb1:rgba(6,95,70,.36);--neb2:rgba(161,98,7,.26);--neb3:rgba(16,185,129,.18)}
+html[data-piece="crystal"]{--ring-style:solid;--ring-w:1px;--inner-w:1.5px;
+ --pr-text:#881337;--pr-hi:rgba(255,255,255,.95);--pr-1:#fecdd3;--pr-2:#fb7185;--pr-3:#be123c;
+ --pr-glow:rgba(251,113,133,.8);--pr-in:rgba(136,19,55,.45);--pr-top:rgba(255,255,255,.95);--pr-tshadow:rgba(255,255,255,.9);
+ --pb-text:#0c2d4d;--pb-hi:rgba(255,255,255,.95);--pb-1:#bae6fd;--pb-2:#38bdf8;--pb-3:#0369a1;
+ --pb-glow:rgba(56,189,248,.8);--pb-in:rgba(12,45,77,.45);--pb-top:rgba(255,255,255,.95);--pb-tshadow:rgba(255,255,255,.9)}
+html[data-piece="obsidian"]{--ring-style:solid;--ring-w:2px;--inner-w:2.5px;
+ --pr-text:#fcd34d;--pr-hi:rgba(252,211,77,.35);--pr-1:#3f2a10;--pr-2:#17110a;--pr-3:#000000;
+ --pr-glow:rgba(212,175,55,.85);--pr-in:rgba(0,0,0,.9);--pr-top:rgba(252,211,77,.65);--pr-tshadow:rgba(245,158,11,.95);
+ --pb-text:#e2e8f0;--pb-hi:rgba(226,232,240,.32);--pb-1:#2a3040;--pb-2:#11141d;--pb-3:#000000;
+ --pb-glow:rgba(148,163,184,.85);--pb-in:rgba(0,0,0,.9);--pb-top:rgba(226,232,240,.6);--pb-tshadow:rgba(125,211,252,.9)}
+html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
+ --pr-text:#fff7ed;--pr-hi:rgba(255,255,255,.8);--pr-1:#f472b6;--pr-2:#a855f7;--pr-3:#581c87;
+ --pr-glow:rgba(217,70,239,.85);--pr-in:rgba(88,28,135,.8);--pr-top:rgba(255,220,250,.9);--pr-tshadow:rgba(240,171,252,.98);
+ --pb-text:#ecfeff;--pb-hi:rgba(255,255,255,.8);--pb-1:#2dd4bf;--pb-2:#0ea5e9;--pb-3:#164e63;
+ --pb-glow:rgba(45,212,191,.85);--pb-in:rgba(22,78,99,.8);--pb-top:rgba(220,255,250,.9);--pb-tshadow:rgba(94,234,212,.98)}
+/* 皮肤切换扫描转场 */
+.board-outer.skin-scan::after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;z-index:8;
+ background:linear-gradient(180deg,transparent 42%,var(--b-edge1) 50%,transparent 58%);
+ background-size:100% 260%;animation:skinScan .65s ease-out forwards;mix-blend-mode:screen}
+@keyframes skinScan{from{background-position:0 -130%;opacity:1}to{background-position:0 130%;opacity:0}}
+/* 皮肤选择器 */
+.skin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.skin-card{background:rgba(8,12,32,.85);border:1.5px solid var(--line);border-radius:13px;padding:10px;color:var(--ink);
+ text-align:left;transition:transform .12s,border-color .12s,box-shadow .12s}
+.skin-card:active{transform:scale(.97)}
+.skin-card.sel{border-color:var(--neon);box-shadow:0 0 16px var(--b-glow),inset 0 0 12px rgba(255,255,255,.06)}
+.skin-card b{display:block;font-size:15px;letter-spacing:.08em;margin-top:7px}
+.skin-card small{color:var(--dim);font-size:11.5px}
+.skin-prev{height:54px;border-radius:9px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.22)}
+.skin-prev::before{content:"";position:absolute;inset:6px;
+ background:repeating-linear-gradient(90deg,transparent 0 11%,rgba(255,255,255,.4) 11% calc(11% + 1px)),
+ repeating-linear-gradient(0deg,transparent 0 16%,rgba(255,255,255,.4) 16% calc(16% + 1px))}
+.skin-prev::after{content:"楚河";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-family:"STKaiti","KaiTi",serif;letter-spacing:.4em;font-size:15px;color:rgba(255,255,255,.92);text-shadow:0 0 10px currentColor}
+.piece-prev{display:flex;gap:12px;align-items:center;justify-content:center;height:54px}
+.piece-prev i{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-family:"STKaiti","KaiTi",serif;font-style:normal;font-weight:700;font-size:20px;position:relative}
+.piece-prev i::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid currentColor;opacity:.8}
+@media (prefers-reduced-motion:reduce){.board-outer.skin-scan::after{animation:none!important}}
+
 @media (prefers-reduced-motion:reduce){
  .piece,.piece::before,.river,.menu button,.btn,.board::after,.board-outer::before{animation:none!important}
  .screen.on,.board-outer.boot{animation:none!important}
@@ -205,7 +285,7 @@ td,th{padding:7px 6px;border-bottom:1px solid rgba(110,231,255,.18);text-align:l
     <button id="m-friend">👥 好友联机<small>创建房间发邀请码，或输码加入</small></button>
     <button id="m-match">🌐 在线匹配<small>随机匹配真人对手，实时对战</small></button>
     <button id="m-stats">🏆 我的战绩<small>胜负平、胜率与对局历史</small></button>
-    <button id="m-settings">⚙️ 游戏设置<small>音乐、音效与音量</small></button>
+    <button id="m-settings">🎨 皮肤与设置<small>换棋盘 · 换棋子 · 音乐音效</small></button>
     <button id="m-profile">🪪 个人资料<small>设置你的昵称</small></button>
   </div>
 </section>
@@ -246,6 +326,7 @@ td,th{padding:7px 6px;border-bottom:1px solid rgba(110,231,255,.18);text-align:l
         <button class="btn" id="c-draw">求和</button>
         <button class="btn" id="c-pause">暂停</button>
         <button class="btn" id="c-resign">认输</button>
+        <button class="btn" id="c-skin">🎨 皮肤</button>
         <button class="btn" id="c-leave">退出</button>
       </div>
       <div class="card"><b>棋谱</b><div class="moves" id="moves"></div></div>
@@ -803,14 +884,14 @@ const boardEl=$("board");
 function boardLinesSVG(){
   const X=x=>((x+0.5)/9*100), Y=y=>((y+0.5)/10*100);
   let s='<svg class="lines" viewBox="0 0 900 1000" preserveAspectRatio="none">';
-  const L=(x1,y1,x2,y2,w)=>`<line x1="${x1*100+50}" y1="${y1*100+50}" x2="${x2*100+50}" y2="${y2*100+50}" stroke="rgba(125,211,252,.85)" stroke-width="${w||3}"/>`;
+  const L=(x1,y1,x2,y2,w)=>`<line x1="${x1*100+50}" y1="${y1*100+50}" x2="${x2*100+50}" y2="${y2*100+50}" stroke="var(--b-line)" stroke-width="${w||3}"/>`;
   for(let y=0;y<10;y++) s+=L(0,y,8,y,y===0||y===9?5:3);
   for(let x=0;x<9;x++){ if(x===0||x===8) s+=L(x,0,x,9,5); else { s+=L(x,0,x,4); s+=L(x,5,x,9); } }
   s+=L(3,0,5,2)+L(5,0,3,2)+L(3,9,5,7)+L(5,9,3,7);
   const mark=(x,y)=>{const cx=x*100+50,cy=y*100+50;let m="";
     for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
       if(x===0&&sx<0)continue; if(x===8&&sx>0)continue;
-      m+=`<path d="M${cx+sx*22} ${cy+sy*10} L${cx+sx*10} ${cy+sy*10} L${cx+sx*10} ${cy+sy*22}" fill="none" stroke="rgba(125,211,252,.85)" stroke-width="3"/>`;}
+      m+=`<path d="M${cx+sx*22} ${cy+sy*10} L${cx+sx*10} ${cy+sy*10} L${cx+sx*10} ${cy+sy*22}" fill="none" stroke="var(--b-line)" stroke-width="3"/>`;}
     return m;};
   for(const [x,y] of [[1,2],[7,2],[0,3],[2,3],[4,3],[6,3],[8,3],[1,7],[7,7],[0,6],[2,6],[4,6],[6,6],[8,6]]) s+=mark(x,y);
   return s+"</svg>";
@@ -898,6 +979,61 @@ function renderStatus(){
   $("status").textContent=s;
 }
 
+
+/* ================= 皮肤系统 ================= */
+const Skin=(()=>{
+  const BOARDS=[
+    {id:"nebula",name:"深空霓虹",desc:"蓝紫星云 · 经典未来",prev:"linear-gradient(150deg,#1e1b4b,#05060f 60%,#2e1065)",hues:[190,255,300,210]},
+    {id:"magma",name:"熔岩核心",desc:"黑曜熔火 · 金红河界",prev:"linear-gradient(150deg,#450a0a,#0a0202 60%,#7c2d12)",hues:[18,36,4,45]},
+    {id:"glacier",name:"冰晶极光",desc:"极地冰蓝 · 翠绿极光",prev:"linear-gradient(150deg,#082f49,#02141c 60%,#064e3b)",hues:[174,199,160,187]},
+    {id:"jade",name:"翡翠星云",desc:"墨玉翡翠 · 鎏金点缀",prev:"linear-gradient(150deg,#06281c,#020f0a 60%,#42340a)",hues:[152,45,168,84]}];
+  const PIECES=[
+    {id:"lava",name:"熔岩电光",desc:"炽红熔岩 × 冰蓝电光",r:["#ff7a45","#e8321e","#ffd9c9"],b:["#38bdf8","#4f46e5","#e0f2fe"],hues:{r:[18,42,2],b:[205,278,258]}},
+    {id:"crystal",name:"水晶玻璃",desc:"玫瑰水晶 × 海蓝宝石",r:["#fecdd3","#fb7185","#881337"],b:["#bae6fd","#38bdf8","#0c2d4d"],hues:{r:[350,20,330],b:[199,174,220]}},
+    {id:"obsidian",name:"黑金曜石",desc:"鎏金黑曜 × 银辉黑曜",r:["#3f2a10","#17110a","#fcd34d"],b:["#2a3040","#11141d","#e2e8f0"],hues:{r:[42,30,18],b:[210,230,190]}},
+    {id:"aurora",name:"极光幻彩",desc:"幻彩粉紫 × 极光青蓝",r:["#f472b6","#a855f7","#fff7ed"],b:["#2dd4bf","#0ea5e9","#ecfeff"],hues:{r:[318,270,290],b:[174,199,160]}}];
+  let cur={board:"nebula",piece:"lava"};
+  try{ const saved=JSON.parse(localStorage.getItem("xq-skin")||"{}");
+    if(BOARDS.some(x=>x.id===saved.board))cur.board=saved.board;
+    if(PIECES.some(x=>x.id===saved.piece))cur.piece=saved.piece; }catch(e){}
+  function apply(scan){
+    document.documentElement.dataset.board=cur.board;
+    document.documentElement.dataset.piece=cur.piece;
+    try{localStorage.setItem("xq-skin",JSON.stringify(cur));}catch(e){}
+    if(scan){ const o=document.querySelector(".board-outer");
+      if(o){ o.classList.remove("skin-scan"); void o.offsetWidth; o.classList.add("skin-scan");
+        setTimeout(()=>o.classList.remove("skin-scan"),700); } }
+    if(window.__fxRefresh)window.__fxRefresh();
+  }
+  apply(false);
+  const pieceDef=()=>PIECES.find(x=>x.id===cur.piece);
+  const boardDef=()=>BOARDS.find(x=>x.id===cur.board);
+  function openPicker(){
+    const bCards=BOARDS.map(x=>`<button class="skin-card${cur.board===x.id?" sel":""}" data-skin-board="${x.id}">
+      <div class="skin-prev" style="background:${x.prev}"></div><b>${x.name}</b><small>${x.desc}</small></button>`).join("");
+    const pCards=PIECES.map(x=>`<button class="skin-card${cur.piece===x.id?" sel":""}" data-skin-piece="${x.id}">
+      <div class="piece-prev">
+        <i style="color:${x.r[2]};background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.9),${x.r[0]} 45%,${x.r[1]});box-shadow:0 0 14px ${x.r[0]}">帅</i>
+        <i style="color:${x.b[2]};background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.9),${x.b[0]} 45%,${x.b[1]});box-shadow:0 0 14px ${x.b[0]}">将</i>
+      </div><b>${x.name}</b><small>${x.desc}</small></button>`).join("");
+    modal(`<h2>🎨 皮肤工坊</h2>
+      <label>棋盘皮肤</label><div class="skin-grid">${bCards}</div>
+      <label style="display:block;margin-top:14px">棋子皮肤</label><div class="skin-grid">${pCards}</div>
+      <p style="text-align:center;opacity:.8;font-size:13px;margin-top:12px">点击即换，对局不用重开，选择会自动记住</p>
+      <div class="row" style="justify-content:center;margin-top:12px">
+      <button class="btn primary" onclick="closeModal()">完成</button></div>`);
+    document.querySelectorAll("[data-skin-board]").forEach(el=>el.onclick=()=>{
+      cur.board=el.dataset.skinBoard; apply(true); AudioSys.ensure(); AudioSys.sfx.select(); openPicker(); });
+    document.querySelectorAll("[data-skin-piece]").forEach(el=>el.onclick=()=>{
+      cur.piece=el.dataset.skinPiece; apply(true); AudioSys.ensure(); AudioSys.sfx.select(); openPicker(); });
+  }
+  return {openPicker,cur:()=>cur,
+    starHues:()=>boardDef().hues,
+    burstHues:red=>pieceDef().hues[red?"r":"b"],
+    moveHue:c=>pieceDef().hues[c][0],
+    beamHue:c=>pieceDef().hues[c][1]};
+})();
+
 /* ================= 特效引擎: 星空背景 + 吃子粒子 ================= */
 const FX=(()=>{
   const reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -928,7 +1064,7 @@ const FX=(()=>{
     const n=reduced?36:[55,85,120][tier];
     stars=Array.from({length:n},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,
       r:Math.random()*1.5+0.4,tw:Math.random()*Math.PI*2,sp:0.05+Math.random()*0.14,
-      hue:[190,255,300,210][Math.floor(Math.random()*4)]}));
+      hue:Skin.starHues()[Math.floor(Math.random()*4)]}));
     bgDirty=true;
   }
   sizeBg();
@@ -1120,8 +1256,7 @@ const FX=(()=>{
     const bc=boardCanvas(); if(!bc)return;
     const cx=px(x,bc.w),cy=py(y,bc.h);
     const victimRed=captured===captured.toUpperCase();
-    const hue=victimRed?18:205, hue2=victimRed?42:278;
-    const coolHue=victimRed?2:258;
+    const _h=Skin.burstHues(victimRed); const hue=_h[0], hue2=_h[1]; const coolHue=_h[2];
     const power=(POWER[captured.toUpperCase()]||1)*(scale||1);
     flashes.push({x:cx,y:cy,r:bc.w*0.36*power,life:1,hue});
     pillars.push({x:cx,y:cy,h:bc.h*0.42*power,w:bc.w*0.085*power,life:1,hue:hue2});
@@ -1171,7 +1306,7 @@ const FX=(()=>{
   }
   function beam(m){ const bc=boardCanvas(); if(!bc)return;
     beams.push({x1:px(m.fx,bc.w),y1:py(m.fy,bc.h),x2:px(m.tx,bc.w),y2:py(m.ty,bc.h),
-      life:1,hue:XQ.colorOf(m.piece)==="r"?24:196}); kick(); }
+      life:1,hue:Skin.beamHue(XQ.colorOf(m.piece))}); kick(); }
   function bolt(m){ const bc=boardCanvas(); if(!bc)return;
     const x1=px(m.fx,bc.w),y1=py(m.fy,bc.h),x2=px(m.tx,bc.w),y2=py(m.ty,bc.h);
     for(let k=0;k<3;k++){
@@ -1180,12 +1315,12 @@ const FX=(()=>{
         pts.push([x1+(x2-x1)*f+(Math.random()-0.5)*bc.w*0.05,
                   y1+(y2-y1)*f+(Math.random()-0.5)*bc.h*0.05]);}
       pts.push([x2,y2]);
-      bolts.push({pts,life:1,hue:XQ.colorOf(m.piece)==="r"?44:205});
+      bolts.push({pts,life:1,hue:Skin.beamHue(XQ.colorOf(m.piece))});
     }
     kick(); }
   function trail(m){ const bc=boardCanvas(); if(!bc)return;
     trails.push({x1:px(m.fx,bc.w),y1:py(m.fy,bc.h),x2:px(m.tx,bc.w),y2:py(m.ty,bc.h),
-      life:1,hue:XQ.colorOf(m.piece)==="r"?18:205}); kick(); }
+      life:1,hue:Skin.moveHue(XQ.colorOf(m.piece))}); kick(); }
   function captureFX(m){
     if(!m||!m.captured)return;
     /* 被吃棋子放大碎裂的残影 */
@@ -1200,7 +1335,7 @@ const FX=(()=>{
     setTimeout(()=>burst(m.tx,m.ty,m.captured,m.piece),t==="C"?85:t==="N"?60:35);
   }
   function celebrate(){
-    const colors=[190,265,320,24,150];
+    const colors=Skin.starHues().concat(Skin.burstHues(true));
     const count=[24,55,80][tier];
     for(let i=0;i<count;i++){
       const p=document.createElement("div"); p.className="particle";
@@ -1212,6 +1347,7 @@ const FX=(()=>{
         {duration:2400+Math.random()*1800,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>p.remove();
     }
   }
+  window.__fxRefresh=()=>{sizeBg();};
   return {captureFX,trail,celebrate};
 })();
 
@@ -1697,12 +1833,16 @@ $("m-settings").onclick=()=>{
     <div class="field"><label>背景音乐音量</label><input type="range" id="set-music" min="0" max="100" value="${st.music*100}"></div>
     <div class="field" style="margin-top:12px"><label>音效音量</label><input type="range" id="set-sfx" min="0" max="100" value="${st.sfx*100}"></div>
     <div class="field" style="margin-top:12px"><label><input type="checkbox" id="set-mute" ${st.mute?"checked":""}> 静音</label></div>
+    <div class="field" style="margin-top:14px"><label>棋盘与棋子皮肤</label>
+    <button class="btn" id="set-skin">🎨 打开皮肤工坊（4 套棋盘 · 4 套棋子）</button></div>
     <div class="row" style="justify-content:center;margin-top:16px">
     <button class="btn primary" onclick="closeModal()">完成</button></div>`);
   $("set-music").oninput=e=>{st.music=e.target.value/100;AudioSys.ensure();AudioSys.applyVol();};
   $("set-sfx").oninput=e=>{st.sfx=e.target.value/100;AudioSys.ensure();AudioSys.applyVol();AudioSys.sfx.move();};
   $("set-mute").onchange=e=>{st.mute=e.target.checked;AudioSys.ensure();AudioSys.applyVol();};
+  $("set-skin").onclick=()=>Skin.openPicker();
 };
+$("c-skin").onclick=()=>Skin.openPicker();
 $("m-profile").onclick=()=>{
   const s=store.stats();
   modal(`<h2>🪪 个人资料</h2>
