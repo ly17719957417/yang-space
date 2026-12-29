@@ -587,10 +587,10 @@ html[data-piece="crystal"] .piece .glyph{
 "use strict";
 /* ================= 象棋规则引擎 =================
    棋盘 9x10, index=y*9+x, y=0 黑底线, y=9 红底线
-   红: K帅 A士 B相 N马 R车 C炮 P兵 ; 黑小写 */
+   红: K帅 A仕 B相 N马 R车 C炮 P兵 ; 黑小写 */
 /*XQ-ENGINE-START*/
 const XQ = (() => {
-  const NAMES = {K:"帅",A:"士",B:"相",N:"马",R:"车",C:"炮",P:"兵",k:"将",a:"士",b:"象",n:"马",r:"车",c:"炮",p:"卒"};
+  const NAMES = {K:"帅",A:"仕",B:"相",N:"马",R:"车",C:"炮",P:"兵",k:"将",a:"士",b:"象",n:"马",r:"车",c:"炮",p:"卒"};
   const VAL = {K:100000,A:200,B:200,N:400,R:900,C:450,P:100}; /* 子力价值: 车900炮450马400士象200兵100, 参考公开象棋引擎资料 */
   function initial(){
     const b = new Array(90).fill("");
@@ -1113,9 +1113,12 @@ const AudioSys=(()=>{
   function noise(dur,vol,opts){
     if(!ctx)return; opts=opts||{};
     const t=ctx.currentTime+(opts.delay||0);
-    const len=Math.max(1,ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate);
-    const d=buf.getChannelData(0);
-    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    if(!noise._buf||noise._buf.sampleRate!==ctx.sampleRate){ /* 噪声缓冲缓存复用, 不每次重建 */
+      const len=ctx.sampleRate,buf=ctx.createBuffer(1,len,ctx.sampleRate);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+      noise._buf=buf; }
+    const buf=noise._buf;
     const src=ctx.createBufferSource(); src.buffer=buf;
     const f=ctx.createBiquadFilter(); f.type=opts.ftype||"lowpass";
     f.frequency.setValueAtTime(opts.freq||1200,t);
@@ -1321,7 +1324,7 @@ function render(animFrom){
       _pieceEls.delete(fromK); _pieceEls.set(toK,mover);
       mover.dataset.x=G.lastMove.tx; mover.dataset.y=G.lastMove.ty;
       mover.style.cssText=posStyle(G.lastMove.tx,G.lastMove.ty); /* CSS transition滑过去 */
-      mover.classList.remove("landed"); void mover.offsetWidth; mover.classList.add("landed");
+      mover.classList.remove("landed"); requestAnimationFrame(()=>mover.classList.add("landed")); /* 不强制同步重排 */
     }
   }
   for(const [k,el] of [..._pieceEls]){
@@ -1568,7 +1571,7 @@ const FX=(()=>{
   function sizeBg(){
     const dpr=Math.min(1.25,devicePixelRatio||1);
     bg.width=Math.round(innerWidth*dpr); bg.height=Math.round(innerHeight*dpr);
-    const n=reduced?36:[55,85,120][tier];
+    const n=reduced?24:[36,55,80][tier];
     stars=Array.from({length:n},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,
       r:Math.random()*1.5+0.4,tw:Math.random()*Math.PI*2,sp:0.05+Math.random()*0.14,
       hue:Skin.starHues()[Math.floor(Math.random()*4)]}));
@@ -1579,7 +1582,7 @@ const FX=(()=>{
   addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{sizeBg();bcCache=null;},180);});
   let bgLast=0;
   function drawBg(ts){
-    const interval=tier===0?1000:tier===1?100:66;
+    const interval=tier===0?1000:tier===1?160:110;
     setTimeout(()=>drawBg(performance.now()),interval); /* 定时器低频, 不占rAF帧 */
     if(document.hidden)return;
     if(tier===0&&!bgDirty)return;
@@ -2141,17 +2144,17 @@ function doLocalMove(m){
 let clockTickN=0;
 let clockTimer=setInterval(()=>{
   if($("scr-game").classList.contains("on")===false||G.over||G.paused)return;
-  if(++clockTickN%20===0)autosaveNow(); /* 每5秒存一次剩余时间 */
+  if(++clockTickN%10===0)autosaveNow(); /* 每5秒存一次剩余时间 */
   if(G.mode==="online"&&!G.online.guestJoined)return;
   if(G.clocks[G.turn]!=null){
-    G.clocks[G.turn]-=250;
+    G.clocks[G.turn]-=500;
     if(G.clocks[G.turn]<=0){ G.clocks[G.turn]=0;
       if(G.mode==="ai") gameOver(XQ.opp(G.turn),"超时");
       // 联机超时由服务器判定
     }
-    renderBars();
+    renderBars(); /* 只更新时钟文字节点, 不重绘棋盘 */
   }
-},250);
+},500);
 /* 棋盘点击: pointerdown立即响应(不等click), 防重复触发, 坐标取最近交叉点 */
 let _boardRect=null,_lastTap={t:0,x:-1,y:-1};
 addEventListener("resize",()=>{_boardRect=null;},{passive:true});
@@ -2993,5 +2996,58 @@ document.addEventListener('gesturechange',function(e){e.preventDefault()});
 
 })();
 </script>
+<style id="xq-v15-style">
+/* ===== v15 性能+棋盘棋子重设计: 去模糊/扫描/常驻动画/多层阴影, 红金黑银蓝 ===== */
+#ys-back{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,16,40,.92)}
+.board-outer{transform:none;padding:10px;border:2px solid rgba(148,197,255,.55);
+ background:linear-gradient(150deg,#16224d,#050914 58%,#1b2a5e);
+ box-shadow:0 14px 34px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25)}
+.board-outer::before,.board-outer::after{display:none!important;animation:none!important}
+.board{background:radial-gradient(ellipse 92% 72% at 50% 42%,#12204d,#04060f 76%);
+ box-shadow:inset 0 0 26px rgba(0,0,0,.8)}
+.board::before,.board::after{display:none!important;animation:none!important}
+.board svg.lines{filter:drop-shadow(0 0 2px rgba(103,232,249,.75))}
+.river{animation:none!important;font-size:clamp(22px,5.8vw,40px);font-weight:900;
+ font-family:"PingFang SC","Microsoft YaHei","STKaiti",sans-serif;color:#a5f3fc;
+ text-shadow:0 0 10px rgba(103,232,249,.85),0 2px 3px rgba(0,0,0,.8)}
+.river::before{display:none!important}
+.river span{background:none;-webkit-background-clip:initial;background-clip:initial;color:#a5f3fc;filter:none}
+.piece{width:11%;font-size:clamp(24px,6.4vw,46px);font-weight:900;
+ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+ transition:left .2s ease-out,top .2s ease-out}
+.piece::before{inset:-4%;border:2px solid currentColor;border-radius:50%;background:none;
+ -webkit-mask:none;mask:none;filter:none;animation:none;opacity:.9}
+.piece::after{inset:5%;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;background:none;
+ -webkit-mask:none;mask:none;box-shadow:none;animation:none;opacity:.8}
+.piece.r{color:#f5c542;border:2px solid #f5c542;
+ background:radial-gradient(circle at 32% 24%,#ff9d7a,#d92b1c 52%,#6d0d04 92%);
+ box-shadow:0 6px 12px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(60,5,0,.65)}
+.piece.b{color:#9fd8ff;border:2px solid #9fd8ff;
+ background:radial-gradient(circle at 32% 24%,#5b8fd6,#1d3a7a 52%,#070f2e 94%);
+ box-shadow:0 6px 12px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.5),inset 0 -6px 10px rgba(0,0,20,.7)}
+.piece .glyph{width:84%;height:84%;background:radial-gradient(circle,rgba(0,0,0,.34) 0 58%,transparent 72%)!important;
+ -webkit-text-stroke:.8px rgba(0,0,0,.55);text-shadow:0 2px 3px rgba(0,0,0,.85);filter:none!important}
+.piece.r .glyph{color:#fff3d6!important}
+.piece.b .glyph{color:#eaf7ff!important}
+html[data-piece="crystal"] .piece.r{background:radial-gradient(circle at 32% 24%,#fff,#fb7185 55%,#be123c)}
+html[data-piece="crystal"] .piece.b{background:radial-gradient(circle at 32% 24%,#fff,#38bdf8 55%,#0369a1)}
+html[data-piece="crystal"] .piece .glyph{background:radial-gradient(circle,rgba(255,255,255,.5) 0 58%,transparent 72%)!important;text-shadow:0 1px 2px rgba(255,255,255,.85)}
+html[data-piece="crystal"] .piece.r .glyph{color:#881337!important}
+html[data-piece="crystal"] .piece.b .glyph{color:#0c2d4d!important}
+.piece.sel{animation:none;transform:translate(-50%,calc(-50% - 6px)) scale(1.1);filter:brightness(1.18)}
+.piece.sel::before{inset:-13%;border:3px solid #ffd60a;opacity:1;
+ box-shadow:0 0 16px rgba(255,214,10,.9);animation:ringSpin .9s linear infinite}
+.piece.sel::after{animation:none;border-color:rgba(255,214,10,.8)}
+.piece.checking{animation:checkPulse .6s ease-in-out infinite alternate}
+.piece.checking::before{border-color:#ff3b30;animation:ringSpin .7s linear infinite;filter:none}
+.piece.checking::after{animation:none}
+.dot{width:3.2%;background:#ffd60a;box-shadow:0 0 8px rgba(255,214,10,.9);animation:none}
+.dot::after{display:none!important}
+.dot.cap{width:11.6%;background:transparent;border:3px solid #ff453a;box-shadow:0 0 12px rgba(255,69,58,.8);animation:none}
+.lastmark{animation:none;border-color:rgba(255,214,10,.85);box-shadow:0 0 8px rgba(255,214,10,.45)}
+.card,.playerbar,.menu button,.btn{box-shadow:0 6px 16px rgba(0,0,0,.45)}
+h1{filter:none}
+@media(max-width:480px){.board-outer{padding:7px;border-radius:14px}.piece{width:11.1%}}
+</style>
 </body>
 </html>
