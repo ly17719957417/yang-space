@@ -269,11 +269,13 @@ function limb(parent,x,y,z,r,len,mat){const p=new THREE.Group();p.position.set(x
 // ---------- city ----------
 const colliders=[]; // {x,z,r}
 const flamePts=[];
+let skyMat=null;
 function ground(){
- const sky=part(scene,new THREE.SphereGeometry(260,32,18),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,
+ skyMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,
   map:canvasTex(64,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
    gr.addColorStop(0,'#2e5c96');gr.addColorStop(.34,'#6d9ec4');gr.addColorStop(.58,'#b8ccd4');gr.addColorStop(.76,'#f2d3a0');gr.addColorStop(.9,'#f7b978');gr.addColorStop(1,'#e89a5c');
-   g.fillStyle=gr;g.fillRect(0,0,w,h)})}),0,0,0);sky.castShadow=false;sky.receiveShadow=false;
+   g.fillStyle=gr;g.fillRect(0,0,w,h)})});
+ const sky=part(scene,new THREE.SphereGeometry(260,32,18),skyMat,0,0,0);sky.castShadow=false;sky.receiveShadow=false;
  {const cm=cachedMat('cloud',()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.82,emissive:0x8899aa,emissiveIntensity:.25}));
   const clouds=new THREE.InstancedMesh(SPH(1,14,10),cm,130);let ci=0;
   for(let i=0;i<26;i++){const a=rand(0,6.3),r=rand(90,190),cx=Math.cos(a)*r,cy=rand(42,78),cz=Math.sin(a)*r;
@@ -2109,13 +2111,13 @@ let onlineT=0;
 
 // ---------- 7 maps: real teleport, themes, monsters, chests, caves, hidden NPC ----------
 const MAPS=[
- {id:'city',name:'青石古城',desc:'安全区 · 商铺NPC齐全',bg:0x9db8cc,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
- {id:'forest',name:'幽暗森林',desc:'狼群蜘蛛 · 草药丰富',bg:0x5a7a68,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
- {id:'volcano',name:'烈焰山谷',desc:'恶魔巨龙 · 火焰抗性',bg:0x8a4a3a,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
- {id:'snow',name:'冰雪雪山',desc:'巨熊骷髅 · 极寒之地',bg:0xbdd4e4,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
- {id:'cave',name:'地下魔窟',desc:'骷髅骑士 · 阴森洞窟',bg:0x2c2c3c,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
- {id:'fairy',name:'东方仙境',desc:'灵兽仙草 · 经验丰厚',bg:0xa8c8d8,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
- {id:'dragon',name:'龙族遗迹',desc:'巨龙巢穴 · 终极挑战',bg:0x6a5a7c,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
+ {id:'city',name:'青石古城',desc:'安全区 · 商铺NPC齐全',bg:0x9db8cc,sky:0xffffff,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
+ {id:'forest',name:'幽暗森林',desc:'狼群蜘蛛 · 草药丰富',bg:0x5a7a68,sky:0x8fd49a,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
+ {id:'volcano',name:'烈焰山谷',desc:'恶魔巨龙 · 火焰抗性',bg:0x8a4a3a,sky:0xff8a55,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
+ {id:'snow',name:'冰雪雪山',desc:'巨熊骷髅 · 极寒之地',bg:0xbdd4e4,sky:0xcfeaff,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
+ {id:'cave',name:'地下魔窟',desc:'骷髅骑士 · 阴森洞窟',bg:0x2c2c3c,sky:0x4a4a6e,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
+ {id:'fairy',name:'东方仙境',desc:'灵兽仙草 · 经验丰厚',bg:0xa8c8d8,sky:0xa8ffd0,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
+ {id:'dragon',name:'龙族遗迹',desc:'巨龙巢穴 · 终极挑战',bg:0x6a5a7c,sky:0xb78cff,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
 function curMap(){return MAPS.find(m=>m.id===S.mapId)||MAPS[0]}
 let chestMesh=null,caveMesh=null;
 function ensureMapMarkers(){if(chestMesh)return;
@@ -2133,11 +2135,14 @@ function ensureMapMarkers(){if(chestMesh)return;
 function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不存在';
  S.mapId=id;const first=!S.exploredMaps[id];S.exploredMaps[id]=1;
  scene.background.set(m.bg);scene.fog.color.set(m.fog);sun.color.set(m.sun);
+ if(skyMat)skyMat.color.set(m.sky||0xffffff);
  if(MAT.ground)MAT.ground.color.set(m.ground);if(MAT.plaza)MAT.plaza.color.set(m.plaza);
+ document.getElementById('sysPanel').style.display='none';
  ensureMapMarkers();
  chestMesh.position.set(m.chest[0],0,m.chest[1]);chestMesh.visible=!S.chests[id];
  caveMesh.position.set(m.cave[0],0,m.cave[1]);caveMesh.visible=true;
- const spots=[[-11,-4],[12,-7],[-17,1],[17,2],[-9,-16],[-19,-14],[19,-15],[-11,-21],[13,-22],[15,-3]];
+ const mi=MAPS.indexOf(m);const baseSpots=[[-11,-4],[12,-7],[-17,1],[17,2],[-9,-16],[-19,-14],[19,-15],[-11,-21],[13,-22],[15,-3]];
+ const spots=baseSpots.map((_,i)=>baseSpots[(i+mi*3)%baseSpots.length]);
  monsters.forEach((e,i)=>{if(e.k.boss){e.pos.set(0,0,-23);e.home.set(0,0,-23);
    e.hp=e.maxHp;e.dead=false;e.deadT=0;bossPhase=0;bossAwake=false;
    e.lbl.innerHTML=`<span style="color:#ff9a7a">${m.bossName}</span><div class="lb"><i></i></div>`;
@@ -2149,8 +2154,8 @@ function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不�
    e.lblBar=e.lbl.querySelector('i')}
   e.hp=e.maxHp;e.dead=false;e.deadT=0;e.state='idle';e.provokedT=0;
   e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);e.zone=zoneOf(e.home,!!e.k.boss);
-  if(e.mesh){e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0)}});
- player.pos.set(0,0,10);player.ry=Math.PI;collide(player.pos,.75);stopNav();
+  if(e.mesh){e.mesh.root.visible=true;e.mesh.root.position.copy(e.pos);e.mesh.root.rotation.set(0,e.ry,0)}else queueMonsterBuild(e)});
+ const spawns=[[0,10],[-16,14],[16,14],[-16,-8],[16,-8],[0,18],[-8,16]];player.pos.set(spawns[mi][0],0,spawns[mi][1]);player.ry=Math.PI;collide(player.pos,.75);stopNav();
  document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];
  burst(player.pos.clone().setY(1.6),110,0xbfe6ff,5,8,1.1);sfx('teleport');
  if(first){player.gold+=4000;gainXp(5000);tip(`首次到达【${m.name}】探索奖励 +4000金币`,4800)}
@@ -2420,7 +2425,7 @@ function updateSystems(dt){
  saveT-=dt;if(saveT<=0){saveT=4;saveGame()}
 }
 updateQuestHud();
-try{const _m=curMap();scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);
+try{const _m=curMap();scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);if(skyMat)skyMat.color.set(_m.sky||0xffffff);
  if(MAT.ground)MAT.ground.color.set(_m.ground);if(MAT.plaza)MAT.plaza.color.set(_m.plaza);
  ensureMapMarkers();chestMesh.position.set(_m.chest[0],0,_m.chest[1]);chestMesh.visible=!S.chests[_m.id];
  caveMesh.position.set(_m.cave[0],0,_m.cave[1]);
