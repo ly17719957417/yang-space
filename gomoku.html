@@ -798,7 +798,8 @@ function refreshUI(){
 function metaHTML(){
   if(!G)return"";
   return "已下 "+G.moves.length+" 手 · 用时 "+fmtElapsed(elapsedMsNow())+
-    (G.mode==="online"?"<br>邀请码 <b style='color:var(--gold2);letter-spacing:.2em'>"+NET.code+"</b><br>联机对局不存档":
+    (G.mode==="online"?"<br>邀请码 <b style='color:var(--gold2);letter-spacing:.2em'>"+NET.code+"</b>"+
+      (NET.rtt!=null?" · 延迟 "+Math.round(NET.rtt)+"ms":"")+"<br>联机对局不存档":
      "<br>每步自动存档，退出后点「继续游戏」接着下")+
     (G.mode==="practice"?"<br>练习模式不记录胜负":"");
 }
@@ -838,15 +839,20 @@ function afterMove(x,y){
   G.lastMove={x:x,y:y};
   anims.push({x:x,y:y,t0:performance.now()});
   burst(x,y);sndStone();refreshUI();autosaveNow();
-  if(G.over){onGameOver();return;}
+  if(G.over){ if(G.mode==="online"&&NET.pendingMove)return; onGameOver();return;}
   maybeAiMove();
 }
 function humanMove(x,y){
   if(!canHumanPlay())return;
   if(G.mode==="online"){
-    NET.waiting=true;refreshUI();
+    if(NET.pendingMove){toast("上一步还在同步，稍等一下");return;}
+    /* 本地先行: 棋子立刻落下, 不等跨国服务器往返; delta回来对账 */
+    NET.pendingMove={x:x,y:y};
     NET.send({t:"move",x:x,y:y});
-    setTimeout(function(){if(NET.waiting){NET.waiting=false;refreshUI();}},4000);
+    var res2=applyMove(G,G.turn,x,y);
+    if(res2.ok)afterMove(x,y);
+    else { NET.pendingMove=null; NET.send({t:"sync"}); }
+    setTimeout(function(){ if(NET.pendingMove){NET.pendingMove=null;NET.send({t:"sync"});} },6000);
     return;
   }
   var res=applyMove(G,G.turn,x,y);
@@ -958,7 +964,8 @@ function startLocal(mode,opts){
    无论页面从 GitHub 还是服务器打开，都连 wss://yang-space-web.go.altare.global/ws。
    服务器权威校验落子并广播全量状态；凭 token 同码重连恢复对局。 */
 var NET={ws:null,code:null,token:null,isHost:false,connected:false,waiting:false,
-  joined:false,peerOnline:false,peerTs:0,closed:false,reconnectTimer:null,pending:null};
+  joined:false,peerOnline:false,peerTs:0,closed:false,reconnectTimer:null,pending:null,
+  rtt:null,seq:0,pendingMove:null,retry:0,pingTimer:null};
 var WS_URL="wss://yang-space-web.go.altare.global/ws";
 function netStore(){
   try{
@@ -988,7 +995,7 @@ NET.close=function(){
     try{ws.close();}catch(e){}
   }
   NET.connected=false;NET.waiting=false;NET.code=null;NET.token=null;NET.isHost=false;
-  NET.joined=false;NET.peerOnline=false;NET.peerTs=0;NET.pending=null;
+  NET.joined=false;NET.peerOnline=false;NET.peerTs=0;NET.pending=null;NET.rtt=null;NET.seq=0;NET.pendingMove=null;NET.retry=0;stopPing();
   try{sessionStorage.removeItem("yijing_room");}catch(e){}
 };
 function undoOneMove(){
@@ -1025,9 +1032,44 @@ function handleNetMsg(msg){
   }else if(msg.t==="joined"){
     NET.code=msg.code;NET.token=msg.token;NET.isHost=(msg.role==="host");netStore();
   }else if(msg.t==="state"){
+    if(msg.seq!=null)NET.seq=msg.seq;
+    NET.pendingMove=null;
     applyStateMsg(msg);
+  }else if(msg.t==="move-delta"){
+    var m=msg.move,pend=NET.pendingMove;
+    var isMine=pend&&m&&pend.x===m.x&&pend.y===m.y;
+    if(msg.seq!=null&&NET.seq&&msg.seq>NET.seq+1&&!isMine)NET.send({t:"sync"});
+    if(msg.seq!=null)NET.seq=msg.seq;
+    NET.peerOnline=NET.isHost?!!msg.guestOnline:!!msg.hostOnline;
+    NET.peerTs=Date.now();
+    if(isMine){
+      NET.pendingMove=null;
+      G.turn=msg.turn;G.over=msg.over;G.winner=msg.winner;G.winLine=msg.winLine;
+      G.lastMove=msg.lastMove;refreshUI();
+      if(G.over)onGameOver();
+    }else if(m){
+      NET.pendingMove=null;
+      var r=applyMove(G,m.color,m.x,m.y);
+      if(r.ok){ G.turn=msg.turn;G.over=msg.over;G.winner=msg.winner;
+        G.winLine=msg.winLine;afterMove(m.x,m.y); }
+      else NET.send({t:"sync"});
+    }
+  }else if(msg.t==="presence"){
+    if(msg.seq!=null)NET.seq=msg.seq;
+    NET.peerOnline=NET.isHost?!!msg.guestOnline:!!msg.hostOnline;
+    NET.peerTs=Date.now();
+    if(msg.guestJoined&&NET.isHost&&!NET.peerWasJoined){NET.peerWasJoined=true;toast("好友已加入，开始对弈！");}
+    refreshUI();
+  }else if(msg.t==="pong-app"){
+    if(typeof msg.ts==="number"){
+      var rtt=performance.now()-msg.ts;
+      NET.rtt=NET.rtt==null?rtt:NET.rtt*0.6+rtt*0.4;
+      var mi=$("metaInfo"); if(mi&&G&&G.mode==="online")mi.innerHTML=metaHTML();
+    }
   }else if(msg.t==="reject"){
-    NET.waiting=false;toast(msg.reason||"这步不合法");refreshUI();
+    NET.waiting=false;toast(msg.reason||"这步不合法");
+    if(NET.pendingMove){NET.pendingMove=null;NET.send({t:"sync"});}
+    refreshUI();
   }else if(msg.t==="error"){
     NET.waiting=false;toast(msg.reason||"联机出错了");refreshUI();
   }else if(msg.t==="req"){
@@ -1042,16 +1084,23 @@ function handleNetMsg(msg){
     }
   }
 }
+function startPing(){
+  stopPing();
+  var beat=function(){ if(NET.ws&&NET.ws.readyState===1)
+    NET.ws.send(JSON.stringify({t:"ping-app",ts:performance.now()})); };
+  beat(); NET.pingTimer=setInterval(beat,5000);
+}
+function stopPing(){ if(NET.pingTimer)clearInterval(NET.pingTimer); NET.pingTimer=null; }
 function netConnect(onOpen){
   var ws;
   try{ws=new WebSocket(WS_URL);}catch(e){toast("联机组件加载失败，刷新再试");return;}
   NET.ws=ws;
   ws.onopen=function(){
     if(NET.ws!==ws)return;
-    NET.connected=NET.joined;
+    NET.connected=NET.joined;NET.retry=0;startPing();
     if(NET.pending){var p=NET.pending;NET.pending=null;ws.send(JSON.stringify(p));}
     else if(NET.code){ // 重连恢复
-      ws.send(JSON.stringify({t:"hello",code:NET.code,token:NET.token}));
+      ws.send(JSON.stringify({t:"hello",code:NET.code,token:NET.token,lite:1}));
     }
     if(onOpen)onOpen();
     refreshUI();
@@ -1063,10 +1112,12 @@ function netConnect(onOpen){
   };
   ws.onclose=function(){
     if(NET.ws!==ws)return;
-    NET.ws=null;NET.connected=false;
+    NET.ws=null;NET.connected=false;stopPing();
     if(!NET.closed&&NET.code){
       toast("联机断开，正在自动重连…");
-      NET.reconnectTimer=setTimeout(function(){if(!NET.closed&&NET.code)netConnect();},2000);
+      var wait=Math.min(4000,500*Math.pow(2,NET.retry||0));
+      NET.retry=(NET.retry||0)+1;
+      NET.reconnectTimer=setTimeout(function(){if(!NET.closed&&NET.code)netConnect();},wait);
     }
     refreshUI();
   };
@@ -1089,7 +1140,7 @@ function createRoom(hostColor){
   newGame("online",{myColor:hostColor,hostColor:hostColor});
   showScreen("game");refreshUI();
   toast("正在创建房间…");
-  NET.pending={t:"create",hostColor:hostColor};
+  NET.pending={t:"create",hostColor:hostColor,lite:1};
   netConnect();
 }
 function joinRoom(code){
@@ -1103,7 +1154,7 @@ function joinRoom(code){
   newGame("online",{myColor:WHITE,hostColor:BLACK});
   showScreen("game");refreshUI();closeModal();
   toast("正在连接房间…");
-  NET.pending={t:"join",code:code,token:NET.token};
+  NET.pending={t:"join",code:code,token:NET.token,lite:1};
   netConnect();
 }
 function copyText(text,okMsg){
@@ -1200,9 +1251,10 @@ newGame("local"); // 供棋盘预渲染，回到大厅时不影响
 G=null;
 refreshContinueHint();
 var saveTick=0;
+var _metaCache="";
 setInterval(function(){
   if(!G||!$("game").classList.contains("on"))return;
-  $("metaInfo").innerHTML=metaHTML();
+  var mh=metaHTML(); if(mh!==_metaCache){_metaCache=mh;$("metaInfo").innerHTML=mh;}
   if(++saveTick%5===0)autosaveNow(); /* 每5秒把用时也存进去 */
 },1000);
 document.addEventListener("visibilitychange",function(){

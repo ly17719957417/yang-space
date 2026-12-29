@@ -3,8 +3,11 @@
 
 纯 Python 标准库。HTTP 静态服务目录为脚本所在目录；
 WebSocket 路径 /ws，房间管理与落子校验都在服务器端（权威校验：
-轮次、禁覆盖、坐标合法、五连判定），全量状态广播给双方。
-客人/房主凭 token 同码重连恢复对局。在线状态随状态广播。
+轮次、禁覆盖、坐标合法、五连判定）。新版客户端（lite）走棋只收
+增量 delta，全量状态只在加入/重连/悔棋/重开时发；旧客户端仍收全量。
+每连接独立发送队列+写线程：走棋高优先级、语音分片低优先级，
+慢连接/大语音不再阻塞全局锁和其他房间。
+客人/房主凭 token 同码重连恢复对局。
 端口读环境变量 PORT，默认 27150。
 """
 import base64
@@ -13,6 +16,7 @@ import json
 import mimetypes
 import os
 import secrets
+import socket
 import struct
 import threading
 import time
@@ -25,7 +29,8 @@ N = 15
 EMPTY, BLACK, WHITE = 0, 1, 2
 CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 ROOM_TTL = 6 * 3600  # 房间空置 6 小时回收
-MAX_FRAME = int(2.5 * 1024 * 1024)  # 容纳象棋语音 base64（约 1.8MB）
+MAX_FRAME = int(2.5 * 1024 * 1024)  # 容纳旧版语音帧；新版语音分片 48KB
+VOICE_CHUNK = 48 * 1024  # 语音分片大小，走棋可插队到分片之间
 
 
 # ---------------- 棋局逻辑（与前端 GomokuCore 一致） ----------------
@@ -63,6 +68,7 @@ class Room:
         self.guest_token = None
         self.host_conn = None
         self.guest_conn = None
+        self.seq = 0
         self.updated = time.time()
 
     def reset(self):
@@ -88,8 +94,25 @@ class Room:
             "hostOnline": self.host_conn is not None,
             "guestOnline": self.guest_conn is not None,
             "guestJoined": self.guest_token is not None,
+            "seq": self.seq,
             "ts": int(time.time() * 1000),
         }
+
+    def delta(self, move):
+        return {"t": "move-delta", "code": self.code, "move": move,
+                "turn": self.turn, "over": self.over, "winner": self.winner,
+                "winLine": self.win_line, "lastMove": self.last_move,
+                "hostOnline": self.host_conn is not None,
+                "guestOnline": self.guest_conn is not None,
+                "guestJoined": self.guest_token is not None,
+                "seq": self.seq, "ts": int(time.time() * 1000)}
+
+    def presence(self):
+        return {"t": "presence", "code": self.code,
+                "hostOnline": self.host_conn is not None,
+                "guestOnline": self.guest_conn is not None,
+                "guestJoined": self.guest_token is not None,
+                "seq": self.seq, "ts": int(time.time() * 1000)}
 
     def apply_move(self, role, x, y):
         color = self.color_of(role)
@@ -158,7 +181,7 @@ def ws_accept_key(key):
     return base64.b64encode(digest).decode()
 
 
-def send_frame(conn, payload, opcode=0x1):
+def frame_bytes(payload, opcode=0x1):
     if isinstance(payload, str):
         payload = payload.encode("utf-8")
     header = bytearray([0x80 | opcode])
@@ -171,15 +194,19 @@ def send_frame(conn, payload, opcode=0x1):
     else:
         header.append(127)
         header += struct.pack(">Q", ln)
-    with conn.send_lock:
-        conn.wfile.write(bytes(header) + payload)
-        conn.wfile.flush()
+    return bytes(header) + payload
 
 
-def send_json(conn, obj):
+def send_frame(conn, payload, opcode=0x1):
+    """控制帧/兼容旧调用：入高优先级队列，不直接阻塞写 socket。"""
+    conn.enqueue(frame_bytes(payload, opcode), prio=0)
+
+
+def send_json(conn, obj, prio=1):
+    """prio 0=走棋/状态/pong, 1=普通, 2=语音分片。只入队不阻塞。"""
     try:
-        send_frame(conn, json.dumps(obj, ensure_ascii=False))
-    except OSError:
+        conn.enqueue(frame_bytes(json.dumps(obj, ensure_ascii=False)), prio)
+    except (OSError, ValueError):
         pass
 
 
@@ -212,7 +239,10 @@ def read_frame(rfile):
         mask = read_exact(rfile, 4) if masked else None
         data = read_exact(rfile, ln) if ln else b""
         if mask:
-            data = bytes(d ^ mask[i % 4] for i, d in enumerate(data))
+            # 快速解掩码：大帧不再逐字节 Python 循环
+            rep_mask = (mask * (len(data) // 4 + 1))[:len(data)]
+            data = (int.from_bytes(data, "big")
+                    ^ int.from_bytes(rep_mask, "big")).to_bytes(len(data), "big") if data else data
         if op in (0x8, 0x9, 0xA):  # close/ping/pong 控制帧不分片
             return op, data
         if opcode is None:
@@ -230,7 +260,7 @@ def read_frame(rfile):
 XQ_MINUTES = (0, 10, 20, 30)
 XQ_CHAT_MAX = 100
 XQ_TEXT_MAX = 500
-XQ_VOICE_MAX = int(1.8 * 1024 * 1024)
+XQ_VOICE_MAX = 700 * 1024  # 前端 24kbps 录音，60 秒约 240KB base64，留足余量
 XQ_VOICE_DUR_MAX = 60
 
 
@@ -417,6 +447,7 @@ class XqRoom:
         self.chat = []
         self.chat_seq = 0
         self.pending = None  # {kind, from} 待对方确认的请求
+        self.seq = 0
         self.updated = time.time()
         self.reset_board()
 
@@ -498,8 +529,31 @@ class XqRoom:
             "guestJoined": self.guest_token is not None,
             "lastMove": dict(self.last_move) if self.last_move else None,
             "clocks": self.live_clocks(), "minutes": self.minutes,
+            "seq": self.seq,
             "ts": int(time.time() * 1000),
         }
+
+    def delta(self, move):
+        """走棋增量：只有这一步+时钟+胜负，不带棋盘/棋谱/聊天。"""
+        return {"t": "xq-move-delta", "code": self.code, "move": move,
+                "turn": self.turn, "over": self.over, "winner": self.winner,
+                "reason": self.reason, "check": self.check_color(),
+                "lastMove": dict(self.last_move) if self.last_move else None,
+                "clocks": self.live_clocks(), "minutes": self.minutes,
+                "hostOnline": self.host_conn is not None,
+                "guestOnline": self.guest_conn is not None,
+                "guestJoined": self.guest_token is not None,
+                "seq": self.seq, "ts": int(time.time() * 1000)}
+
+    def presence(self, role):
+        return {"t": "xq-presence", "code": self.code,
+                "hostOnline": self.host_conn is not None,
+                "guestOnline": self.guest_conn is not None,
+                "guestJoined": self.guest_token is not None,
+                "hostName": self.host_name, "guestName": self.guest_name,
+                "myName": self.name_of(role),
+                "oppName": self.name_of("guest" if role == "host" else "host"),
+                "seq": self.seq, "ts": int(time.time() * 1000)}
 
     def apply_move(self, role, fx, fy, tx, ty):
         color = self.color_of(role)
@@ -583,17 +637,72 @@ class XqRoom:
         return msg
 
 
-def broadcast_xq(room):
-    # 按连接个性化: 每人收到自己的 myName 和对方的 oppName,
-    # 昵称按 host/guest 分开存, 互不覆盖
-    base = room.state()
+def broadcast_xq(room, delta=None):
+    """lite 客户端收增量（delta/presence），旧客户端仍收全量。
+    按连接个性化 myName/oppName。发送只入队，不阻塞全局锁。"""
+    room.seq += 1
+    base = None
     for role, c in (("host", room.host_conn), ("guest", room.guest_conn)):
-        if c is not None:
+        if c is None:
+            continue
+        if delta is not None and getattr(c, "lite", False):
+            msg = dict(delta)
+            msg["seq"] = room.seq
+            if msg["t"] == "xq-presence":
+                msg["myName"] = room.name_of(role)
+                msg["oppName"] = room.name_of(
+                    "guest" if role == "host" else "host")
+            send_json(c, msg, prio=0)
+        else:
+            if base is None:
+                base = room.state()
             msg = dict(base)
+            msg["seq"] = room.seq
             msg["myName"] = room.name_of(role)
             msg["oppName"] = room.name_of(
                 "guest" if role == "host" else "host")
-            send_json(c, msg)
+            send_json(c, msg, prio=0)
+
+
+def send_xq_full(conn, room, role):
+    msg = room.state()
+    msg["myName"] = room.name_of(role)
+    msg["oppName"] = room.name_of("guest" if role == "host" else "host")
+    send_json(conn, msg, prio=0)
+
+
+def send_xq_voice(conn, chat_msg):
+    """语音分片低优先级发送，走棋帧可插到分片之间。旧客户端收整条。"""
+    voice = chat_msg.get("voice") or {}
+    data = voice.get("data") or ""
+    if not getattr(conn, "lite", False) or len(data) <= VOICE_CHUNK:
+        send_json(conn, {"t": "xq-chat", "msg": chat_msg}, prio=2)
+        return
+    chunks = [data[i:i + VOICE_CHUNK]
+              for i in range(0, len(data), VOICE_CHUNK)]
+    for i, chunk in enumerate(chunks):
+        send_json(conn, {"t": "xq-voice-part", "id": chat_msg["id"],
+                         "seq": i, "total": len(chunks),
+                         "fromRole": chat_msg["fromRole"],
+                         "name": chat_msg["name"], "ts": chat_msg["ts"],
+                         "mime": voice.get("mime", ""),
+                         "dur": voice.get("dur", 0), "data": chunk}, prio=2)
+
+
+def xq_chat_history(room):
+    """历史只发最近 50 条，语音只保留最近 3 条数据，其余标记过期，
+    避免重连时几 MB 语音历史堵住走棋。"""
+    chat = room.chat[-50:]
+    voice_ids = [m["id"] for m in chat if m.get("voice")][-3:]
+    out = []
+    for m in chat:
+        m = dict(m)
+        if m.get("voice") and m["id"] not in voice_ids:
+            v = m["voice"]
+            m["voice"] = {"data": "", "mime": v.get("mime", ""),
+                          "dur": v.get("dur", 0), "expired": True}
+        out.append(m)
+    return out
 
 
 def prune_xq_rooms():
@@ -630,7 +739,7 @@ def xq_leave_room(conn):
         room.guest_conn = None
         room.pending = None
         room.updated = time.time()
-        broadcast_xq(room)
+        broadcast_xq(room, delta=room.presence("host"))
     conn.xq_room = None
     conn.xq_role = None
 
@@ -704,6 +813,7 @@ def handle_xq_msg(conn, msg):
     t = msg.get("t")
     prune_xq_rooms()
     if t == "xq-create":
+        conn.lite = bool(msg.get("lite"))
         xq_remove_from_queue(conn)
         xq_leave_room(conn)
         code = make_code()
@@ -719,6 +829,7 @@ def handle_xq_msg(conn, msg):
         broadcast_xq(room)
         return
     if t == "xq-join":
+        conn.lite = bool(msg.get("lite"))
         code = str(msg.get("code") or "").strip().upper()
         room = XQ_ROOMS.get(code)
         if room is None:
@@ -762,10 +873,21 @@ def handle_xq_msg(conn, msg):
                          "token": room.host_token if role == "host"
                          else room.guest_token,
                          "role": role, "color": room.color_of(role)})
-        broadcast_xq(room)
-        send_json(conn, {"t": "xq-chat-history", "chat": list(room.chat)})
+        send_xq_full(conn, room, role)
+        peer = room.guest_conn if role == "host" else room.host_conn
+        if peer is not None:
+            room.seq += 1
+            if getattr(peer, "lite", False):
+                pmsg = room.presence("guest" if role == "host" else "host")
+                pmsg["seq"] = room.seq
+                send_json(peer, pmsg, prio=0)
+            else:
+                broadcast_xq(room)
+        send_json(conn, {"t": "xq-chat-history",
+                         "chat": xq_chat_history(room)}, prio=2)
         return
     if t == "xq-match":
+        conn.lite = bool(msg.get("lite"))
         if conn.xq_room is not None:
             send_json(conn, {"t": "xq-reject", "reason": "已在房间中，先离开再匹配"})
             return
@@ -795,6 +917,10 @@ def handle_xq_msg(conn, msg):
     if t == "xq-match-cancel":
         xq_remove_from_queue(conn)
         return
+    if t == "xq-ping":
+        send_json(conn, {"t": "xq-pong", "ts": msg.get("ts"),
+                         "serverTs": int(time.time() * 1000)}, prio=0)
+        return
     room = conn.xq_room
     if room is None:
         send_json(conn, {"t": "xq-error", "reason": "还没加入象棋房间"})
@@ -805,11 +931,11 @@ def handle_xq_msg(conn, msg):
         err = room.apply_move(conn.xq_role, msg.get("fx"), msg.get("fy"),
                               msg.get("tx"), msg.get("ty"))
         if err:
-            send_json(conn, {"t": "xq-reject", "reason": err})
+            send_json(conn, {"t": "xq-reject", "reason": err}, prio=0)
             if room.over:  # 超时判负需同步终局
                 broadcast_xq(room)
         else:
-            broadcast_xq(room)
+            broadcast_xq(room, delta=room.delta(dict(room.moves[-1])))
     elif t in ("xq-undo-request", "xq-restart-request", "xq-draw-request"):
         if t == "xq-undo-request" and not room.moves:
             send_json(conn, {"t": "xq-reject", "reason": "还没有棋步可悔"})
@@ -854,6 +980,8 @@ def handle_xq_msg(conn, msg):
         else:
             room.finish(xq_opponent(room.color_of(conn.xq_role)), "认输")
             broadcast_xq(room)
+    elif t == "xq-sync":
+        send_xq_full(conn, room, conn.xq_role)
     elif t == "xq-leave":
         xq_leave_room(conn)
     elif t == "xq-chat":
@@ -866,7 +994,7 @@ def handle_xq_msg(conn, msg):
             chat_msg = room.add_chat(conn.xq_role, text=text)
             for c in (room.host_conn, room.guest_conn):
                 if c is not None:
-                    send_json(c, {"t": "xq-chat", "msg": chat_msg})
+                    send_json(c, {"t": "xq-chat", "msg": chat_msg}, prio=1)
     elif t == "xq-voice":
         data = msg.get("data")
         mime = msg.get("mime")
@@ -885,30 +1013,123 @@ def handle_xq_msg(conn, msg):
             chat_msg = room.add_chat(conn.xq_role, voice=voice)
             for c in (room.host_conn, room.guest_conn):
                 if c is not None:
-                    send_json(c, {"t": "xq-chat", "msg": chat_msg})
-    elif t == "xq-ping":
-        send_json(conn, {"t": "xq-pong"})
+                    send_xq_voice(c, chat_msg)
+    elif t == "xq-voice-part":
+        # 客户端分片上传，收齐再广播；分片本身不占走棋通道
+        vid = msg.get("vid")
+        seq, total = msg.get("seq"), msg.get("total")
+        data = msg.get("data")
+        if not isinstance(vid, str) or not vid or len(vid) > 64 \
+                or isinstance(seq, bool) or not isinstance(seq, int) \
+                or isinstance(total, bool) or not isinstance(total, int) \
+                or not (1 <= total <= 64) or not (0 <= seq < total) \
+                or not isinstance(data, str) or len(data) > VOICE_CHUNK + 1024:
+            send_json(conn, {"t": "xq-reject", "reason": "语音分片不合法"})
+        else:
+            buf = conn.voice_buf.setdefault(
+                vid, {"parts": {}, "total": total, "ts": time.time()})
+            buf["parts"][seq] = data
+            if len(buf["parts"]) == total:
+                del conn.voice_buf[vid]
+                full = "".join(buf["parts"][i] for i in range(total))
+                dur = msg.get("dur")
+                mime = msg.get("mime")
+                if len(full) > XQ_VOICE_MAX:
+                    send_json(conn, {"t": "xq-reject", "reason": "语音太大了"})
+                elif isinstance(dur, bool) or not isinstance(dur, (int, float)) \
+                        or not (0 < dur <= XQ_VOICE_DUR_MAX):
+                    send_json(conn, {"t": "xq-reject",
+                                     "reason": "语音时长不合法（最多60秒）"})
+                else:
+                    voice = {"data": full,
+                             "mime": mime if isinstance(mime, str)
+                             and len(mime) <= 64 else "",
+                             "dur": dur}
+                    chat_msg = room.add_chat(conn.xq_role, voice=voice)
+                    for c in (room.host_conn, room.guest_conn):
+                        if c is not None:
+                            send_xq_voice(c, chat_msg)
+            # 清理过期未收齐的分片缓冲
+            now = time.time()
+            for k in [k for k, v in conn.voice_buf.items()
+                      if now - v["ts"] > 60]:
+                del conn.voice_buf[k]
     else:
         send_json(conn, {"t": "xq-reject", "reason": "未知消息"})
 
 
 # ---------------- 房间消息处理 ----------------
 class Conn:
+    """每连接独立发送队列+写线程。发送只入队（微秒级），
+    慢连接写阻塞只堵自己；走棋帧可插队到语音分片之前。"""
+
     def __init__(self, handler):
         self.rfile = handler.rfile
         self.wfile = handler.wfile
-        self.send_lock = threading.Lock()
+        self.sock = handler.connection
         self.room = None
         self.role = None
         self.xq_room = None
         self.xq_role = None
+        self.lite = False
+        self.voice_buf = {}
+        self._queues = ([], [], [])  # 0走棋 1普通 2语音
+        self._cond = threading.Condition()
+        self._closed = False
+        self._writer = threading.Thread(target=self._write_loop, daemon=True)
+        self._writer.start()
+
+    def enqueue(self, frame, prio=1):
+        with self._cond:
+            if self._closed:
+                return
+            self._queues[max(0, min(2, prio))].append(frame)
+            self._cond.notify()
+
+    def _write_loop(self):
+        while True:
+            with self._cond:
+                while not self._closed and not any(self._queues):
+                    self._cond.wait()
+                if self._closed and not any(self._queues):
+                    return
+                for q in self._queues:
+                    if q:
+                        frame = q.pop(0)
+                        break
+            try:
+                self.wfile.write(frame)
+                self.wfile.flush()
+            except OSError:
+                self.close()
+                return
+
+    def close(self):
+        with self._cond:
+            self._closed = True
+            self._cond.notify_all()
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
 
 
-def broadcast(room):
-    msg = room.state()
+def broadcast(room, delta=None):
+    room.seq += 1
+    base = None
     for c in (room.host_conn, room.guest_conn):
-        if c is not None:
-            send_json(c, msg)
+        if c is None:
+            continue
+        if delta is not None and getattr(c, "lite", False):
+            msg = dict(delta)
+            msg["seq"] = room.seq
+            send_json(c, msg, prio=0)
+        else:
+            if base is None:
+                base = room.state()
+            msg = dict(base)
+            msg["seq"] = room.seq
+            send_json(c, msg, prio=0)
 
 
 def detach(conn):
@@ -922,7 +1143,7 @@ def detach(conn):
                 room.guest_conn = None
             room.updated = time.time()
             conn.room = None
-            broadcast(room)
+            broadcast(room, delta=room.presence())
         xq_remove_from_queue(conn)
         xq_room = conn.xq_room
         if xq_room is not None:
@@ -933,7 +1154,8 @@ def detach(conn):
             xq_room.updated = time.time()
             conn.xq_room = None
             conn.xq_role = None
-            broadcast_xq(xq_room)
+            broadcast_xq(xq_room, delta=xq_room.presence(
+                "host" if xq_room.host_conn is not None else "guest"))
 
 
 def handle_msg(conn, msg):
@@ -944,6 +1166,7 @@ def handle_msg(conn, msg):
             return
         prune_rooms()
         if t == "create":
+            conn.lite = bool(msg.get("lite"))
             code = make_code()
             room = Room(code, msg.get("hostColor"))
             ROOMS[code] = room
@@ -954,6 +1177,7 @@ def handle_msg(conn, msg):
             broadcast(room)
             return
         if t in ("join", "hello"):
+            conn.lite = bool(msg.get("lite"))
             code = str(msg.get("code") or "").strip().upper()
             room = ROOMS.get(code)
             if room is None:
@@ -981,7 +1205,22 @@ def handle_msg(conn, msg):
             room.updated = time.time()
             send_json(conn, {"t": "joined", "code": code, "role": role,
                              "token": room.host_token if role == "host" else room.guest_token})
-            broadcast(room)
+            room.seq += 1
+            full = room.state()
+            full["seq"] = room.seq
+            send_json(conn, full, prio=0)
+            peer = room.guest_conn if role == "host" else room.host_conn
+            if peer is not None:
+                if getattr(peer, "lite", False):
+                    pmsg = room.presence()
+                    pmsg["seq"] = room.seq
+                    send_json(peer, pmsg, prio=0)
+                else:
+                    broadcast(room)
+            return
+        if t == "ping-app":
+            send_json(conn, {"t": "pong-app", "ts": msg.get("ts"),
+                             "serverTs": int(time.time() * 1000)}, prio=0)
             return
         room = conn.room
         if room is None:
@@ -992,8 +1231,10 @@ def handle_msg(conn, msg):
         if t == "move":
             err = room.apply_move(conn.role, msg.get("x"), msg.get("y"))
             if err:
-                send_json(conn, {"t": "reject", "reason": err})
-            broadcast(room)
+                send_json(conn, {"t": "reject", "reason": err}, prio=0)
+                broadcast(room)
+            else:
+                broadcast(room, delta=room.delta(dict(room.moves[-1])))
         elif t in ("undo-request", "restart-request"):
             if peer is not None:
                 send_json(peer, {"t": "req", "kind": t, "from": conn.role})
@@ -1020,10 +1261,16 @@ def handle_msg(conn, msg):
             else:
                 room.guest_token = None
                 room.guest_conn = None
-                broadcast(room)
+                broadcast(room, delta=room.presence())
             conn.room = None
+        elif t == "sync":
+            room.seq += 1
+            full = room.state()
+            full["seq"] = room.seq
+            send_json(conn, full, prio=0)
         elif t == "ping-app":
-            send_json(conn, {"t": "pong-app"})
+            send_json(conn, {"t": "pong-app", "ts": msg.get("ts"),
+                             "serverTs": int(time.time() * 1000)}, prio=0)
 
 
 # ---------------- HTTP + WS 服务 ----------------
@@ -1078,6 +1325,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Sec-WebSocket-Accept", ws_accept_key(key))
         self.end_headers()
         self.close_connection = True
+        try:
+            # 关 Nagle：小走棋帧立即发，不等攒包（跨国链路每帧省几十 ms）
+            self.connection.setsockopt(socket.IPPROTO_TCP,
+                                       socket.TCP_NODELAY, 1)
+            self.connection.setsockopt(socket.SOL_SOCKET,
+                                       socket.SO_KEEPALIVE, 1)
+        except OSError:
+            pass
         conn = Conn(self)
         try:
             while True:
@@ -1105,6 +1360,7 @@ class Handler(BaseHTTPRequestHandler):
             pass
         finally:
             detach(conn)
+            conn.close()
 
 
 if __name__ == "__main__":

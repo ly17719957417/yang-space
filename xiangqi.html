@@ -87,6 +87,8 @@ input[type=range]{accent-color:var(--violet)}
  background:linear-gradient(180deg,transparent,var(--b-scan),transparent);
  height:22%;animation:scanFlow 6s linear infinite;will-change:transform}
 @keyframes scanFlow{from{transform:translateY(-120%)}to{transform:translateY(560%)}}
+#marks,#pieces,#dots{position:absolute;inset:0;pointer-events:none}
+#marks{z-index:2}#pieces{z-index:3}#dots{z-index:4}
 #fx-board{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;will-change:transform;transform:translateZ(0)}
 .board svg.lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;
  filter:drop-shadow(0 0 3px var(--b-line-glow))}
@@ -1085,7 +1087,7 @@ const G={
   myColor:"r", selected:null, legalCache:[], lastMove:null, check:null,
   diff:"medium", minutes:10, clocks:{r:null,b:null}, paused:false,
   oppName:"电脑", startedAt:0, recorded:false,
-  online:{ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false}
+  online:{ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false,rtt:null,seq:0,pendingMove:null,retry:0,pingTimer:null}
 };
 let toastTimer=null;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on");
@@ -1127,27 +1129,66 @@ function boardLinesSVG(){
 const flip=()=>G.myColor==="b";
 const dispX=x=>flip()?8-x:x, dispY=y=>flip()?9-y:y;
 const posStyle=(x,y)=>`left:${(dispX(x)+0.5)/9*100}%;top:${(dispY(y)+0.5)/10*100}%`;
+let _svgCache=null,_pieceEls=new Map(),_markSig="",_dotSig="",_flipSig=null;
 function render(animFrom){
-  let html=boardLinesSVG()+'<canvas id="fx-board"></canvas><div class="river"><span>楚 河</span><span>漢 界</span></div>';
-  if(G.lastMove){ html+=`<div class="lastmark" style="${posStyle(G.lastMove.fx,G.lastMove.fy)}"></div>
-    <div class="lastmark" style="${posStyle(G.lastMove.tx,G.lastMove.ty)}"></div>`; }
+  /* 增量渲染: 静态层(线条/河界/特效canvas)只建一次, 棋子DOM复用,
+     走一步只动2个棋子元素, 不再整盘innerHTML重建 */
+  if(!document.getElementById("pieces")){
+    if(!_svgCache)_svgCache=boardLinesSVG();
+    boardEl.innerHTML=_svgCache+'<canvas id="fx-board"></canvas><div class="river"><span>楚 河</span><span>漢 界</span></div><div id="marks"></div><div id="pieces"></div><div id="dots"></div>';
+    _pieceEls=new Map(); _markSig=""; _dotSig=""; _flipSig=null;
+  }
+  const piecesEl=document.getElementById("pieces");
+  const flipNow=flip();
+  if(_flipSig!==flipNow){ _flipSig=flipNow; _markSig=""; _dotSig="";
+    for(const [k,el] of _pieceEls){ const [x,y]=k.split(",").map(Number);
+      el.style.cssText=posStyle(x,y); } }
+  /* 被吃棋子: 先留残影播碎裂动画 */
+  const desired=new Map();
   for(let y=0;y<10;y++)for(let x=0;x<9;x++){
-    const p=G.board[y*9+x]; if(!p)continue;
-    const c=XQ.colorOf(p);
-    const sel=G.selected&&G.selected[0]===x&&G.selected[1]===y;
-    const kingCheck=G.check===c&&p.toUpperCase()==="K";
-    const landed=animFrom&&G.lastMove&&G.lastMove.tx===x&&G.lastMove.ty===y;
-    html+=`<button class="piece ${c}${sel?" sel":""}${kingCheck?" checking":""}${landed?" landed":""}" data-x="${x}" data-y="${y}" style="${posStyle(x,y)}" aria-label="${XQ.NAMES[p]}"><span class="glyph">${XQ.NAMES[p]}</span></button>`;
+    const pc=G.board[y*9+x]; if(pc)desired.set(x+","+y,pc);
   }
-  for(const m of G.legalCache){
-    html+=`<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`;
-  }
-  boardEl.innerHTML=html;
   if(animFrom&&G.lastMove){
-    const el=boardEl.querySelector(`.piece[data-x="${G.lastMove.tx}"][data-y="${G.lastMove.ty}"]`);
-    if(el){ const from=posStyle(G.lastMove.fx,G.lastMove.fy).split(";");
-      el.style.transition="none"; el.style.left=from[0].split(":")[1]; el.style.top=from[1].split(":")[1];
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.transition=""; el.style.cssText=posStyle(G.lastMove.tx,G.lastMove.ty); })); }
+    const fromK=G.lastMove.fx+","+G.lastMove.fy, toK=G.lastMove.tx+","+G.lastMove.ty;
+    const mover=_pieceEls.get(fromK), victim=_pieceEls.get(toK);
+    if(victim&&victim!==mover){ victim.classList.add("ghost","captured");
+      const v=victim; setTimeout(()=>v.remove(),460); _pieceEls.delete(toK); }
+    if(mover&&desired.get(toK)===mover.dataset.p){
+      _pieceEls.delete(fromK); _pieceEls.set(toK,mover);
+      mover.dataset.x=G.lastMove.tx; mover.dataset.y=G.lastMove.ty;
+      mover.style.cssText=posStyle(G.lastMove.tx,G.lastMove.ty); /* CSS transition滑过去 */
+      mover.classList.remove("landed"); void mover.offsetWidth; mover.classList.add("landed");
+    }
+  }
+  for(const [k,el] of [..._pieceEls]){
+    if(desired.get(k)!==el.dataset.p){ el.remove(); _pieceEls.delete(k); }
+  }
+  for(const [k,pc] of desired){
+    const [x,y]=k.split(",").map(Number);
+    const c=XQ.colorOf(pc);
+    const sel=G.selected&&G.selected[0]===x&&G.selected[1]===y;
+    const kingCheck=G.check===c&&pc.toUpperCase()==="K";
+    let el=_pieceEls.get(k);
+    if(!el){
+      el=document.createElement("button");
+      el.dataset.p=pc; el.dataset.x=x; el.dataset.y=y;
+      el.setAttribute("aria-label",XQ.NAMES[pc]);
+      el.innerHTML=`<span class="glyph">${XQ.NAMES[pc]}</span>`;
+      el.style.cssText=posStyle(x,y);
+      piecesEl.appendChild(el); _pieceEls.set(k,el);
+    }
+    const cls=`piece ${c}${sel?" sel":""}${kingCheck?" checking":""}${el.classList.contains("landed")?" landed":""}`;
+    if(el.className!==cls)el.className=cls;
+  }
+  const markSig=G.lastMove?G.lastMove.fx+","+G.lastMove.fy+","+G.lastMove.tx+","+G.lastMove.ty+","+flipNow:"";
+  if(markSig!==_markSig){ _markSig=markSig;
+    document.getElementById("marks").innerHTML=G.lastMove?
+      `<div class="lastmark" style="${posStyle(G.lastMove.fx,G.lastMove.fy)}"></div><div class="lastmark" style="${posStyle(G.lastMove.tx,G.lastMove.ty)}"></div>`:"";
+  }
+  const dotSig=G.legalCache.map(m=>m.tx+","+m.ty+(m.captured?"c":"")).join(";")+flipNow;
+  if(dotSig!==_dotSig){ _dotSig=dotSig;
+    document.getElementById("dots").innerHTML=G.legalCache.map(m=>
+      `<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`).join("");
   }
   renderBars(); renderMoves(); renderStatus(); if($("eval-red"))G._eval=updateEvalBar();
 }
@@ -1192,13 +1233,25 @@ function notation(m){
     act=(fwd?"进":"退")+(["N","B","A"].includes(m.piece.toUpperCase())?tx:step); }
   return XQ.NAMES[m.piece]+fx+act;
 }
+let _movesRendered=-1,_movesSig="";
 function renderMoves(){
-  let html="";
-  for(let i=0;i<G.moves.length;i+=2){
-    html+=`<div>${i/2+1}. ${notation(G.moves[i])}${G.moves[i+1]?"　"+notation(G.moves[i+1]):""}</div>`;
+  const el=$("moves"), n=G.moves.length;
+  const sig=n+":"+(n?notation(G.moves[n-1]):"");
+  if(sig===_movesSig)return;
+  if(n<_movesRendered||_movesRendered<0){ /* 悔棋/重开/读档: 全量重建 */
+    let html="";
+    for(let i=0;i<n;i+=2)
+      html+=`<div>${i/2+1}. ${notation(G.moves[i])}${G.moves[i+1]?"　"+notation(G.moves[i+1]):""}</div>`;
+    el.innerHTML=html||"尚未走棋";
+  }else if(n>0){ /* 只更新最后一行 */
+    const rowIdx=Math.floor((n-1)/2);
+    const rowHtml=`${rowIdx+1}. ${notation(G.moves[rowIdx*2])}${G.moves[rowIdx*2+1]?"　"+notation(G.moves[rowIdx*2+1]):""}`;
+    if(el.children[rowIdx])el.children[rowIdx].textContent=rowHtml;
+    else { if(_movesRendered===0)el.innerHTML="";
+      const d=document.createElement("div"); d.textContent=rowHtml; el.appendChild(d); }
   }
-  $("moves").innerHTML=html||"尚未走棋";
-  $("moves").scrollTop=$("moves").scrollHeight;
+  _movesRendered=n; _movesSig=sig;
+  el.scrollTop=el.scrollHeight;
 }
 function renderStatus(){
   let s="";
@@ -1840,6 +1893,10 @@ function afterMove(m){
   if(m.captured)FX.captureFX(m); else FX.trail(m);
   const legal=XQ.legalMoves(G.board,G.turn);
   if(legal.length===0){
+    if(G.mode==="online"){ /* 等服务器delta确认终局再结算 */
+      if(G.check){ AudioSys.sfx.check(); banner("将 军"); }
+      return true;
+    }
     gameOver(XQ.opp(G.turn), G.check?"将死":"困毙");
     return true;
   }
@@ -1881,7 +1938,15 @@ boardEl.addEventListener("click",e=>{
   if(G.selected){
     const m=G.legalCache.find(m=>m.tx===x&&m.ty===y);
     if(m){
-      if(G.mode==="online") sendWS({t:"xq-move",fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty});
+      if(G.mode==="online"){
+        if(G.online.pendingMove){toast("上一步还在同步，稍等一下");return;}
+        /* 本地先行: 棋子立刻动, 不等阿姆斯特丹服务器往返;
+           服务器delta回来对账, 被拒则拉全量回滚 */
+        G.online.pendingMove={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty};
+        sendWS({t:"xq-move",fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty});
+        setTimeout(()=>{ if(G.online.pendingMove){G.online.pendingMove=null;sendWS({t:"xq-sync"});} },6000);
+        doLocalMove({...m});
+      }
       else { if(!doLocalMove(m)) maybeAiMove(); }
       G.selected=null; G.legalCache=[]; render();
       return;
@@ -2054,7 +2119,7 @@ $("c-leave").onclick=()=>{
   const hadLocalSave=G.mode==="ai"&&!G.over&&G.moves.length>0;
   autosaveNow();
   if(G.mode==="online"){ sendWS({t:"xq-leave"}); sessionStorage.removeItem("xq-room");
-    if(G.online.ws)G.online.ws.close(); G.online={ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false}; }
+    stopPing(); if(G.online.ws)G.online.ws.close(); G.online={ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false}; }
   show("scr-home");
   if(hadLocalSave)toast("已自动存档，点「继续游戏」可接着下");
 };
@@ -2087,21 +2152,54 @@ $("friend-name").addEventListener("change",()=>{ const v=$("friend-name").value.
   if(v){ store.name=v; renderBars(); } });
 $("m-friend").onclick=()=>{AudioSys.ensure();syncNameInputs();show("scr-friend");
   if(!store.nameConfirmed)ensureNickname(()=>{});};
+function updateConnInfo(){
+  const el=$("room-state"); if(!el||G.mode!=="online")return;
+  const base=G.online.guestJoined?"好友已加入，对局进行中":"等待好友输入邀请码加入…";
+  const rtt=G.online.rtt;
+  el.textContent=base+(G.online.connected
+    ?(rtt!=null?` · 延迟 ${Math.round(rtt)}ms`:" · 已连接")
+    :" · 重连中…");
+}
+function startPing(){
+  stopPing();
+  const beat=()=>{ if(G.online.ws&&G.online.ws.readyState===1)
+    G.online.ws.send(JSON.stringify({t:"xq-ping",ts:performance.now()})); };
+  beat();
+  G.online.pingTimer=setInterval(beat,5000); /* 心跳保NAT+测延迟, 5秒一次足够 */
+}
+function stopPing(){ if(G.online.pingTimer)clearInterval(G.online.pingTimer);
+  G.online.pingTimer=null; }
 function connectWS(onOpen){
   if(G.online.ws&&G.online.ws.readyState===1){onOpen&&onOpen();return;}
+  if(G.online.ws&&G.online.ws.readyState===0)return;
   toast("正在连接联机服务器…");
   const ws=new WebSocket(WS_URL); G.online.ws=ws;
-  ws.onopen=()=>{G.online.connected=true;onOpen&&onOpen();};
+  ws.onopen=()=>{ if(G.online.ws!==ws)return;
+    G.online.connected=true; G.online.retry=0; startPing(); updateConnInfo();
+    onOpen&&onOpen(); };
   ws.onmessage=ev=>{ try{handleWS(JSON.parse(ev.data));}catch(e){} };
   ws.onclose=()=>{
-    G.online.connected=false; renderBars();
+    if(G.online.ws!==ws)return;
+    G.online.connected=false; stopPing(); renderBars(); updateConnInfo();
     if(G.mode==="online"&&G.online.code&&$("scr-game").classList.contains("on")){
-      toast("连接断开，2秒后自动重连…");
-      setTimeout(()=>connectWS(()=>sendWS({t:"xq-join",code:G.online.code,token:G.online.token,name:store.name})),2000);
+      /* 快速重连: 0.5s起步指数退避, 上限4s */
+      const wait=Math.min(4000,500*Math.pow(2,G.online.retry||0));
+      G.online.retry=(G.online.retry||0)+1;
+      toast("连接断开，正在自动重连…");
+      setTimeout(()=>connectWS(()=>sendWS({t:"xq-join",code:G.online.code,token:G.online.token,name:store.name,lite:1})),wait);
     }
   };
-  ws.onerror=()=>{ toast("联机服务器连不上，服务器同步后可用；人机模式可正常玩"); };
+  ws.onerror=()=>{ try{ws.close();}catch(e){} };
 }
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&G.mode==="online"&&G.online.code
+     &&(!G.online.ws||G.online.ws.readyState>1))
+    connectWS(()=>sendWS({t:"xq-join",code:G.online.code,token:G.online.token,name:store.name,lite:1}));
+});
+window.addEventListener("online",()=>{
+  if(G.mode==="online"&&G.online.code&&(!G.online.ws||G.online.ws.readyState>1))
+    connectWS(()=>sendWS({t:"xq-join",code:G.online.code,token:G.online.token,name:store.name,lite:1}));
+});
 function sendWS(obj){
   const ws=G.online.ws;
   if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));
@@ -2117,13 +2215,13 @@ function applyFriendName(){ const v=$("friend-name").value.trim();
   if(v)store.name=v; }
 $("room-create").onclick=()=>{ applyFriendName(); ensureNickname(()=>{
   G.minutes=onlineSetup.minutes;
-  connectWS(()=>sendWS({t:"xq-create",color:onlineSetup.color,name:store.name,minutes:onlineSetup.minutes}));
+  connectWS(()=>sendWS({t:"xq-create",color:onlineSetup.color,name:store.name,minutes:onlineSetup.minutes,lite:1}));
 });};
 $("room-join").onclick=()=>{
   const code=$("join-code").value.trim().toUpperCase();
   if(code.length!==6){toast("请输入6位邀请码");return;}
   applyFriendName(); ensureNickname(()=>{
-    connectWS(()=>sendWS({t:"xq-join",code,name:store.name}));
+    connectWS(()=>sendWS({t:"xq-join",code,name:store.name,lite:1}));
   });
 };
 $("m-match").onclick=()=>{
@@ -2143,11 +2241,12 @@ $("m-match").onclick=()=>{
     const nv=$("match-name").value.trim(); if(nv)store.name=nv;
     G.minutes=mins; G.online.matching=true;
     $("match-state").innerHTML="⏳ 正在扫描对手…<div class=\"matchscan\"></div>";
-    connectWS(()=>sendWS({t:"xq-match",name:store.name,minutes:mins}));
+    connectWS(()=>sendWS({t:"xq-match",name:store.name,minutes:mins,lite:1}));
   };
   $("match-cancel").onclick=()=>{ if(G.online.matching)sendWS({t:"xq-match-cancel"});
     G.online.matching=false; closeModal(); };
 };
+const voiceParts={};
 function handleWS(msg){
   if(msg.t==="xq-created"||msg.t==="xq-joined"||msg.t==="xq-matched"){
     G.online.code=msg.code; G.online.token=msg.token; G.online.role=msg.role;
@@ -2159,7 +2258,74 @@ function handleWS(msg){
     toast(msg.t==="xq-matched"?"匹配成功！":(msg.role==="host"?"房间创建成功，把邀请码发给朋友":"已加入房间"));
   }
   else if(msg.t==="xq-waiting-match"){ const el=$("match-state"); if(el)el.innerHTML="⏳ 正在扫描对手…<div class=\"matchscan\"></div>"; }
+  else if(msg.t==="xq-pong"){
+    if(typeof msg.ts==="number"){
+      const rtt=performance.now()-msg.ts;
+      G.online.rtt=G.online.rtt==null?rtt:G.online.rtt*0.6+rtt*0.4;
+      updateConnInfo();
+    }
+  }
+  else if(msg.t==="xq-presence"){
+    if(msg.seq!=null)G.online.seq=msg.seq;
+    G.online.guestJoined=msg.guestJoined; G.online.hostOnline=msg.hostOnline;
+    G.online.guestOnline=msg.guestOnline;
+    if(msg.oppName)G.oppName=msg.oppName;
+    if(msg.myName)G.myServerName=msg.myName;
+    renderBars(); renderStatus(); updateConnInfo();
+  }
+  else if(msg.t==="xq-move-delta"){
+    /* 增量应用: 只走这一步, 不重建棋盘/棋谱 */
+    const m=msg.move;
+    const pend=G.online.pendingMove;
+    const isMine=pend&&m&&pend.fx===m.fx&&pend.fy===m.fy&&pend.tx===m.tx&&pend.ty===m.ty;
+    if(msg.seq!=null&&G.online.seq&&msg.seq>G.online.seq+1&&!isMine){
+      sendWS({t:"xq-sync"}); /* 丢包/乱序: 拉全量对账 */
+    }
+    if(msg.seq!=null)G.online.seq=msg.seq;
+    G.online.guestJoined=msg.guestJoined; G.online.hostOnline=msg.hostOnline;
+    G.online.guestOnline=msg.guestOnline;
+    if(isMine){
+      G.online.pendingMove=null; /* 本地已先行, 只对时钟和终局 */
+      G.turn=msg.turn; G.check=msg.check; G.lastMove=msg.lastMove;
+      if(msg.clocks)G.clocks=msg.clocks;
+      G.over=msg.over; G.winner=msg.winner; G.reason=msg.reason||"";
+      renderBars(); renderStatus();
+    }else if(m){
+      G.online.pendingMove=null;
+      if(msg.clocks)G.clocks=msg.clocks;
+      const mm={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,piece:m.piece,
+                captured:G.board[m.ty*9+m.tx]||m.captured||""};
+      G.board=XQ.apply(G.board,mm);
+      afterMove(mm);
+      G.turn=msg.turn; G.check=msg.check;
+      G.over=msg.over; G.winner=msg.winner; G.reason=msg.reason||"";
+      render();
+    }
+    if(msg.over&&!G.recorded){ recordResult();
+      const win=msg.winner===G.myColor;
+      if(msg.winner==="draw"){AudioSys.sfx.draw();banner("和 棋");}
+      else if(win){AudioSys.sfx.win();banner("胜 利");confetti();}
+      else{AudioSys.sfx.lose();banner("败 北");}
+      renderStatus();
+    }
+    if(!msg.over)G.recorded=false;
+    updateConnInfo();
+  }
+  else if(msg.t==="xq-voice-part"){
+    const buf=voiceParts[msg.id]||(voiceParts[msg.id]={parts:{},total:msg.total,meta:msg});
+    buf.parts[msg.seq]=msg.data;
+    if(Object.keys(buf.parts).length===buf.total){
+      delete voiceParts[msg.id];
+      let data=""; for(let i=0;i<buf.total;i++)data+=buf.parts[i];
+      const chatMsg={id:msg.id,fromRole:msg.fromRole,name:msg.name,ts:msg.ts,
+        voice:{data,mime:msg.mime,dur:msg.dur}};
+      addChatMsg(chatMsg);
+      if(msg.fromRole!==G.online.role)AudioSys.sfx.voice();
+    }
+  }
   else if(msg.t==="xq-state"){
+    if(msg.seq!=null)G.online.seq=msg.seq;
+    G.online.pendingMove=null;
     const prevMoves=G.moves.length;
     G.board=msg.board; G.turn=msg.turn; G.moves=msg.moves; G.over=msg.over;
     G.winner=msg.winner; G.reason=msg.reason||""; G.check=msg.check;
@@ -2170,7 +2336,7 @@ function handleWS(msg){
     if(msg.myName&&msg.myName!==store.name){ /* 服务器按连接存的我的昵称, 以它为准显示 */
       G.myServerName=msg.myName; }
     $("room-code").textContent=msg.code;
-    $("room-state").textContent=msg.guestJoined?"好友已加入，对局进行中":"等待好友输入邀请码加入…";
+    updateConnInfo();
     if(msg.moves.length>prevMoves&&msg.lastMove){
       const m=msg.moves[msg.moves.length-1];
       const atk=m.piece.toUpperCase();
@@ -2204,7 +2370,8 @@ function handleWS(msg){
   else if(msg.t==="xq-chat"){ addChatMsg(msg.msg);
     if(msg.msg.fromRole!==G.online.role){ if(msg.msg.voice)AudioSys.sfx.voice(); else AudioSys.sfx.chat(); } }
   else if(msg.t==="xq-chat-history"){ $("chatlog").innerHTML=""; (msg.chat||[]).forEach(addChatMsg); }
-  else if(msg.t==="xq-reject"){ toast(msg.reason||"操作被拒绝"); }
+  else if(msg.t==="xq-reject"){ toast(msg.reason||"操作被拒绝");
+    if(G.online.pendingMove){ G.online.pendingMove=null; sendWS({t:"xq-sync"}); } }
   else if(msg.t==="xq-error"){ toast(msg.reason||"联机出错"); }
 }
 $("copy-code").onclick=()=>copyText(G.online.code||"","邀请码已复制");
@@ -2220,14 +2387,16 @@ function addChatMsg(m){
   const color=me?G.myColor:XQ.opp(G.myColor);
   const div=document.createElement("div"); div.className="msg"+(me?" me":"");
   let body;
-  if(m.voice){
+  if(m.voice&&m.voice.expired){
+    body=`<span style="opacity:.6">🎙️ 语音 ${Math.max(1,Math.round(m.voice.dur))}″（已过期）</span>`;
+  } else if(m.voice){
     body=`<button class="voicebtn" data-voice="${m.id}">▶️ 语音 ${Math.max(1,Math.round(m.voice.dur))}″</button>`;
   } else body=esc(m.text||"");
   div.innerHTML=`<span class="avatar ${color==="r"?"av-r":"av-b"}">${esc((m.name||"?").slice(0,1))}</span>
     <div><div class="meta">${esc(m.name||"")} ${time}</div><div class="bubble">${body}</div></div>`;
   $("chatlog").appendChild(div);
   $("chatlog").scrollTop=$("chatlog").scrollHeight;
-  if(m.voice){
+  if(m.voice&&!m.voice.expired){
     const btn=div.querySelector(".voicebtn");
     btn.onclick=()=>{
       const audio=new Audio("data:"+(m.voice.mime||"audio/webm")+";base64,"+m.voice.data);
@@ -2261,7 +2430,8 @@ async function startRec(e){
     recStream=await navigator.mediaDevices.getUserMedia({audio:true});
   }catch(err){ toast("麦克风权限被拒绝，请在浏览器设置里允许麦克风"); return; }
   recChunks=[]; recCancelled=false;
-  recorder=new MediaRecorder(recStream);
+  try{ recorder=new MediaRecorder(recStream,{audioBitsPerSecond:24000}); }
+  catch(e){ recorder=new MediaRecorder(recStream); }
   recorder.ondataavailable=ev=>{if(ev.data.size)recChunks.push(ev.data);};
   recorder.onstop=()=>{
     recStream.getTracks().forEach(t=>t.stop());
@@ -2271,10 +2441,16 @@ async function startRec(e){
     if(recCancelled){toast("已取消录音");return;}
     if(dur<0.6){toast("录音太短");return;}
     const blob=new Blob(recChunks,{type:recorder.mimeType||"audio/webm"});
-    if(blob.size>1300000){toast("语音太长，控制在60秒内");return;}
+    if(blob.size>500000){toast("语音太长，控制在60秒内");return;}
     const reader=new FileReader();
     reader.onload=()=>{ const b64=String(reader.result).split(",")[1];
-      sendWS({t:"xq-voice",data:b64,mime:blob.type,dur}); };
+      /* 分片上传(48KB/片): 走棋帧不被整条语音堵住 */
+      const CH=49152,total=Math.ceil(b64.length/CH);
+      const vid="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      for(let i=0;i<total;i++)
+        sendWS({t:"xq-voice-part",vid,seq:i,total,
+          data:b64.slice(i*CH,(i+1)*CH),mime:blob.type,dur});
+    };
     reader.readAsDataURL(blob);
   };
   recorder.start(); recStart=Date.now();
