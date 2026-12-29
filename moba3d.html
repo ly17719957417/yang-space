@@ -224,6 +224,36 @@
   .svClose{display:block;margin:6px auto 0}
   .saveRowBtns{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
   .saveRowBtns .ghostBtn{margin-top:18px}
+  /* 商店 / 英雄数值 */
+  #shopPanel{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;
+    padding:14px;background:rgba(5,18,22,.78)}
+  #shopPanel.hidden{display:none!important}
+  .shopCard{width:min(760px,97vw);max-height:94vh;overflow-y:auto;padding:18px 20px;border-radius:20px;
+    background:rgba(9,34,38,.97);border:1px solid var(--line);color:var(--ink)}
+  .shopHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .shopHead h2{font-size:25px;letter-spacing:3px;color:var(--gold)}
+  #shopGold{font-size:17px;font-weight:900;color:var(--gold)}
+  #shopMsg{min-height:22px;margin:6px 0 10px;font-size:13.5px;font-weight:700;color:#ffb09a}
+  .shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+  .shopItem{text-align:left;padding:12px;border-radius:14px;cursor:pointer;color:var(--ink);
+    background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);font-family:inherit}
+  .shopItem:active{transform:scale(.97)}
+  .shopItem .ic{font-size:28px}
+  .shopItem h4{margin:4px 0 3px;font-size:15.5px}
+  .shopItem .attr{font-size:12.5px;line-height:1.55;color:var(--jade);font-weight:700;min-height:38px}
+  .shopItem .price{margin-top:6px;font-size:14px;font-weight:900;color:var(--gold)}
+  .shopItem.owned{border-color:var(--jade);background:rgba(46,230,168,.12);cursor:default}
+  .shopItem.owned .price{color:var(--jade)}
+  .shopItem.cant{opacity:.55}
+  .shopItem.cant .price{color:#ff9a8a}
+  .statsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin-top:12px}
+  .statCell{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12)}
+  .statCell small{display:block;font-size:11.5px;color:var(--dim);font-weight:700}
+  .statCell b{display:block;margin-top:2px;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .statCell b em{font-style:normal;font-size:12px;color:var(--jade)}
+  .shopSec{margin-top:16px;font-size:15px;font-weight:900;letter-spacing:2px;color:var(--gold)}
+  #btnShop.canBuy{border-color:var(--gold);box-shadow:0 0 14px rgba(255,180,70,.55)}
   @media (max-width:640px){.svRow{flex-direction:column;align-items:stretch}
     .svBtns{justify-content:flex-end}}
 </style>
@@ -278,7 +308,8 @@
   <button class="skillBtn" id="btnAtk">⚔️<small>普攻</small></button>
 </div>
 <div class="hud" id="sideBtns">
-  <button class="sideBtn" id="btnShop">🛒 强化</button>
+  <button class="sideBtn" id="btnShop">🛒 商店</button>
+  <button class="sideBtn" id="btnStats">📊 数值</button>
   <button class="sideBtn" id="btnHeal">🧪 药水</button>
   <button class="sideBtn" id="btnRecall">🏠 回城</button>
 </div>
@@ -308,7 +339,7 @@
   <div class="panel">
     <h1 style="font-size:36px">暂停</h1>
     <p class="sub">操作：摇杆/WASD 移动，普攻三段连招，技能按住拖动瞄准。<br>
-    击杀小兵野怪得金币经验，🛒 强化买装备，血少回城补给。</p>
+    击杀小兵野怪得金币经验，🛒 商店买装备，📊 数值看攻击防御，血少回城补给。</p>
     <button class="bigBtn" id="resumeBtn">继续战斗</button><br>
     <button class="ghostBtn" id="btnSavesPause">💾 存档 / 读取存档</button><br>
     <button class="ghostBtn" id="restartBtn1">重新开始</button>
@@ -322,6 +353,17 @@
     <div id="endStats"></div>
     <button class="bigBtn" id="restartBtn2">再来一局</button><br>
     <button class="ghostBtn" id="btnSavesEnd">💾 存档</button>
+  </div>
+</div>
+
+<div id="shopPanel" class="hidden">
+  <div class="shopCard">
+    <div class="shopHead"><h2>🛒 装备商店</h2><div id="shopGold">🪙 0</div></div>
+    <div id="shopMsg">打小兵、野怪、英雄得金币，买装备变强。打开商店时游戏暂停。</div>
+    <div class="shopGrid" id="shopGrid"></div>
+    <div class="shopSec">📊 英雄数值（实时）</div>
+    <div class="statsGrid" id="statsGrid"></div>
+    <button class="ghostBtn svClose" id="btnShopClose">关闭 · 继续战斗</button>
   </div>
 </div>
 
@@ -446,6 +488,13 @@ const ITEMS=[
   {name:'不灭之心',icon:'❤️',cost:1100,hp:650,regen:6},
   {name:'云阙神剑',icon:'🌟',cost:1400,atk:70,crit:0.12,speed:0.4},
 ];
+function itemAttrText(it){ const a=[];
+  if(it.atk)a.push('攻击 +'+it.atk); if(it.hp)a.push('生命 +'+it.hp);
+  if(it.def)a.push('防御 +'+it.def); if(it.crit)a.push('暴击 +'+Math.round(it.crit*100)+'%');
+  if(it.speed)a.push('移速 +'+it.speed); if(it.regen)a.push('回血 +'+it.regen+'/秒');
+  return a.join(' · '); }
+function ownedItems(u){ return Array.isArray(u.items)?u.items:
+  Array.from({length:u.itemIdx||0},(_,i)=>i); }
 const LANES=PURE.lanes();
 const MAP_R=58;
 
@@ -1134,7 +1183,7 @@ function baseUnit(kind,team,name,model,x,z){
     stun:0,slowT:0,slowPct:0,hasteT:0,hastePct:0,shield:0,shieldT:0,
     atkCd:0,anim:{type:'idle',t:0,dur:0.4,combo:0,hitDone:true,target:null},
     comboIdx:0,comboWindow:0,target:null,lane:1,aiT:Math.random()*0.2,retreat:false,
-    lastHitBy:null,lastHitT:-99,regen:0,itemIdx:0,buffDmgT:0,buffMpT:0,recallT:0,
+    lastHitBy:null,lastHitT:-99,regen:0,itemIdx:0,items:[],buffDmgT:0,buffMpT:0,recallT:0,
     walkPhase:Math.random()*6,moving:false,flashT:0,deadT:0,homeX:x,homeZ:z,
     dash:null,invulnT:0,skillCds:[0,0,0,0],order:0,gateLane:-1,aggro:null,camp:null,
     hitFlashMats:model.mats||[]};
@@ -1147,9 +1196,11 @@ function baseUnit(kind,team,name,model,x,z){
 function recalcHero(u){
   const base=CLASSES[u.cls], st=PURE.levelStats(base,u.level);
   let hp=st.maxHp, atk=st.atk, def=st.def, speed=base.speed, crit=base.crit, regen=1.6+u.level*0.22;
-  for(let i=0;i<u.itemIdx;i++){ const it=ITEMS[i];
+  if(!Array.isArray(u.items)) u.items=ownedItems(u);
+  u.itemIdx=u.items.length;
+  u.items.forEach(i=>{ const it=ITEMS[i]; if(!it)return;
     if(it.hp)hp+=it.hp; if(it.atk)atk+=it.atk; if(it.def)def+=it.def;
-    if(it.speed)speed+=it.speed; if(it.crit)crit+=it.crit; if(it.regen)regen+=it.regen; }
+    if(it.speed)speed+=it.speed; if(it.crit)crit+=it.crit; if(it.regen)regen+=it.regen; });
   const ratio=u.maxHp?u.hp/u.maxHp:1;
   u.maxHp=Math.round(hp); u.atk=atk; u.def=def; u.speed=speed; u.crit=crit; u.regen=regen;
   u.maxMp=260+u.level*36;
@@ -1267,13 +1318,19 @@ function gainXp(u,amount){
   u.xp+=amount;
   while(u.level<15&&u.xp>=PURE.xpNeed(u.level)){
     u.xp-=PURE.xpNeed(u.level); u.level++;
-    const oldMax=u.maxHp; recalcHero(u);
+    const oldMax=u.maxHp, oldAtk=u.atk, oldDef=u.def; recalcHero(u);
     u.hp=Math.min(u.maxHp,u.hp+(u.maxHp-oldMax)+u.maxHp*0.12);
     u.mp=Math.min(u.maxMp,u.mp+60);
     spawnParticles(u.group.position.x,1.2,u.group.position.z,42,0xffd76a,
       {speed:2.6,up:5.5,life:0.9,size:2.0});
     shockwave(u.group.position.x,u.group.position.z,0xffd76a,3.2,0.6);
-    if(u.isPlayer){ AudioSys.level(); banner('升级 Lv.'+u.level,'#ffe9a8'); saveAuto(); }
+    if(u.isPlayer){ AudioSys.level(); banner('升级 Lv.'+u.level,'#ffe9a8');
+      const pp=u.group.position;
+      dmgNumber(pp.x,3.6,pp.z,'Lv.'+u.level+' 攻击+'+Math.round(u.atk-oldAtk)+
+        ' 生命+'+(u.maxHp-oldMax)+' 防御+'+(u.def-oldDef).toFixed(1),'#8af0c8',true);
+      feed('⬆️ 升到 Lv.'+u.level+'：攻击 '+Math.round(u.atk)+' · 生命 '+u.maxHp+
+        ' · 防御 '+Math.round(u.def));
+      saveAuto(); }
     if(u.level===4&&u.isPlayer) feed('🌩️ 大招已解锁！');
   }
 }
@@ -1328,18 +1385,23 @@ function killUnit(src,tgt){
   // 经验分享给附近友方英雄
   const xpGain=tgt.kind==='hero'?240+tgt.level*26:tgt.kind==='minion'?58:
     tgt.kind==='monster'?(tgt.camp?tgt.camp.xp:90):tgt.kind==='tower'?170:0;
+  let playerXp=0;
   if(xpGain&&tgt.team!==2||tgt.kind==='monster'){
     G.heroes.forEach(h=>{ if(h.alive&&h.team!==tgt.team&&h.team!==2&&
-      Math.hypot(h.group.position.x-p.x,h.group.position.z-p.z)<17)
-      gainXp(h,xpGain*(h===killerHero?1:0.72)); });
+      Math.hypot(h.group.position.x-p.x,h.group.position.z-p.z)<17){
+      const amt=xpGain*(h===killerHero?1:0.72);
+      if(h.isPlayer)playerXp=amt;
+      gainXp(h,amt); } });
   }
+  const xpFloat=(y,big)=>{ if(playerXp>0)
+    dmgNumber(p.x,y,p.z,'+'+Math.round(playerXp)+' 经验','#8be9ff',!!big); };
   if(tgt.kind==='hero'){
     tgt.deaths++; tgt.respawnT=PURE.respawnTime(tgt.level);
     G.kills[1-tgt.team]++;
     if(killerHero){ killerHero.kills++;
       const gold=300+Math.min(200,tgt.level*14); killerHero.gold+=gold;
       if(killerHero.isPlayer){ AudioSys.kill(); AudioSys.coin();
-        dmgNumber(p.x,3.2,p.z,'+'+gold+' 🪙','#ffd76a',true); }
+        dmgNumber(p.x,3.2,p.z,'+'+gold+' 金币','#ffd76a',true); xpFloat(4.1,true); }
       if(!G.firstBlood){ G.firstBlood=true; banner('一 血','#ffd76a'); }
       else if(killerHero.isPlayer){
         if(G.time-G.multiT<9) G.multiKill++; else G.multiKill=1;
@@ -1355,7 +1417,8 @@ function killUnit(src,tgt){
   }else if(tgt.kind==='minion'){
     if(killerHero){ const gold=tgt.minionKind==='cannon'?95:tgt.minionKind==='ranged'?52:45;
       killerHero.gold+=gold;
-      if(killerHero.isPlayer){ dmgNumber(p.x,2.4,p.z,'+'+gold,'#ffd76a',false);
+      if(killerHero.isPlayer){ dmgNumber(p.x,2.4,p.z,'+'+gold+' 金币','#ffd76a',false);
+        xpFloat(3.2,false);
         if(Math.random()<0.4) AudioSys.coin(); } }
   }else if(tgt.kind==='monster'){
     if(killerHero&&tgt.camp){ killerHero.gold+=tgt.camp.gold;
@@ -1364,9 +1427,12 @@ function killUnit(src,tgt){
       if(tgt.camp.buff==='mp'){ killerHero.buffMpT=70; killerHero.mp=killerHero.maxMp;
         if(killerHero.isPlayer){ banner('雾隐之息 · 回蓝加速','#c89aff'); } }
       if(killerHero.isPlayer){ AudioSys.coin();
-        feed('🐺 击杀'+tgt.name+' +'+tgt.camp.gold+'金币'); } }
+        dmgNumber(p.x,3.0,p.z,'+'+tgt.camp.gold+' 金币','#ffd76a',true);
+        xpFloat(3.9,true);
+        feed('🐺 击杀'+tgt.name+' +'+tgt.camp.gold+'金币 +'+Math.round(playerXp)+'经验'); } }
     tgt.respawnT=48;
   }else if(tgt.kind==='tower'){
+    xpFloat(7.6,true);
     G.towersDown[1-tgt.team]++;
     AudioSys.tower(); G.shake=Math.max(G.shake,0.5);
     G.heroes.forEach(h=>{ if(h.team!==tgt.team) h.gold+=150; });
@@ -1722,9 +1788,10 @@ function heroAI(u,dt){
         castSkill(u,2,dx/L,dz/L);
       if(u.hp/u.maxHp<0.45&&u.cls==='guard'&&u.skillCds[1]<=0) castSkill(u,1,dx/L,dz/L);
     }
-    // 买装备
-    if(u.itemIdx<ITEMS.length&&u.gold>=ITEMS[u.itemIdx].cost){
-      u.gold-=ITEMS[u.itemIdx].cost; u.itemIdx++; recalcHero(u);
+    // 买装备（按顺序买下一件没买的）
+    const nextIdx=ITEMS.findIndex((it,i)=>!ownedItems(u).includes(i));
+    if(nextIdx>=0&&u.gold>=ITEMS[nextIdx].cost){
+      u.gold-=ITEMS[nextIdx].cost; u.items.push(nextIdx); recalcHero(u);
     }
   }
   if(target){
@@ -2254,19 +2321,89 @@ function startRecall(){
 }
 $('btnHeal').addEventListener('click',usePotion);
 $('btnRecall').addEventListener('click',startRecall);
-$('btnShop').addEventListener('click',()=>{
-  const u=G.player; if(!u||!u.alive) return;
-  if(u.itemIdx>=ITEMS.length){ feed('🛒 装备已满级'); return; }
-  const it=ITEMS[u.itemIdx];
-  if(u.gold<it.cost){ feed('🪙 金币不足：'+it.icon+it.name+' 需要 '+it.cost+'（现有 '+Math.floor(u.gold)+'）');
-    return; }
-  u.gold-=it.cost; u.itemIdx++; recalcHero(u);
+/* ================= 商店 / 英雄数值 ================= */
+let shopResume=false;
+function heroStats(u){
+  const base=CLASSES[u.cls];
+  const effSpeed=u.speed*(1+(u.hasteT>0?u.hastePct:0))*(1-(u.slowT>0?u.slowPct:0));
+  return [
+    ['等级','Lv.'+u.level, u.level>=15?'已满级':'经验 '+Math.floor(u.xp)+'/'+PURE.xpNeed(u.level)],
+    ['攻击',Math.round(u.atk*(u.buffDmgT>0?1.18:1)), u.buffDmgT>0?'苍岩之力 +18%':'基础 '+base.atk],
+    ['防御',Math.round(u.def),'减伤 '+Math.round(u.def/(100+u.def)*100)+'%'],
+    ['生命',Math.ceil(u.hp)+' / '+u.maxHp,'回血 '+u.regen.toFixed(1)+'/秒'],
+    ['法力',Math.ceil(u.mp)+' / '+u.maxMp,''],
+    ['移速',effSpeed.toFixed(1), u.slowT>0?'被减速':(u.hasteT>0?'加速中':'')],
+    ['暴击',Math.round(u.crit*100)+'%','暴击伤害 170%'],
+    ['攻速',u.atkSpeed.toFixed(2)+' /秒','射程 '+u.range],
+    ['金币','🪙 '+Math.floor(u.gold),'装备 '+ownedItems(u).length+'/'+ITEMS.length+' 件'],
+    ['战绩',u.kills+' 杀 / '+u.deaths+' 死','助攻 '+u.assists],
+  ];
+}
+function renderStats(){
+  const u=G.player; if(!u)return;
+  $('statsGrid').innerHTML=heroStats(u).map(c=>
+    '<div class="statCell"><small>'+c[0]+'</small><b>'+c[1]+
+    (c[2]?' <em>'+c[2]+'</em>':'')+'</b></div>').join('');
+}
+function renderShop(msg){
+  const u=G.player; if(!u)return;
+  const owned=ownedItems(u);
+  $('shopGold').textContent='🪙 '+Math.floor(u.gold)+' 金币 · 已购 '+owned.length+'/'+ITEMS.length;
+  if(msg!==undefined) $('shopMsg').textContent=msg;
+  const grid=$('shopGrid'); grid.innerHTML='';
+  ITEMS.forEach((it,i)=>{
+    const has=owned.includes(i), cant=!has&&u.gold<it.cost;
+    const b=document.createElement('button');
+    b.className='shopItem'+(has?' owned':cant?' cant':'');
+    b.innerHTML='<div class="ic">'+it.icon+'</div><h4>'+it.name+'</h4>'+
+      '<div class="attr">'+itemAttrText(it)+'</div>'+
+      '<div class="price">'+(has?'✅ 已购买':cant?
+        '🪙 '+it.cost+'（还差 '+Math.ceil(it.cost-u.gold)+'）':
+        '🪙 '+it.cost+' · 点击购买')+'</div>';
+    b.addEventListener('click',()=>buyItem(i));
+    grid.appendChild(b);
+  });
+  renderStats();
+}
+function buyItem(i){
+  const u=G.player, it=ITEMS[i]; if(!u||!it)return;
+  if(ownedItems(u).includes(i)){ renderShop('✅ '+it.name+' 已经买过了，换一件吧。'); return; }
+  if(u.gold<it.cost){
+    renderShop('🪙 金币不足：'+it.icon+it.name+' 需要 '+it.cost+
+      '，你现有 '+Math.floor(u.gold)+'，还差 '+Math.ceil(it.cost-u.gold)+
+      '。去打小兵野怪赚钱。');
+    feed('🪙 金币不足，还差 '+Math.ceil(it.cost-u.gold));
+    return;
+  }
+  const before={atk:u.atk,def:u.def,maxHp:u.maxHp,speed:u.speed,crit:u.crit};
+  u.gold-=it.cost; u.items.push(i); recalcHero(u);
   u.hp=Math.min(u.maxHp,u.hp+(it.hp||0));
-  AudioSys.coin();
-  banner(it.icon+' '+it.name,'#ffe9a8');
-  feed('🛒 购买 '+it.icon+'<b>'+it.name+'</b>');
-  saveAuto();
-});
+  AudioSys.coin(); saveAuto();
+  const diffs=[];
+  if(Math.round(u.atk)!==Math.round(before.atk))diffs.push('攻击 '+Math.round(before.atk)+'→'+Math.round(u.atk));
+  if(u.maxHp!==before.maxHp)diffs.push('生命上限 '+before.maxHp+'→'+u.maxHp);
+  if(Math.round(u.def)!==Math.round(before.def))diffs.push('防御 '+Math.round(before.def)+'→'+Math.round(u.def));
+  if(u.speed!==before.speed)diffs.push('移速 '+before.speed.toFixed(1)+'→'+u.speed.toFixed(1));
+  if(u.crit!==before.crit)diffs.push('暴击 '+Math.round(before.crit*100)+'%→'+Math.round(u.crit*100)+'%');
+  renderShop('✅ 买到 '+it.icon+it.name+'！'+(diffs.length?diffs.join(' · '):itemAttrText(it)));
+  feed('🛒 购买 '+it.icon+'<b>'+it.name+'</b> '+itemAttrText(it));
+}
+function openShop(){
+  if(!G.player||(G.state!=='playing'&&G.state!=='paused'))return;
+  shopResume=G.state==='playing';
+  if(shopResume)G.state='paused';
+  renderShop('打小兵、野怪、英雄得金币，买装备变强。打开商店时游戏暂停。');
+  $('shopPanel').classList.remove('hidden');
+}
+function closeShop(){
+  $('shopPanel').classList.add('hidden');
+  if(shopResume&&G.state==='paused')G.state='playing';
+  shopResume=false;
+}
+$('btnShop').addEventListener('click',openShop);
+$('btnStats').addEventListener('click',openShop);
+$('btnShopClose').addEventListener('click',closeShop);
+$('shopPanel').addEventListener('click',e=>{if(e.target.id==='shopPanel')closeShop()});
 
 /* ================= HUD / 小地图 ================= */
 const skillBtns=[$('btnS1'),$('btnS2'),$('btnS3'),$('btnUlt')];
@@ -2296,8 +2433,12 @@ function updateHUD(dt){
   $('blueKills').textContent=G.kills[0]; $('redKills').textContent=G.kills[1];
   $('blueTowers').textContent=G.towersDown[0]; $('redTowers').textContent=G.towersDown[1];
   $('timer').textContent=PURE.fmtTime(G.time);
-  $('btnShop').textContent=u.itemIdx<ITEMS.length?
-    '🛒 '+ITEMS[u.itemIdx].icon+ITEMS[u.itemIdx].cost:'🛒 满装';
+  const ownedN=ownedItems(u).length;
+  const canBuy=ITEMS.some((it,i)=>!ownedItems(u).includes(i)&&u.gold>=it.cost);
+  $('btnShop').textContent=ownedN>=ITEMS.length?'🛒 满装':
+    '🛒 商店 🪙'+Math.floor(u.gold);
+  $('btnShop').classList.toggle('canBuy',canBuy);
+  if(!$('shopPanel').classList.contains('hidden'))renderStats();
   $('btnHeal').textContent=potionCd>0?'🧪 '+Math.ceil(potionCd)+'s':'🧪 药水';
   u.clsDef.skills.forEach((sk,i)=>{
     const cd=u.skillCds[i], locked=i===3&&u.level<4;
@@ -2420,6 +2561,7 @@ function endMatch(winner){
   setTimeout(()=>$('endScreen').classList.remove('hidden'),1600);
 }
 function togglePause(force){
+  if(!$('shopPanel').classList.contains('hidden')){ closeShop(); return; }
   if(!$('savePanel').classList.contains('hidden')){ closeSavePanel(); return; }
   if(G.state==='playing'&&(force===true||force===undefined)){
     G.state='paused'; $('pauseScreen').classList.remove('hidden');
@@ -2437,7 +2579,7 @@ function saveSnapshot(){
       waveNum:G.waveNum,waveT:G.waveT,firstBlood:G.firstBlood},
     potionCd:potionCd,
     heroes:G.heroes.map(h=>({cls:h.cls,team:h.team,name:h.name,lane:h.lane,
-      isPlayer:!!h.isPlayer,level:h.level,xp:h.xp,gold:h.gold,itemIdx:h.itemIdx,
+      isPlayer:!!h.isPlayer,level:h.level,xp:h.xp,gold:h.gold,itemIdx:ownedItems(h).length,items:ownedItems(h).slice(),
       hp:h.hp,mp:h.mp,kills:h.kills,deaths:h.deaths,assists:h.assists,
       alive:h.alive,respawnT:h.respawnT,buffDmgT:h.buffDmgT,buffMpT:h.buffMpT,
       skillCds:h.skillCds.slice(),
@@ -2498,7 +2640,10 @@ function applySave(d){
     if(!h)return;
     h.level=PURE.clamp(s.level|0,1,15);h.xp=Math.max(0,svNum(s.xp,0));
     h.gold=Math.max(0,svNum(s.gold,0));
-    h.itemIdx=PURE.clamp(s.itemIdx|0,0,ITEMS.length);
+    h.items=Array.isArray(s.items)?
+      [...new Set(s.items.map(v=>v|0).filter(v=>v>=0&&v<ITEMS.length))]:
+      Array.from({length:PURE.clamp(s.itemIdx|0,0,ITEMS.length)},(_,k)=>k);
+    h.itemIdx=h.items.length;
     recalcHero(h);
     h.mp=PURE.clamp(svNum(s.mp,h.maxMp),0,h.maxMp);
     h.kills=s.kills|0;h.deaths=s.deaths|0;h.assists=s.assists|0;
