@@ -302,6 +302,8 @@ html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
 
 <section id="scr-friend" class="screen">
   <div class="card setup"><h2>好 友 联 机</h2>
+    <div class="field"><label>你的昵称（朋友那边会看到这个名字）</label>
+      <div class="row"><input type="text" id="friend-name" maxlength="16" placeholder="如 小明" style="flex:1"><button class="btn" id="friend-name-random">🎲 随机</button></div></div>
     <div class="field"><label>创建房间 · 我执</label><div class="seg" id="seg-ocolor"><button data-v="r" class="sel">🔴 红方</button><button data-v="b">⚫ 黑方</button></div></div>
     <div class="field"><label>每方用时</label><div class="seg" id="seg-omin"><button data-v="0">不限时</button><button data-v="10" class="sel">10 分钟</button><button data-v="20">20 分钟</button><button data-v="30">30 分钟</button></div></div>
     <button class="btn primary" id="room-create">创建房间</button>
@@ -847,9 +849,14 @@ const AudioSys=(()=>{
 
 /* ================= 全局状态 ================= */
 const $=id=>document.getElementById(id);
+function randomGuestName(){return "棋友"+String(Math.floor(1000+Math.random()*9000));}
 const store={
-  get name(){return localStorage.getItem("xq-name")||"刘洋";},
-  set name(v){localStorage.setItem("xq-name",v);},
+  get name(){ let n=localStorage.getItem("xq-name");
+    if(!n){ n=randomGuestName(); localStorage.setItem("xq-name",n); }
+    return n; },
+  set name(v){ localStorage.setItem("xq-name",v);
+    localStorage.setItem("xq-name-confirmed","1"); },
+  get nameConfirmed(){return localStorage.getItem("xq-name-confirmed")==="1";},
   stats(){return JSON.parse(localStorage.getItem("xq-stats")||'{"w":0,"l":0,"d":0,"history":[]}');},
   saveStats(s){localStorage.setItem("xq-stats",JSON.stringify(s));}
 };
@@ -936,10 +943,11 @@ function renderBars(){
   const topName=G.mode==="online"?G.oppName:(G.mode==="ai"?"电脑 · "+({easy:"简单",medium:"中等",hard:"困难",hell:"地狱"}[G.diff]):"对手");
   const topOnline=G.mode==="online"?(G.online.role==="host"?G.online.guestOnline:G.online.hostOnline):null;
   const myOnline=G.mode==="online"?G.online.connected:null;
-  const sig=[topColor,topName,topOnline,myOnline,G.myColor,store.name].join("|");
+  const myName=(G.mode==="online"&&G.myServerName)?G.myServerName:store.name;
+  const sig=[topColor,topName,topOnline,myOnline,G.myColor,myName].join("|");
   if(sig!==barSig){ barSig=sig;
     $("bar-top").innerHTML=barHTML(topColor,topName,topOnline);
-    $("bar-bottom").innerHTML=barHTML(G.myColor,store.name,myOnline);
+    $("bar-bottom").innerHTML=barHTML(G.myColor,myName,myOnline);
   }else{ /* 只更新时钟文字, 避免每250ms重建DOM */
     const ct=$("bar-top").querySelector(".clock"),cb=$("bar-bottom").querySelector(".clock");
     if(ct){ct.textContent=fmtClock(G.clocks[topColor]);
@@ -1612,7 +1620,27 @@ const WS_URL="wss://yang-space-web.go.altare.global/ws";
 let onlineSetup={color:"r",minutes:10};
 seg("seg-ocolor",v=>onlineSetup.color=v);
 seg("seg-omin",v=>onlineSetup.minutes=+v);
-$("m-friend").onclick=()=>{AudioSys.ensure();show("scr-friend");};
+/* 首次联机先确认昵称: 默认随机游客名, 不再写死任何人的名字 */
+function ensureNickname(cb){
+  if(store.nameConfirmed){ cb(); return; }
+  modal(`<h2>🪪 设置你的昵称</h2>
+    <p style="text-align:center;opacity:.85">联机时朋友会看到这个名字</p>
+    <div class="field" style="margin-top:12px"><label>昵称</label>
+    <div class="row"><input type="text" id="nick-input" maxlength="16" value="${esc(store.name)}" style="flex:1">
+    <button class="btn" id="nick-random">🎲 随机</button></div></div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="btn primary" id="nick-ok">就用这个</button>
+    <button class="btn" onclick="closeModal()">取消</button></div>`);
+  $("nick-random").onclick=()=>{ $("nick-input").value=randomGuestName(); };
+  $("nick-ok").onclick=()=>{ const v=$("nick-input").value.trim()||randomGuestName();
+    store.name=v; syncNameInputs(); closeModal(); renderBars(); cb(); };
+}
+function syncNameInputs(){ const f=$("friend-name"); if(f)f.value=store.name; }
+$("friend-name-random").onclick=()=>{ $("friend-name").value=randomGuestName(); };
+$("friend-name").addEventListener("change",()=>{ const v=$("friend-name").value.trim();
+  if(v){ store.name=v; renderBars(); } });
+$("m-friend").onclick=()=>{AudioSys.ensure();syncNameInputs();show("scr-friend");
+  if(!store.nameConfirmed)ensureNickname(()=>{});};
 function connectWS(onOpen){
   if(G.online.ws&&G.online.ws.readyState===1){onOpen&&onOpen();return;}
   toast("正在连接联机服务器…");
@@ -1639,19 +1667,25 @@ function enterOnlineGame(){
   $("chatlog").innerHTML="";
   show("scr-game"); render();
 }
-$("room-create").onclick=()=>{
+function applyFriendName(){ const v=$("friend-name").value.trim();
+  if(v)store.name=v; }
+$("room-create").onclick=()=>{ applyFriendName(); ensureNickname(()=>{
   G.minutes=onlineSetup.minutes;
   connectWS(()=>sendWS({t:"xq-create",color:onlineSetup.color,name:store.name,minutes:onlineSetup.minutes}));
-};
+});};
 $("room-join").onclick=()=>{
   const code=$("join-code").value.trim().toUpperCase();
   if(code.length!==6){toast("请输入6位邀请码");return;}
-  connectWS(()=>sendWS({t:"xq-join",code,name:store.name}));
+  applyFriendName(); ensureNickname(()=>{
+    connectWS(()=>sendWS({t:"xq-join",code,name:store.name}));
+  });
 };
 $("m-match").onclick=()=>{
   AudioSys.ensure();
   modal(`<h2>🌐 在线匹配</h2>
-    <div class="field"><label>每方用时</label><div class="seg" id="seg-mmin">
+    <div class="field"><label>你的昵称（对手会看到）</label>
+    <input type="text" id="match-name" maxlength="16" value="${esc(store.name)}"></div>
+    <div class="field" style="margin-top:12px"><label>每方用时</label><div class="seg" id="seg-mmin">
     <button data-v="0">不限时</button><button data-v="10" class="sel">10 分钟</button>
     <button data-v="20">20 分钟</button><button data-v="30">30 分钟</button></div></div>
     <p id="match-state" style="text-align:center;margin:14px 0;opacity:.85">选择用时后开始匹配</p>
@@ -1660,6 +1694,7 @@ $("m-match").onclick=()=>{
     <button class="btn" id="match-cancel">取消</button></div>`);
   let mins=10; seg("seg-mmin",v=>mins=+v);
   $("match-start").onclick=()=>{
+    const nv=$("match-name").value.trim(); if(nv)store.name=nv;
     G.minutes=mins; G.online.matching=true;
     $("match-state").innerHTML="⏳ 正在扫描对手…<div class=\"matchscan\"></div>";
     connectWS(()=>sendWS({t:"xq-match",name:store.name,minutes:mins}));
@@ -1685,7 +1720,9 @@ function handleWS(msg){
     G.lastMove=msg.lastMove; G.minutes=msg.minutes;
     G.clocks=msg.clocks||{r:null,b:null};
     G.online.guestJoined=msg.guestJoined; G.online.hostOnline=msg.hostOnline; G.online.guestOnline=msg.guestOnline;
-    G.oppName=(G.online.role==="host"?msg.guestName:msg.hostName)||"等待好友";
+    G.oppName=msg.oppName||(G.online.role==="host"?msg.guestName:msg.hostName)||"等待好友";
+    if(msg.myName&&msg.myName!==store.name){ /* 服务器按连接存的我的昵称, 以它为准显示 */
+      G.myServerName=msg.myName; }
     $("room-code").textContent=msg.code;
     $("room-state").textContent=msg.guestJoined?"好友已加入，对局进行中":"等待好友输入邀请码加入…";
     if(msg.moves.length>prevMoves&&msg.lastMove){
@@ -1854,14 +1891,16 @@ $("m-profile").onclick=()=>{
     <button class="btn primary" id="profile-save">保存</button>
     <button class="btn" onclick="closeModal()">关闭</button></div>`);
   $("profile-save").onclick=()=>{ const v=$("profile-name").value.trim();
-    if(v)store.name=v; closeModal(); toast("昵称已保存"); renderBars(); };
+    if(v)store.name=v; syncNameInputs(); closeModal(); toast("昵称已保存"); renderBars(); };
 };
 /* 初始化: 邀请链接 / 断线恢复 */
 (function init(){
   document.addEventListener("pointerdown",()=>AudioSys.ensure(),{once:true});
   const m=location.search.match(/[?&]room=([A-Za-z0-9]{6})/);
   if(m){ show("scr-friend"); $("join-code").value=m[1].toUpperCase();
-    toast("已填入邀请码，点「加入」开始对战"); }
+    toast("已填入邀请码，点「加入」开始对战");
+    if(!store.nameConfirmed)ensureNickname(()=>{}); }
+  syncNameInputs();
   render();
 })();
 </script>

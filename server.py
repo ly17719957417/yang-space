@@ -584,9 +584,15 @@ class XqRoom:
 
 
 def broadcast_xq(room):
-    msg = room.state()
-    for c in (room.host_conn, room.guest_conn):
+    # 按连接个性化: 每人收到自己的 myName 和对方的 oppName,
+    # 昵称按 host/guest 分开存, 互不覆盖
+    base = room.state()
+    for role, c in (("host", room.host_conn), ("guest", room.guest_conn)):
         if c is not None:
+            msg = dict(base)
+            msg["myName"] = room.name_of(role)
+            msg["oppName"] = room.name_of(
+                "guest" if role == "host" else "host")
             send_json(c, msg)
 
 
