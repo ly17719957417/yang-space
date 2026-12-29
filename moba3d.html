@@ -30,9 +30,9 @@
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     box-shadow:0 8px 28px rgba(0,0,0,.38)}
   /* 小地图 */
-  #minimapWrap{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
+  #minimapWrap{top:calc(54px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
     padding:5px;border-radius:16px}
-  #minimap{display:block;width:118px;height:118px;border-radius:12px}
+  #minimap{display:block;width:104px;height:104px;border-radius:12px}
   /* 顶部比分 */
   #scoreBar{top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     display:flex;align-items:center;gap:10px;padding:6px 16px;border-radius:999px;
@@ -66,7 +66,7 @@
   #targetHp{background:linear-gradient(90deg,#ff5a4e,#ff9a5c)}
   /* 左下状态 */
   #status{left:calc(10px + env(safe-area-inset-left));
-    bottom:calc(148px + env(safe-area-inset-bottom));width:min(238px,40vw);padding:9px 12px}
+    bottom:calc(140px + env(safe-area-inset-bottom));width:min(214px,36vw);padding:8px 11px}
   #status .row{display:flex;align-items:center;gap:8px}
   #avatar{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;
     font-size:19px;background:radial-gradient(circle at 35% 30%,#ffe9bb,#d98a2b 72%);
@@ -80,7 +80,7 @@
   #statLine{margin-top:5px;font-size:12px;color:var(--dim);display:flex;gap:10px;flex-wrap:wrap}
   #statLine b{color:var(--gold)}
   /* 连击 */
-  #combo{right:calc(16px + env(safe-area-inset-right));top:34%;text-align:right;opacity:0;
+  #combo{right:calc(128px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));text-align:right;opacity:0;
     transition:opacity .2s}
   #comboNum{font-size:40px;font-weight:900;color:var(--gold);
     text-shadow:0 0 18px rgba(255,150,40,.8),0 3px 10px rgba(0,0,0,.8)}
@@ -96,8 +96,8 @@
     background:radial-gradient(circle at 35% 30%,rgba(255,240,200,.95),rgba(217,138,43,.9));
     box-shadow:0 6px 18px rgba(0,0,0,.45)}
   /* 技能按钮簇 */
-  #skills{right:calc(14px + env(safe-area-inset-right));
-    bottom:calc(14px + env(safe-area-inset-bottom));width:216px;height:196px;pointer-events:none}
+  #skills{right:calc(12px + env(safe-area-inset-right));
+    bottom:calc(12px + env(safe-area-inset-bottom));width:230px;height:168px;pointer-events:none}
   .skillBtn{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.4);
     color:#fff;font-weight:800;cursor:pointer;pointer-events:auto;overflow:hidden;
     display:grid;place-items:center;text-align:center;line-height:1.15;
@@ -106,24 +106,25 @@
   .skillBtn .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;
     background:rgba(0,0,0,.55);color:#fff}
   .skillBtn small{display:block;font-size:10px;font-weight:700;opacity:.95}
-  #btnAtk{right:0;bottom:0;width:92px;height:92px;font-size:30px;
+  #btnAtk{right:0;bottom:0;width:88px;height:88px;font-size:28px;
     background:radial-gradient(circle at 35% 30%,#ffd98a,#e08a2e 75%)}
-  #btnS1{right:104px;bottom:6px;width:62px;height:62px;font-size:22px;
+  #btnS1{right:96px;bottom:2px;width:58px;height:58px;font-size:21px;
     background:radial-gradient(circle at 35% 30%,#8be9ff,#1d7fd6 78%)}
-  #btnS2{right:76px;bottom:84px;width:62px;height:62px;font-size:22px;
+  #btnS2{right:100px;bottom:70px;width:58px;height:58px;font-size:21px;
     background:radial-gradient(circle at 35% 30%,#b6ffe2,#0f9d74 78%)}
-  #btnS3{right:8px;bottom:104px;width:62px;height:62px;font-size:22px;
+  #btnS3{right:16px;bottom:98px;width:58px;height:58px;font-size:21px;
     background:radial-gradient(circle at 35% 30%,#d9b6ff,#6d3fd6 78%)}
-  #btnUlt{right:142px;bottom:76px;width:68px;height:68px;font-size:24px;
+  #btnUlt{right:164px;bottom:58px;width:62px;height:62px;font-size:23px;
     border-color:var(--gold);
     background:radial-gradient(circle at 35% 30%,#ffe9a8,#ff7a3c 60%,#d63a2e 90%);
     box-shadow:0 0 22px rgba(255,150,40,.65)}
-  #btnDodge{right:150px;bottom:8px;width:52px;height:52px;font-size:19px;
+  #btnDodge{right:164px;bottom:4px;width:48px;height:48px;font-size:18px;
     background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(90,120,130,.75))}
   /* 右中功能按钮 */
-  #sideBtns{right:calc(12px + env(safe-area-inset-right));top:38%;
-    display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-  .sideBtn{padding:8px 12px;border-radius:12px;border:1px solid var(--line);
+  #sideBtns{right:calc(10px + env(safe-area-inset-right));
+    top:calc(56px + env(safe-area-inset-top));
+    display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+  .sideBtn{padding:7px 11px;border-radius:11px;border:1px solid var(--line);white-space:nowrap;
     background:var(--glass);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;
     backdrop-filter:blur(10px)}
   .sideBtn:active{transform:scale(.95)}
@@ -183,10 +184,21 @@
     #rotate.dismissed{display:none}
   }
   @media (max-height:500px){
-    #minimap{width:88px;height:88px}
-    #status{bottom:calc(138px + env(safe-area-inset-bottom));width:min(210px,38vw);padding:7px 10px}
-    #skills{transform:scale(.88);transform-origin:bottom right}
-    #joyBase{width:104px;height:104px}
+    #minimapWrap{top:calc(50px + env(safe-area-inset-top))}
+    #minimap{width:76px;height:76px}
+    #status{bottom:calc(122px + env(safe-area-inset-bottom));width:min(196px,34vw);padding:6px 9px}
+    #avatar{width:28px;height:28px;font-size:15px}
+    #pname{font-size:13px} #statLine{font-size:11px;gap:7px;margin-top:3px}
+    .bar{height:8px;margin-top:3px} .bar.small{height:5px}
+    #skills{transform:scale(.84);transform-origin:bottom right}
+    #joyBase{left:calc(18px + env(safe-area-inset-left));width:102px;height:102px;
+      bottom:calc(14px + env(safe-area-inset-bottom))}
+    #joyKnob{width:46px;height:46px}
+    #sideBtns{top:calc(54px + env(safe-area-inset-top));gap:5px}
+    .sideBtn{padding:6px 10px;font-size:12px}
+    .iconBtn{width:36px;height:36px;font-size:16px}
+    #scoreBar{font-size:14px;padding:5px 13px}
+    #feed{top:calc(50px + env(safe-area-inset-top));font-size:12px}
     .panel{padding:16px}
   }
 
@@ -508,7 +520,7 @@ const amb=new THREE.AmbientLight(0xffffff,0.22); scene.add(amb);
   const skyGeo=new THREE.SphereGeometry(260,24,14);
   const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     uniforms:{top:{value:new THREE.Color(0x2e7fb8)},mid:{value:new THREE.Color(0x9fd4c8)},
-      bot:{value:new THREE.Color(0xffe0b0)}},
+      bot:{value:new THREE.Color(0xbfe0c8)}},
     vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader:'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP;'+
       'void main(){ float h=normalize(vP).y; vec3 c=h>0.18? mix(mid,top,smoothstep(0.18,0.75,h))'+
@@ -571,11 +583,15 @@ function groundTexture(){
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(124,124),
     new THREE.MeshStandardMaterial({map:groundTexture(),roughness:0.95}));
   ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  // 地图外围草原（相机在边缘时不露出天空底色）
+  const outer=new THREE.Mesh(new THREE.CircleGeometry(240,40),
+    MAT.std(0x47784e,1));
+  outer.rotation.x=-Math.PI/2; outer.position.y=-0.08; scene.add(outer);
   // 地图外围远山
   const mMat=MAT.std(0x3d6a58,1), snowMat=MAT.std(0xeaf4f2,0.9);
-  for(let i=0;i<42;i++){ const a=i/42*Math.PI*2, r=86+Math.random()*26;
-    const h=16+Math.random()*22;
-    const m=new THREE.Mesh(new THREE.ConeGeometry(13+Math.random()*10,h,6),mMat);
+  for(let i=0;i<42;i++){ const a=i/42*Math.PI*2, r=122+Math.random()*34;
+    const h=15+Math.random()*18;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*10,h,6),mMat);
     m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r); m.rotation.y=Math.random()*3; scene.add(m);
     const s=new THREE.Mesh(new THREE.ConeGeometry(4.4,h*0.32,6),snowMat);
     s.position.set(m.position.x,h-h*0.16-1,m.position.z); scene.add(s);
@@ -1144,14 +1160,25 @@ function createHero(clsKey,team,name,overrides,lane,isPlayer){
   const def=Object.assign({},CLASSES[clsKey],overrides||{});
   const model=buildHeroModel(def);
   if(model.ring) model.ring.material.color.set(TEAM_COLOR[team]);
-  const bx=team===0?-46:46, bz=team===0?46:-46;
-  const off=(G.heroes.filter(h=>h.team===team).length-1)*3.2;
-  const u=baseUnit('hero',team,name||def.name,model,bx+off*0.7,bz-off*0.7);
+  const idx=G.heroes.filter(h=>h.team===team).length;
+  // 出生在水晶朝地图中心一侧三人并排，绝不与水晶重叠
+  const dir=team===0?1:-1;
+  const spawnOff=[[-40.5,40.5],[-44,36.5],[-36.5,44]][idx]||[-40.5,40.5];
+  const u=baseUnit('hero',team,name||def.name,model,spawnOff[0]*dir,spawnOff[1]*dir);
   u.cls=clsKey; u.clsDef=def; u.lane=lane; u.isPlayer=!!isPlayer;
   u.range=def.range; u.atkSpeed=def.atkSpeed; u.radius=0.58;
   u.gold=isPlayer?420:380; u.mp=u.maxMp;
   recalcHero(u); u.hp=u.maxHp; u.mp=u.maxMp;
   makeHpBar(u,1.75); u.hpSprite.position.y=2.85;
+  if(isPlayer){
+    u.group.scale.setScalar(1.14);
+    const marker=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.72,4),
+      MAT.glow(0xffd76a,2.0));
+    marker.rotation.x=Math.PI; marker.position.y=3.65; u.group.add(marker);
+    u.playerMarker=marker;
+    if(model.ring){ model.ring.scale.setScalar(1.45);
+      model.ring.material.color.set(0xffd76a); model.ring.material.opacity=0.9; }
+  }
   G.heroes.push(u);
   return u;
 }
@@ -2013,7 +2040,7 @@ function updateUnit(u,dt){
       u.recallT-=dt; u.moving=false;
       spawnParticles(p.x,0.3,p.z,2,0x7ae0ff,{speed:1.6,up:3.4,life:0.6,size:1.6,gravity:2});
       if(u.recallT<=0){
-        p.x=homeX+(u.team===0?3.4:-3.4); p.z=homeZ+(u.team===0?-3.4:3.4);
+        p.x=homeX+(u.team===0?6.2:-6.2); p.z=homeZ+(u.team===0?-6.2:6.2);
         spawnParticles(p.x,1.2,p.z,46,0x7ae0ff,{speed:3.4,up:4.6,life:0.8,size:1.9});
         if(u.isPlayer) feed('🏠 已回城补给');
       }
@@ -2032,7 +2059,7 @@ function respawnUnit(u){
   u.group.visible=true; u.model.body.rotation.x=0; u.group.rotation.z=0;
   u.group.position.y=0;
   if(u.kind==='hero'){
-    const homeX=u.team===0?-46:46, homeZ=u.team===0?46:-46;
+    const homeX=u.homeX, homeZ=u.homeZ;
     u.group.position.set(homeX,0,homeZ);
     u.retreat=false;
     spawnParticles(homeX,1.4,homeZ,44,TEAM_COLOR[u.team],
@@ -2349,7 +2376,7 @@ function setupMatch(){
   ENEMY_DEFS.forEach(d=>createHero(d.cls,1,d.name,d,d.lane,false));
   refreshSkillButtons();
   const p=G.player.group.position;
-  G.camPos.set(p.x,27,p.z+16.5);
+  G.camPos.set(p.x,29,Math.min(p.z+16.5,62));
   camera.position.copy(G.camPos);
   $('respawn').style.display='none';
 }
@@ -2544,7 +2571,7 @@ function applySave(d){
     if(wrap.children[i])wrap.children[i].classList.toggle('sel',key===G.selectedCls)});
   refreshSkillButtons();
   const p=G.player.group.position;
-  G.camPos.set(p.x,27,p.z+16.5);camera.position.copy(G.camPos);
+  G.camPos.set(p.x,29,Math.min(p.z+16.5,62));camera.position.copy(G.camPos);
   $('respawn').style.display=G.player.alive?'none':'grid';
 }
 function loadSave(slot){
@@ -2709,6 +2736,11 @@ function loop(now){
   G.units.forEach(unit=>{
     if(G.state==='playing'||G.state==='menu'||G.state==='ended')
       animateUnit(unit,dt,elapsed);
+    if(unit.playerMarker){
+      unit.playerMarker.visible=unit.alive;
+      unit.playerMarker.position.y=3.65+Math.sin(elapsed*3.2)*0.16;
+      unit.playerMarker.rotation.y=elapsed*2.2;
+    }
     if(unit.hpSprite){
       unit.hpSprite.visible=unit.alive&&(unit.kind!=='hero'||unit.hp<unit.maxHp||unit.isPlayer);
       if(unit.alive) drawHpBar(unit);
@@ -2728,8 +2760,12 @@ function loop(now){
       lx=p.x; ly=1.6; lz=p.z;
     }else{
       const zoom=G.cineT>0?0.7:1;
-      tx=p.x; ty=27*zoom+2; tz=p.z+16.5*zoom;
-      lx=p.x; ly=0.6; lz=p.z-2.2;
+      // 相机不越出地图南缘太多：靠近边缘时收回 z 偏移、抬高高度，避免钻进远山/露出地图外
+      const wantZ=p.z+16.5*zoom, capZ=62;
+      tz=Math.min(wantZ,capZ);
+      ty=(27+Math.max(0,wantZ-capZ)*1.15)*zoom+2;
+      tx=PURE.clamp(p.x,-56,56);
+      lx=p.x; ly=0.6; lz=p.z-1.4;
     }
     const k=1-Math.pow(0.0018,rawDt);
     G.camPos.x+=(tx-G.camPos.x)*k;
