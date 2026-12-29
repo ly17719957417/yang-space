@@ -268,6 +268,7 @@ function limb(parent,x,y,z,r,len,mat){const p=new THREE.Group();p.position.set(x
  const m=part(p,CAP(r,len),mat,0,-len/2-r*.35,0);m.scale.set(1,1,.88);return p}
 // ---------- city ----------
 const colliders=[]; // {x,z,r}
+let activeMapId='city'; // v15 current map world
 const flamePts=[];
 let skyMat=null;
 function ground(){
@@ -686,14 +687,14 @@ scene.traverse(o=>{if(o.isPointLight)cityLights.push(o)});
 let lastPerf=0,fpsNow=0,fpsEMA=60,lowFpsT=0,adaptCd=0,fpsAcc=0;
 function perfTick(force=false){const now=performance.now();
  if(!force&&now-lastPerf<250)return;lastPerf=now;
- for(const r of staticRoots){
+ for(const r of staticRoots){if(activeMapId!=='city'){r.root.visible=false;continue}
   const d=Math.hypot(player.pos.x-r.x,player.pos.z-r.z)-r.radius*.55;
   const st=r.always?(d<Q.detail?2:1):d>Q.hide?0:d<Q.detail?2:1;
   if(st!==r.state){r.state=st;r.root.visible=st>0;
    for(const m of r.small)m.visible=st===2;
    for(const m of r.casters)m.castShadow=st===2}}
  cityLights.sort((a,b)=>a.position.distanceToSquared(player.pos)-b.position.distanceToSquared(player.pos));
- cityLights.forEach((l,i)=>l.visible=i<Q.lights)}
+ cityLights.forEach((l,i)=>l.visible=activeMapId==='city'&&i<Q.lights)}
 function applyQuality(name,manual=false,quiet=false){if(!QUALITY[name])return;
  qName=name;Q=QUALITY[name];
  if(manual){qManual=true;try{localStorage.setItem('cq-quality',name)}catch(e){}}
@@ -1269,7 +1270,7 @@ const ZONE_CAPS={safe:0,route:1,north:4,east:3,west:3,boss:1,field:6};
 const RESPAWN_DELAY={normal:26,elite:45,boss:60};
 let respawnBudgetT=0;
 function inSafeZone(pos){return Math.hypot(pos.x-SAFE_ZONE.x,pos.z-SAFE_ZONE.z)<SAFE_ZONE.r}
-function inQuestRoute(pos){return Math.abs(pos.x)<QUEST_ROUTE.halfW&&pos.z>QUEST_ROUTE.zMin&&pos.z<QUEST_ROUTE.zMax}
+function inQuestRoute(pos){return activeMapId==='city'&&Math.abs(pos.x)<QUEST_ROUTE.halfW&&pos.z>QUEST_ROUTE.zMin&&pos.z<QUEST_ROUTE.zMax}
 function zoneOf(pos,boss=false){if(boss)return'boss';if(inSafeZone(pos))return'safe';
  if(inQuestRoute(pos))return'route';if(pos.z<-12)return'north';return pos.x>=0?'east':'west'}
 function aliveInZone(zone){let n=0;for(const e of monsters)if(!e.dead&&e.zone===zone)n++;return n}
@@ -1344,7 +1345,7 @@ function spawnDrop(e){while(drops.length>14){const old=drops.shift();scene.remov
   lbl.innerHTML=`<span style="color:#ffd76a">${name}</span>`;document.body.appendChild(lbl);
   drops.push({mesh:g,lbl,name,pos:g.position.clone(),t:0})}}
 function updateDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;
-  d.mesh.position.y=.55+Math.sin(d.t*3.2)*.16;d.mesh.rotation.y+=dt*2.4;
+  d.mesh.position.y=groundH(d.pos.x,d.pos.z)+.55+Math.sin(d.t*3.2)*.16;d.mesh.rotation.y+=dt*2.4;
   const v=d.pos.clone().setY(1.35).project(camera);
   const dDist=d.pos.distanceTo(player.pos);
   d.lbl.style.display=(v.z>1||dDist>19)?'none':'block';
@@ -1405,7 +1406,7 @@ function damagePlayer(amount){if(player.deadT>0)return;
 // ---------- animation ----------
 function animHumanoid(h,e,dt,moving,speedK=1){const t=performance.now()/1000;
  if(e.deadT>0){const k=clamp(1-e.deadT/1.4,0,1);h.root.rotation.x=-k*Math.PI/2.15;h.root.position.y=Math.sin(k*Math.PI)*.25;return}
- h.root.rotation.x=0;h.root.position.y=0;
+ h.root.rotation.x=0;h.root.position.y=0;h._bobY=0;
  const sw=moving?Math.sin(e.phase)*.78:Math.sin(t*1.7+e.phase)*.05;
  const bob=moving?Math.abs(Math.sin(e.phase))*.11:Math.sin(t*1.9+e.phase)*.025;
  h.hips.position.y=.98+bob;h.hips.rotation.y=moving?Math.sin(e.phase)*.15:0;
@@ -1463,7 +1464,7 @@ function animHumanoid(h,e,dt,moving,speedK=1){const t=performance.now()/1000;
  if(h.tailSegs)h.tailSegs.forEach((s,i)=>{s.rotation.y=Math.sin(t*2.4-i*.7)*.32;s.rotation.x=Math.sin(t*1.8-i*.5)*.1})}
 function animQuad(q,e,dt,moving){const t=performance.now()/1000;
  if(e.deadT>0){const k=clamp(1-e.deadT/1.4,0,1);q.root.rotation.z=k*Math.PI/2.1;q.root.position.y=Math.sin(k*Math.PI)*.2;return}
- q.root.rotation.z=0;q.root.position.y=moving?Math.abs(Math.sin(e.phase*2))*.07:0;
+ q.root.rotation.z=0;q.root.position.y=moving?Math.abs(Math.sin(e.phase*2))*.07:0;q._bobY=q.root.position.y;
  q.body.rotation.x=moving?Math.sin(e.phase*2)*.045:Math.sin(t*1.8+e.phase)*.02;
  q.headG.rotation.x=e.atkT>0?Math.sin((1-e.atkT/.42)*Math.PI)*.55:(moving?.08:Math.sin(t*1.1+e.phase)*.07);
  if(q.jaw)q.jaw.rotation.x=e.atkT>0?Math.sin((1-e.atkT/.42)*Math.PI)*.5:.06;
@@ -1506,11 +1507,14 @@ try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=DEF_SAVE(),o=JSON.p
   daily:{...d.daily,...o.daily},season:{...d.season,...o.season},mount:{...d.mount,...o.mount},pvp:{...d.pvp,...o.pvp},
   audio:{...d.audio,...(o.audio||{})},exploredMaps:{...d.exploredMaps,...(o.exploredMaps||{})},chests:o.chests||{},caves:o.caves||{},
   skillTree:{...d.skillTree,...(o.skillTree||{})},weekly:{...d.weekly,...(o.weekly||{})},dungeonBest:o.dungeonBest||{},mapPlay:o.mapPlay||{},fireResist:o.fireResist||0,treasureClue:o.treasureClue||0,skyOrbs:o.skyOrbs||0}}}catch(e){}
+for(const [o,n] of [['volcano','lava'],['cave','tomb'],['fairy','sky'],['dragon','temple']]){
+ if(S.mapId===o)S.mapId=n;
+ for(const k of ['exploredMaps','chests','caves','mapPlay'])if(S[k]&&S[k][o]){S[k][n]=S[k][o];delete S[k][o]}}
 let saveT=0;
 function saveGame(){try{S.gold=player.gold;S.potions=player.potions;localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 player.gold=S.gold;player.potions=S.potions;
 function addItem(name,n=1){S.inv[name]=(S.inv[name]||0)+n;saveGame()}
-function gainXp(n){if(S.mapId==='fairy')n=Math.round(n*1.6);S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
+function gainXp(n){if(S.mapId==='sky')n=Math.round(n*1.6);S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
  const need=S.lvl*2200;if(S.xp>=need){S.xp-=need;S.lvl++;player.maxHp+=2600;player.hp=player.maxHp;player.mp=player.maxMp;
   S.skillPts++;sfx('levelup');tip(`升级！Lv.${S.lvl} 血量上限提升，技能点 +1`,4200);burst(player.pos.clone().setY(1.6),120,0xffd76a,5,9,1.2)}
  saveGame()}
@@ -1591,6 +1595,11 @@ function sfx(name,pos){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now
   case 'castCharge':tone(392,1568,.3,'sine',.18);tone(587,2349,.26,'triangle',.1,.04);noiseS(.28,1200,4200,.12,'bandpass',4);break;
   case 'comboUp':tone(784,784,.09,'square',.14);tone(1046,1046,.12,'square',.16,.07);break;
   case 'land':noiseS(.12,500,120,.3,'lowpass');tone(110,55,.14,'sine',.3);break;
+  case 'ambBird':tone(rand(2100,2800),rand(1600,2200),.16,'sine',.05);tone(rand(2400,3000),1900,.13,'sine',.04,.17);break;
+  case 'ambWind':noiseS(1.6,420,180,.1,'bandpass',.8);break;
+  case 'ambLava':noiseS(1.4,240,70,.14,'lowpass');tone(58,40,.9,'sine',.12);break;
+  case 'ambBell':tone(784,784,1.1,'sine',.07);tone(1175,1175,.8,'sine',.035,.02);break;
+  case 'ambCrow':tone(880,620,.22,'sawtooth',.05);tone(820,580,.2,'sawtooth',.045,.26);break;
   default:tone(440,660,.12,'triangle',.16)}
  AU._pan=null;AU._volMul=1}
 // four-stage combo SFX: 唰 -> 刷 -> 锵 -> 轰, per weapon family, rhythm follows the swing
@@ -1794,7 +1803,8 @@ function drawNavDots(){ensureNavDots();let n=0;
   for(const pt of navPath){const d=prev.distanceTo(pt),steps=Math.max(1,Math.floor(d/2.3));
    for(let i=1;i<=steps&&n<navDotPool.length;i++){
     const m=navDotPool[n++];m.visible=true;
-    m.position.set(prev.x+(pt.x-prev.x)*i/steps,.09,prev.z+(pt.z-prev.z)*i/steps)}
+    const _nx=prev.x+(pt.x-prev.x)*i/steps,_nz=prev.z+(pt.z-prev.z)*i/steps;
+    m.position.set(_nx,groundH(_nx,_nz)+.09,_nz)}
    prev=pt}}
  for(;n<navDotPool.length;n++)navDotPool[n].visible=false}
 function startNav(){const goal=questTargetPos();
@@ -2014,7 +2024,7 @@ function startWorldEvent(kind){const names={invasion:'妖兽入侵',treasure:'�
 const MARKET={iron:180,herb:140,fish:220,gem:2600,wood:90};
 function marketPrice(k){return Math.round(MARKET[k]*(1+Math.sin(Date.now()/240000+k.length)*.28))}
 function sellMat(k){if(S.mats[k]<=0)return'没有可出售的该材料';
- const n=S.mats[k],p=Math.round(marketPrice(k)*n*(S.mapId==='city'?1.25:1));S.mats[k]=0;player.gold+=p;S.stats.goldEarned=(S.stats.goldEarned||0)+p;
+ const n=S.mats[k],p=Math.round(marketPrice(k)*n*(S.mapId==='city'||S.mapId==='village'?1.25:1));S.mats[k]=0;player.gold+=p;S.stats.goldEarned=(S.stats.goldEarned||0)+p;
  checkAch();saveGame();return`出售 ${k} x${n}，+${p}金币（市价波动中）`}
 function buyMat(k){const p=marketPrice(k)*5;if(player.gold<p)return`购买 5 个需要 ${p} 金币`;
  player.gold-=p;S.mats[k]+=5;saveGame();return`购买 ${k} x5，-${p}金币`}
@@ -2112,16 +2122,316 @@ function addRemote(p){if(online.remotes[p.id])return;
 function onlineSend(o){if(online.ws&&online.connected)try{online.ws.send(JSON.stringify(o))}catch(e){}}
 let onlineT=0;
 
-// ---------- 7 maps: real teleport, themes, monsters, chests, caves, hidden NPC ----------
+// ---------- 9 maps (city + 8 independent worlds): teleport, themes, monsters ----------
 const MAPS=[
- {id:'city',name:'青石古城',desc:'安全区·交易NPC·回血加速',play:'安全交易：回血加速、NPC买卖、接任务',rule:'区内免伤，交易价更优',bg:0x9db8cc,sky:0xffffff,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
- {id:'forest',name:'幽暗森林',desc:'采药·狼群伏击',play:'采药+伏击：草药翻倍，定时狼群伏击',rule:'走近发光草药圈采集',bg:0x5a7a68,sky:0x8fd49a,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
- {id:'volcano',name:'烈焰山谷',desc:'熔岩地面·火抗',play:'熔岩池持续烫伤，攒火抗减伤',rule:'避开红圈熔岩，宝石换火抗',bg:0x8a4a3a,sky:0xff8a55,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
- {id:'snow',name:'冰雪雪山',desc:'减速滑行·冰面',play:'冰面减速+滑行惯性，怪物也变慢',rule:'提前转向，别冲过头',bg:0xbdd4e4,sky:0xcfeaff,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
- {id:'cave',name:'地下魔窟',desc:'机关解谜·陷阱',play:'符文机关顺序+地刺陷阱',rule:'按青龙白虎朱雀踩圈',bg:0x2c2c3c,sky:0x4a4a6e,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
- {id:'fairy',name:'东方仙境',desc:'飞行探索·仙气',play:'飞行拾取空中仙气珠，经验翻倍',rule:'点玩法按钮起飞收集',bg:0xa8c8d8,sky:0xa8ffd0,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
- {id:'dragon',name:'龙族遗迹',desc:'寻宝藏宝图',play:'藏宝图线索挖宝，龙息周期喷吐',rule:'集线索后到金圈挖宝',bg:0x6a5a7c,sky:0xb78cff,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
+ {id:'city',name:'青石古城',desc:'安全区·交易NPC·回血加速',play:'安全交易：回血加速、NPC买卖、接任务',rule:'区内免伤，交易价更优',bg:0x9db8cc,sky:0xffffff,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20],spawn:[0,10],bossPos:[0,-23],safe:[0,13,13.5],landmark:'城北宫殿·喷泉广场',weather:{col:0xf2c9d8,grav:-.4,label:'花瓣微风'},amb:'ambBird',mm:'#2a3324',spots:[[-11,-4],[12,-7],[-17,1],[17,2],[-9,-16],[-19,-14],[19,-15],[-11,-21],[13,-22],[15,-3]]},
+ {id:'village',name:'新手村',desc:'村庄竹林·河流石桥·练级山坡',play:'新手练级：村口回血补给、河边钓鱼、山坡刷怪',rule:'安全区回血，竹林里有隐藏宝箱',bg:0xa8c8b8,sky:0xd8f4d0,fog:0xb8d4bc,sun:0xfff0c8,ground:0x9ac48a,plaza:0xb8d4a0,kinds:['wolf','boar','wolf','spider','boar','orc','wolf','bear','skeleton'],bossName:'竹林熊王 Lv.95',res:'草药/鱼/木材',npc:'村长老农',chest:[-29,4],cave:[30,-27],spawn:[0,27],bossPos:[-24,-24],safe:[0,23,11],landmark:'村口瞭望塔·横河石桥',weather:{col:0xa8e88a,grav:-.5,label:'竹叶飘落'},amb:'ambBird',mm:'#33502c',portalCol:0x7dff8a,groundCss:'#6d9450',groundNoise:['#557a3c','#86b464','#476b34','#9ac47a'],hZones:[[-24,-24,17,2.8],[26,-20,15,1.8],[-30,18,13,1.2],[30,22,12,1]],spots:[[-14,8],[14,6],[-20,-6],[18,-10],[-8,-16],[10,-18],[-27,-17],[24,-22],[0,-27],[-15,-27]]},
+ {id:'forest',name:'幽暗森林',desc:'迷雾密林·洞穴·蘑菇圈',play:'采药+伏击：草药翻倍，定时狼群伏击',rule:'走近发光草药圈采集',bg:0x42584a,sky:0x6a9a76,fog:0x4a6652,sun:0xc4dcb0,ground:0x5c7a52,plaza:0x6a8a5e,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','demon'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-2,14],cave:[-27,-27],spawn:[21,23],bossPos:[-24,-23],safe:[24,26,9.5],landmark:'发光蘑菇圈·西北洞穴山',weather:{col:0x7dffb0,grav:-.35,label:'林间萤火'},amb:'ambBird',mm:'#1e3324',portalCol:0x4ae88a,groundCss:'#3d5c38',groundNoise:['#2e4a2c','#4f7345','#243d24','#628a52'],hZones:[[-27,-27,16,2.4],[18,-18,14,1.5],[-22,16,13,1.2]],spots:[[-14,2],[8,-8],[-22,-12],[20,-20],[-4,-20],[12,14],[-28,8],[28,-8],[0,-30],[-12,24]]},
+ {id:'desert',name:'荒漠古城',desc:'沙丘废墟·绿洲·地下遗迹',play:'遗迹寻宝：废墟挖宝、绿洲补给、沙暴周期',rule:'沙暴来时回营地或硬扛',bg:0xd8b878,sky:0xffe0a8,fog:0xdcc294,sun:0xffe8b8,ground:0xdcc08a,plaza:0xe4cc9a,kinds:['orc','skeleton','boar','knight','orc','spider','skeleton','demon','bear'],bossName:'黄沙魔君 Lv.100',res:'宝石/铁矿',npc:'沙漠向导',chest:[0,-6],cave:[27,-27],spawn:[-24,27],bossPos:[24,-23],safe:[-23,25,10],landmark:'中央废墟神殿·古城瞭望塔',weather:{col:0xe8cc8a,grav:.6,label:'风沙'},amb:'ambWind',mm:'#6e5a34',portalCol:0xffc93c,groundCss:'#cbb27e',groundNoise:['#b89a68','#dec794','#a8895a','#ecd8a8'],hZones:[[-30,-14,15,2.2],[16,16,14,1.9],[32,4,14,2.1],[-12,-26,15,2.4]],spots:[[-8,2],[10,-12],[-20,-20],[20,8],[0,-22],[-32,-4],[30,-14],[6,20],[-4,-32],[24,24]]},
+ {id:'snow',name:'冰封雪域',desc:'雪山冰川·冰洞·冰霜BOSS',play:'冰面减速+滑行惯性，怪物也变慢',rule:'提前转向，别冲过头',bg:0xbdd4e4,sky:0xcfeaff,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-24,-20],cave:[27,-12],spawn:[0,29],bossPos:[0,-28],safe:[0,27,10],landmark:'西冰川河·东冰洞·北雪山台',weather:{col:0xffffff,grav:-1.1,label:'飘雪'},amb:'ambWind',mm:'#7a94a8',portalCol:0x9fe8ff,groundCss:'#d4e4ee',groundNoise:['#bccfde','#eaf4fa','#a8c2d4','#f6fbfe'],hZones:[[0,-30,17,3],[-30,-28,15,2.4],[30,-30,15,2.4],[24,16,12,1.2]],spots:[[-24,-4],[16,-16],[-8,-20],[24,4],[-28,14],[10,8],[20,-26],[-18,-28],[6,-14],[28,20]]},
+ {id:'lava',name:'熔岩地狱',desc:'火山岩浆河·恶魔城堡',play:'熔岩池持续烫伤，攒火抗减伤',rule:'避开红圈熔岩，宝石换火抗',bg:0x6e3a2e,sky:0xd86a3c,fog:0x8a5540,sun:0xffb37a,ground:0x8a5c48,plaza:0x9a6a52,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.101',res:'铁矿/宝石',npc:'熔炉匠人',chest:[-30,-16],cave:[24,24],spawn:[-22,23],bossPos:[20,-22],safe:[-25,27,9.5],landmark:'东北火山·中央恶魔城堡',weather:{col:0xff8a2e,grav:.9,label:'火山灰烬'},amb:'ambLava',mm:'#4a2a20',portalCol:0xff6a1e,groundCss:'#5c4238',groundNoise:['#46322a','#73544a','#38261f','#8a6552'],hZones:[[30,-29,16,3.2],[2,-20,15,1.7],[-30,-18,13,1.5]],spots:[[-14,0],[12,-6],[-22,-22],[24,8],[0,-10],[-34,8],[16,-30],[6,18],[-6,-30],[30,18]]},
+ {id:'temple',name:'远古神殿',desc:'巨柱大道·浮空平台·神兽',play:'藏宝图线索挖宝，神兽周期吐息',rule:'集线索后到金圈挖宝',bg:0x9ab8cc,sky:0xffe9c4,fog:0xc4d4dc,sun:0xfff0d0,ground:0xcfc4a8,plaza:0xdbd0b4,kinds:['knight','dragon','skeleton','knight','demon','dragon','orc','knight','dragon'],bossName:'远古神兽 Lv.102',res:'宝石/神装',npc:'神殿祭司',chest:[-20,-2],cave:[20,-8],spawn:[0,31],bossPos:[0,-24],safe:[0,28,10.5],landmark:'双排巨柱大道·浮空平台',weather:{col:0xffe9a8,grav:-.3,label:'神殿金尘'},amb:'ambBell',mm:'#6e6448',portalCol:0xffd76a,groundCss:'#b8ac8c',groundNoise:['#a29474','#cabe9e','#8f8262','#d8ccb0'],hZones:[[0,-16,20,2.2],[0,6,17,1.1],[-22,-16,13,1.6],[22,-16,13,1.6]],spots:[[-16,2],[16,-4],[-12,-18],[14,-20],[0,-12],[-26,-24],[26,-24],[10,14],[-10,16],[22,16]]},
+ {id:'tomb',name:'亡灵墓地',desc:'墓园墓穴·亡灵城堡',play:'符文机关顺序+地刺陷阱',rule:'按青龙白虎朱雀踩圈',bg:0x2c3440,sky:0x4a5e6e,fog:0x38424c,sun:0x9ab8cc,ground:0x5c6258,plaza:0x6a7064,kinds:['skeleton','knight','spider','skeleton','demon','knight','skeleton','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'守墓人',chest:[-22,4],cave:[15,-25],spawn:[21,23],bossPos:[-20,-24],safe:[24,27,9.5],landmark:'西墓碑阵列·北亡灵城堡',weather:{col:0x7dffb0,grav:-.25,label:'幽绿鬼火'},amb:'ambCrow',mm:'#2c332c',portalCol:0x5ce8a0,groundCss:'#4c5248',groundNoise:['#3c423a','#5e665a','#2f352e','#707a6a'],hZones:[[-22,-28,16,2.2],[18,-24,13,1.4],[-26,14,13,1.1]],spots:[[-12,-6],[8,-14],[-30,-16],[18,4],[0,-24],[-18,14],[28,-16],[4,18],[-6,-32],[14,-30]]},
+ {id:'sky',name:'天空之城',desc:'浮空岛云海·悬空桥梁·天空神殿',play:'飞行拾取空中仙气珠，经验翻倍',rule:'点玩法按钮起飞收集',bg:0xa8cce8,sky:0xc4ecff,fog:0xcce4f2,sun:0xfff4d8,ground:0xa8cc92,plaza:0xbcd8a8,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'天空之王 Lv.103',res:'草药/鱼/神装',npc:'云端散人',chest:[-19,2],cave:[19,-4],spawn:[0,27],bossPos:[0,-26],safe:[0,24,10.5],landmark:'悬空桥链·北天空神殿岛',weather:{col:0xffffff,grav:-.2,label:'云海流雾'},amb:'ambWind',mm:'#7aa8c4',portalCol:0x9fe8ff,groundCss:'#8ab884',groundNoise:['#739e6a','#9ec494','#628a58','#b4d4a4'],hZones:[[0,24,17,1.7],[-19,2,14,2],[19,-4,14,2.3],[-8,-20,15,2.6],[13,-24,13,2.9],[0,-33,16,3.2]],spots:[[-19,0],[19,-6],[-8,-18],[13,-22],[-24,8],[24,4],[0,-12],[-14,-26],[18,-28],[6,10]]}];
 function curMap(){return MAPS.find(m=>m.id===S.mapId)||MAPS[0]}
+// ---------- v15 independent map worlds: 8 hand-laid-out maps (+city) ----------
+// Each map: own terrain heightfield, road layout, buildings, landmark, colliders,
+// flame points, NPCs. Built lazily on first entry (partition load), cached after,
+// only the active map group is visible. City keeps its original static scene.
+const mapWorlds={};let cityColliders=null,cityFlames=null,dayT=.32,ambT=6,weatherT=0;
+function mm3(c,r=.92,e=0){return cachedMat('mm'+c+'_'+r+'_'+e,()=>
+ new THREE.MeshStandardMaterial({color:c,roughness:r,emissive:e,emissiveIntensity:e?.85:0}))}
+function groundH(x,z){const m=MAPS.find(a=>a.id===activeMapId);
+ if(!m||!m.hZones)return 0;let h=0;
+ for(const [zx,zz,zr,zh] of m.hZones){const d=Math.hypot(x-zx,z-zz);
+  if(d<zr){const k=1-d/zr;h+=zh*k*k*(3-2*k)}}return h}
+function mp(g,geo,mat,x,z,y=0,rx=0,ry=0,rz=0){
+ return part(g,geo,mat,x,groundH(x,z)+y,z,rx,ry,rz)}
+function mcol(x,z,r){colliders.push({x,z,r})}
+function mbox(g,w,h,d,mat,x,z,y=0,ry=0){return mp(g,BOX(w,h,d),mat,x,z,y+h/2,0,ry)}
+function terrainMesh(g,m){const geo=new THREE.PlaneGeometry(98,88,44,40);
+ geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;
+ for(let i=0;i<pa.count;i++)pa.setY(i,groundH(pa.getX(i),pa.getZ(i))-.04);
+ geo.computeVertexNormals();
+ const tex=canvasTex(512,512,(c,w,h)=>{c.fillStyle=m.groundCss;c.fillRect(0,0,w,h);
+  noise(c,w,h,9000,m.groundNoise,.1,.34,4);
+  for(let i=0;i<46;i++){c.globalAlpha=rand(.06,.18);c.fillStyle=m.groundNoise[i%m.groundNoise.length];
+   c.beginPath();c.ellipse(rand(0,w),rand(0,h),rand(18,80),rand(10,44),rand(0,3),0,7);c.fill()}c.globalAlpha=1},11,10);
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.97}));
+ mesh.receiveShadow=true;g.add(mesh);return mesh}
+function road(g,pts,w,col){const mat=mm3(col,.96);
+ for(let i=0;i<pts.length-1;i++){const [x1,z1]=pts[i],[x2,z2]=pts[i+1];
+  const len=Math.hypot(x2-x1,z2-z1),steps=Math.max(1,Math.round(len/3));
+  for(let s=0;s<steps;s++){const k=(s+.5)/steps,x=x1+(x2-x1)*k,z=z1+(z2-z1)*k;
+   const seg=mp(g,BOX(w,.09,len/steps+.35),mat,x,z,.03,0,Math.atan2(x2-x1,z2-z1));
+   seg.castShadow=false}}}
+function strip(g,x1,z1,x2,z2,w,mat,y=.06){const len=Math.hypot(x2-x1,z2-z1);
+ const s=mp(g,BOX(w,.07,len),mat,(x1+x2)/2,(z1+z2)/2,y,0,Math.atan2(x2-x1,z2-z1));
+ s.castShadow=false;return s}
+function hut(g,x,z,ry,wall,roofC,s=1){const h=new THREE.Group();
+ h.position.set(x,groundH(x,z),z);h.rotation.y=ry;h.scale.setScalar(s);g.add(h);
+ part(h,BOX(4.6,2.7,3.8),mm3(wall,.94),0,1.35,0);
+ part(h,roofGeo(5.8,4.8,1.9),mm3(roofC,.9),0,2.75,0);
+ part(h,BOX(1.05,1.9,.14),MAT.wood,0,.95,1.94);
+ const win=part(h,new THREE.PlaneGeometry(.85,.95),
+  cachedMat('winHut',()=>new THREE.MeshStandardMaterial({color:0xffc978,emissive:0xff9a3c,emissiveIntensity:1.25})),
+  -1.35,1.55,1.92);win.castShadow=false;
+ for(const sx of[-1,1])part(h,CYL(.11,.13,2.7,8),MAT.darkWood,sx*2.2,1.35,1.8);
+ mcol(x,z,2.9*s);return h}
+function pine(g,x,z,s=1,col=0x3d6e3a,trunk=0x4c3826){const t=new THREE.Group();
+ t.position.set(x,groundH(x,z),z);t.scale.setScalar(s);g.add(t);
+ part(t,CYL(.16,.3,2.6,9),mm3(trunk,.97),0,1.3,0);
+ for(let i=0;i<3;i++)part(t,CONE(1.75-i*.42,2.5,11),mm3(col,.96),0,3.1+i*1.35,0);
+ mcol(x,z,.75*s);return t}
+function bamboo(g,x,z,n=7){for(let i=0;i<n;i++){const bx=x+rand(-1.5,1.5),bz=z+rand(-1.5,1.5),h=rand(4.6,7.4);
+  mp(g,CYL(.07,.1,h,7),mm3(0x5c9a4a,.85),bx,bz,h/2,rand(-.05,.05),0,rand(-.05,.05));
+  for(let j=1;j<4;j++)mp(g,TOR(.09,.022),mm3(0x3d6e3a,.9),bx,bz,h*j/4,Math.PI/2);
+  const leaf=mp(g,CONE(.62,1.7,8),mm3(0x6db35c,.95),bx,bz,h+.5);leaf.scale.z=.55}
+ mcol(x,z,1.5)}
+function deadTree(g,x,z,s=1){const t=new THREE.Group();
+ t.position.set(x,groundH(x,z),z);t.scale.setScalar(s);g.add(t);
+ part(t,CYL(.2,.42,3.6,9),mm3(0x3a3230,.98),0,1.8,0,0,0,.07);
+ for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.5;
+  part(t,CYL(.03,.11,2.1,7),mm3(0x3a3230,.98),Math.cos(a)*.85,4.15,Math.sin(a)*.85,
+   Math.sin(a)*.95,0,-Math.cos(a)*.95)}
+ mcol(x,z,.8*s)}
+function rock(g,x,z,s=1,col=0x7a7d82){const r=mp(g,new THREE.DodecahedronGeometry(s,0),mm3(col,.97),x,z,s*.55);
+ r.rotation.set(rand(0,3),rand(0,3),rand(0,3));r.scale.y=.78;mcol(x,z,s*.95);return r}
+function pillarB(g,x,z,h,col=0xb8a888,broken=false){mbox(g,1.7,.7,1.7,mm3(col,.95),x,z,0);
+ mp(g,CYL(.52,.62,h,13),mm3(col,.93),x,z,.7+h/2);
+ if(!broken){mbox(g,1.6,.55,1.6,mm3(col,.95),x,z,.7+h);
+  mp(g,TOR(.58,.09),MAT.gold,x,z,1.3,Math.PI/2)}
+ else{const tip=mp(g,CONE(.55,1,9),mm3(col,.95),x+.3,z+.2,.7+h+.3,.7,0,.5)}
+ mcol(x,z,1.05)}
+function tower(g,x,z,h,wall,roofC,r=2.6){mp(g,CYL(r*.88,r,h,15),mm3(wall,.94),x,z,h/2);
+ mp(g,CONE(r*1.35,h*.34,15),mm3(roofC,.9),x,z,h+h*.17);
+ const win=mp(g,new THREE.PlaneGeometry(.8,1.2),
+  cachedMat('winTower',()=>new THREE.MeshStandardMaterial({color:0xffc978,emissive:0xff9a3c,emissiveIntensity:1.3})),
+  x,z+r*.92,h*.72);win.castShadow=false;
+ mp(g,BOX(1.2,2.3,.16),MAT.darkWood,x,z+r+.02,1.15);mcol(x,z,r+.55)}
+function portal(g,x,z,col){for(const sx of[-1,1]){
+  mbox(g,.75,5.6,.75,mm3(0x8a8271,.9),x+sx*2.5,z,0);
+  mp(g,SPH(.42,13,11),mm3(col,.4,col),x+sx*2.5,z,6)}
+ const ring=mp(g,TOR(2.45,.17),mm3(col,.35,col),x,z,3.1);ring.castShadow=false;
+ const disc=mp(g,new THREE.CircleGeometry(2.25,30),
+  new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3,side:THREE.DoubleSide,
+   blending:THREE.AdditiveBlending,depthWrite:false}),x,z,3.1);disc.castShadow=false;
+ flamePts.push(V3(x,groundH(x,z)+3.1,z));mcol(x-2.5,z,.7);mcol(x+2.5,z,.7)}
+function bridge(g,x1,z1,x2,z2,w=3){const len=Math.hypot(x2-x1,z2-z1),n=Math.max(3,Math.round(len/1.5));
+ const ry=Math.atan2(x2-x1,z2-z1);
+ for(let i=0;i<n;i++){const k=(i+.5)/n,x=x1+(x2-x1)*k,z=z1+(z2-z1)*k;
+  mp(g,BOX(w,.22,len/n+.18),MAT.wood,x,z,.32+Math.sin(k*Math.PI)*.55,0,ry)}
+ for(const s of[-1,1])for(let i=0;i<=4;i++){const k=i/4,x=x1+(x2-x1)*k,z=z1+(z2-z1)*k;
+  const px=x+Math.cos(ry)*s*(w/2-.18),pz=z-Math.sin(ry)*s*(w/2-.18);
+  mp(g,CYL(.08,.1,1.25,7),MAT.darkWood,px,pz,.85+Math.sin(k*Math.PI)*.55)}}
+function scatter(g,det,n,fn,avoid){let placed=0,guard=0;
+ while(placed<n&&guard++<n*14){const x=rand(-41,41),z=rand(-39,39);
+  if(avoid&&avoid(x,z))continue;fn(det||g,x,z);placed++}}
+function fence(g,x1,z1,x2,z2,col=0x5c4a34){const len=Math.hypot(x2-x1,z2-z1),n=Math.round(len/2.1);
+ for(let i=0;i<=n;i++){const k=i/n,x=x1+(x2-x1)*k,z=z1+(z2-z1)*k;
+  mp(g,BOX(.16,1.35,.16),mm3(col,.95),x,z,.67,0,rand(-.1,.1),rand(-.06,.06))}
+ strip(g,x1,z1,x2,z2,.12,mm3(col,.95),1.02)}
+// ---- 8 independent layouts ----
+function buildVillage(g,det){ // 新手村: 南村落+东西竹林+横河石桥+西北山坡练级区+东南梯田
+ road(g,[[0,34],[0,14],[1,4],[0,-8],[-9,-18],[-20,-24]],3.6,0x9a8a6e);
+ road(g,[[0,20],[-16,18],[-30,20]],3,0x9a8a6e);road(g,[[0,20],[16,17],[30,19]],3,0x9a8a6e);
+ strip(g,-46,2,46,-1,6.4,mm3(0x3d8ab8,.18,0x0d3a5c),.02); // 河流
+ bridge(g,0,6.5,1,-4.5,3.6);
+ hut(g,-9,24,.4,0xe2d7bd,0x7a5a34);hut(g,10,25,-.5,0xdcc9a8,0x6e4e2c);
+ hut(g,-18,27,.9,0xe8dcc0,0x86643c,1.1);hut(g,19,26,-1,0xe2d7bd,0x7a5a34);
+ hut(g,-7,15,.15,0xd8c8a4,0x75552f,.92);hut(g,8,14,-.2,0xe6dab8,0x7f5e36,.92);
+ tower(g,0,33,7.5,0xcfc2a8,0x5c7a52,2.2); // 村口瞭望塔地标
+ for(const [x,z] of [[-26,10],[-33,2],[-24,-8],[26,9],[33,0],[25,-9],[-35,24],[35,25]])bamboo(g,x,z,8);
+ for(const [x,z] of [[-14,-14],[16,-16],[28,-24],[-30,-26]])pine(g,x,z,1.25,0x4a7d42);
+ for(let i=0;i<4;i++)mbox(g,17-i*2.6,.55,4.6,mm3(i%2?0x7fae5c:0x9ac46e,.96),24-i*1.3,-14-i*4.6,i*.5); // 梯田
+ for(let i=0;i<3;i++)mbox(g,9,.5,3.6,mm3(0xa8c46e,.96),-27,-16-i*4.2,i*.45);
+ rock(g,30,-28,2.6,0x8a8d90);rock(g,25,-30,1.8);rock(g,-34,-30,3);
+ const wf=strip(g,29,-31,27,-12,2.6,mm3(0x9fd8ff,.15,0x2e6ea8),.5); // 瀑布溪
+ fence(g,-22,12,-6,11);fence(g,7,11,22,12);
+ scatter(g,det,46,(p,x,z)=>{const f=mp(p,CONE(.3,.95,7),mm3(0x6db35c,.95),x,z,.45);f.castShadow=false},
+  (x,z)=>Math.abs(x)<4||Math.abs(z-1)<4.5||z>12&&Math.abs(x)<23)}
+function buildForest(g,det){ // 幽暗森林: 东南营地+斜穿密林道+西北洞穴山+林间空地+蘑菇圈
+ road(g,[[24,34],[18,20],[8,8],[-4,-4],[-16,-16],[-24,-24]],3.2,0x5c5240);
+ road(g,[[8,8],[18,-4],[26,-16]],2.8,0x5c5240);
+ hut(g,27,27,-.7,0x8a7a5c,0x3d5c34);hut(g,19,31,.4,0x7d6e52,0x35522e,.9);
+ tower(g,31,20,8.5,0x6e6250,0x2e4a2c,2.1);
+ const caveM=mp(g,CONE(8.5,11,10),mm3(0x4a4d52,.98),-31,-31,4.6);caveM.scale.z=.85;
+ const mouth=mp(g,new THREE.CircleGeometry(2.7,20),new THREE.MeshBasicMaterial({color:0x05070a}),-26.5,-26.5,2.4,0,Math.PI/4);
+ mouth.castShadow=false;mcol(-31,-31,6.5);
+ for(let i=0;i<34;i++){const x=rand(-40,40),z=rand(-38,38);
+  if(Math.hypot(x-24,z-27)<11||Math.abs(x+z)<5.5)continue;
+  pine(g,x,z,rand(1.05,1.7),[0x2e5230,0x355e36,0x274a2e][i%3],0x33261c)}
+ for(const [x,z] of [[-8,16],[12,-14],[-20,4],[4,-26]])deadTree(g,x,z,1.15);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=-2+Math.cos(a)*5.4,z=14+Math.sin(a)*5.4;
+  const cap=mp(det,SPH(.42,11,9),mm3(0xc23a4a,.7,0x5c0d18),x,z,.62);cap.scale.y=.55;
+  mp(det,CYL(.13,.18,.55,8),mm3(0xe8dcc8,.9),x,z,.28)} // 蘑菇圈地标
+ rock(g,14,-26,2.4,0x5c6066);rock(g,-30,18,2);rock(g,34,-6,1.7);
+ scatter(g,det,40,(p,x,z)=>{const f=mp(p,SPH(.3,9,8),mm3(0x7dffb0,.6,0x1d6e3a),x,z,.35);f.castShadow=false},
+  (x,z)=>Math.hypot(x-24,z-27)<10)}
+function buildDesert(g,det){ // 荒漠古城: 西南绿洲营地+中央废墟神殿+沙丘带+东北地下遗迹入口
+ road(g,[[-26,34],[-18,20],[-6,8],[6,-4],[18,-16],[25,-24]],3.6,0xc9a86a);
+ strip(g,-40,32,-14,26,7,mm3(0x3d9ab8,.16,0x0d4a5c),.03); // 绿洲
+ for(const [x,z] of [[-34,24],[-18,30],[-30,18]]){ // 棕榈
+  mp(g,CYL(.14,.24,4.6,9),mm3(0x8a6a42,.95),x,z,2.3,.12,0,.18);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+   const fr=mp(g,CONE(.5,3.1,7),mm3(0x4a9a52,.95),x+Math.cos(a)*1.35,z+Math.sin(a)*1.35,5.1,
+    Math.sin(a)*1.15,0,-Math.cos(a)*1.15);fr.scale.z=.4}
+  mcol(x,z,.7)}
+ hut(g,-22,22,.6,0xe0c9a0,0xb88a52);hut(g,-14,26,-.4,0xd8be92,0xa87c48,.92);
+ for(const [x,z,h,b] of [[-8,-2,7,0],[0,-6,8.5,0],[8,-2,6,1],[-8,6,5,1],[8,6,7.5,0],[0,10,4.5,1]])
+  pillarB(g,x,z,h,0xcbb27e,!!b); // 中央废墟
+ mbox(g,15,.8,3,mm3(0xbfa26e,.96),0,-11,2.6); // 残存横梁
+ tower(g,14,-12,10,0xc4a878,0x9a7440,2.8); // 古城瞭望塔
+ for(const [x,z,s] of [[-30,-14,7],[-12,-26,8],[16,16,6.5],[32,4,7.5],[-36,4,6],[4,28,5.5]]){
+  const d=mp(g,SPH(s,18,12),mm3(0xdcc08a,.98),x,z,-s*.62);d.scale.y=.42} // 沙丘
+ const ent=mbox(g,7,4.6,2.2,mm3(0x8a744e,.96),28,-28,0,-.6); // 地下遗迹入口
+ const door=mp(g,new THREE.PlaneGeometry(2.6,3.4),new THREE.MeshBasicMaterial({color:0x0a0805}),26.6,-26.6,1.8,0,-.6+Math.PI);
+ door.castShadow=false;mcol(28,-28,3.6);
+ rock(g,-24,-30,2.2,0xb89a68);rock(g,34,20,1.8,0xb89a68);
+ scatter(g,det,30,(p,x,z)=>{mp(p,CYL(.14,.18,1.5,8),mm3(0x4a8a52,.9),x,z,.75);
+  mp(p,SPH(.2,9,8),mm3(0x4a8a52,.9),x+.3,z,1.25)},
+  (x,z)=>Math.hypot(x+22,z-24)<12||Math.abs(x-z)<5)}
+function buildSnow(g,det){ // 冰封雪域: 南营地+西冰川河+东冰洞+北雪山BOSS台+松林
+ road(g,[[0,36],[0,18],[-2,2],[0,-14],[0,-26]],3.6,0xdceaf2);
+ road(g,[[-2,2],[14,-2],[26,-8]],3,0xd4e4ee);
+ strip(g,-16,40,-13,-40,7.5,mm3(0x9fd4ee,.14,0x2e6e9a),.03); // 冰川河
+ bridge(g,-20,8,-6,7,3.4);
+ hut(g,-7,28,.3,0xe8e2d4,0x7a4a34);hut(g,8,29,-.4,0xdfd6c4,0x6e4230,.95);
+ tower(g,0,35,8,0xd8dee6,0x4a6e8a,2.3);
+ const caveM=mp(g,CONE(8,10.5,10),mm3(0xcfe2ee,.92),31,-14,4.4);
+ const mouth=mp(g,new THREE.CircleGeometry(2.6,20),new THREE.MeshBasicMaterial({color:0x0a2438}),26,-11.5,2.3,0,-Math.PI/3);
+ mouth.castShadow=false;mcol(31,-14,6.2);
+ for(const [x,z,s] of [[-30,-30,9],[30,-32,10],[-36,-8,7],[36,12,7.5],[0,-40,11]]){
+  const pk=mp(g,CONE(s,s*1.5,9),mm3(0xe4eef6,.94),x,z,s*.62);mcol(x,z,s*.62)}
+ for(let i=0;i<22;i++){const x=rand(-39,39),z=rand(-36,36);
+  if(Math.abs(x)<5.5||Math.abs(x+14.5)<5.5||z>21&&Math.abs(x)<13)continue;
+  pine(g,x,z,rand(1,1.55),0x3a5e52,0x3c2c20)}
+ for(const [x,z,s] of [[12,-20,2.2],[20,-24,1.6],[-24,-18,1.9],[16,12,1.4]]){ // 冰晶簇
+  const c=mp(g,CONE(.75*s,3.2*s,7),mm3(0x9fe0ff,.25,0x2e7ab8),x,z,1.5*s,.16,0,.12);
+  mp(g,CONE(.5*s,2.1*s,7),mm3(0xc4ecff,.25,0x3d8ac4),x+1.1,z+.6,1*s,-.2,0,-.25);mcol(x,z,1.2)}
+ scatter(g,det,34,(p,x,z)=>{const f=mp(p,SPH(rand(.5,1.1),11,9),mm3(0xf2f8fc,.96),x,z,.18);f.scale.y=.45;f.castShadow=false},
+  (x,z)=>Math.abs(x)<4.5)}
+function buildLava(g,det){ // 熔岩地狱: 西南营地+斜熔岩河+中央恶魔城堡+东北火山
+ road(g,[[-28,36],[-20,22],[-10,10],[0,-2],[10,-12],[20,-22]],3.6,0x4a3a34);
+ strip(g,-44,16,30,-34,6.8,mm3(0xff5a12,.35,0xcc3808),.04); // 熔岩河
+ strip(g,-44,16,30,-34,2.6,mm3(0xffc93c,.3,0xdd8808),.09);
+ bridge(g,-13,4,-3,-3,3.6);
+ hut(g,-27,27,.7,0x5c4a42,0x2c2226);hut(g,-19,31,-.3,0x52423c,0x241c20,.9);
+ tower(g,-33,20,9,0x4a3c38,0x8a2a12,2.4);
+ // 恶魔城堡(中央北)
+ mbox(g,15,8,9,mm3(0x3c3238,.94),2,-20,0,.18);
+ for(const [x,z] of [[-4.5,-24],[8.5,-24],[-4.5,-16],[8.5,-16]])tower(g,x,z,11.5,0x453840,0xa83212,2.5);
+ const gateD=mp(g,new THREE.PlaneGeometry(3.4,5),new THREE.MeshBasicMaterial({color:0x180806}),2,-15.3,2.6,0,.18);
+ gateD.castShadow=false;mcol(2,-20,7.6);
+ const volc=mp(g,CONE(13,17,12),mm3(0x4a3430,.98),33,-31,7.2); // 火山地标
+ const crater=mp(g,CYL(3.6,4.6,1.2,16),mm3(0xff6a1e,.4,0xdd4408),33,-31,15.6);crater.castShadow=false;
+ mcol(33,-31,9);flamePts.push(V3(33,17,-31));
+ for(const [x,z,s] of [[-30,-16,2.4],[-16,-28,2],[18,14,1.8],[30,2,2.2],[-36,2,1.7]]){
+  const sp=mp(g,CONE(.8*s,3.6*s,8),mm3(0x2c2226,.6),x,z,1.7*s,.1,0,.14);mcol(x,z,1.1)}
+ rock(g,22,26,2,0x4a3a34);rock(g,-8,30,1.6,0x52423c);
+ scatter(g,det,30,(p,x,z)=>{const f=mp(p,SPH(.34,9,8),mm3(0xff8a2e,.5,0xcc4a08),x,z,.3);f.castShadow=false},
+  (x,z)=>Math.hypot(x+25,z-28)<10)}
+function buildTemple(g,det){ // 远古神殿: 南阶梯广场+双排巨柱大道+浮空平台+北神殿群
+ road(g,[[0,38],[0,16],[0,-6],[0,-24]],6.5,0xcfc4a8);
+ for(let i=0;i<4;i++)mbox(g,26-i*3,.65,5,mm3(0xbdb096,.94),0,10-i*6.5,i*.62); // 阶梯台地
+ for(const sx of[-1,1])for(let i=0;i<5;i++)
+  pillarB(g,sx*8.5,16-i*9.5,9.5-i*.4,0xd4c8a8,i===2&&sx>0);
+ for(const [x,z,h] of [[-20,-2,5.2],[20,-8,6.4],[-17,-20,7.4],[18,10,4.4]]){ // 浮空平台
+  const disc=mp(g,CYL(4.6,3.4,.9,18),mm3(0xcabfa2,.92),x,z,h);disc.castShadow=true;
+  const under=mp(g,CONE(3.2,4.6,13),mm3(0xa89a7c,.96),x,z,h-2.7,Math.PI);
+  mp(g,TOR(4.65,.12),MAT.gold,x,z,h+.45,Math.PI/2);
+  pillarB(g,x,z,h-0,0xd4c8a8,false)}
+ mbox(g,19,7.5,9,mm3(0xd8ccb0,.93),0,-31,2.4); // 北神殿
+ for(const sx of[-1,1])tower(g,sx*11,-31,12.5,0xd0c2a2,0x8a6a34,2.7);
+ const roof=mp(g,roofGeo(22,11,4.2),mm3(0x9a7a40,.88),0,-31,10.2);
+ const door=mp(g,new THREE.PlaneGeometry(4,5.6),new THREE.MeshBasicMaterial({color:0x241a08}),0,-26.4,5.2);
+ door.castShadow=false;mcol(0,-31,8.6);
+ tower(g,-14,24,9,0xd0c2a2,0x8a6a34,2.2);tower(g,14,24,9,0xd0c2a2,0x8a6a34,2.2); // 神殿守卫塔
+ hut(g,-13,31,.5,0xe2d7bd,0x8a6a34,.9);hut(g,13,31,-.5,0xe2d7bd,0x8a6a34,.9);
+ scatter(g,det,26,(p,x,z)=>{mp(p,CYL(.3,.42,1.15,10),mm3(0xd4c8a8,.93),x,z,.57)},
+  (x,z)=>Math.abs(x)<6||z>24&&Math.abs(x)<17)}
+function buildTomb(g,det){ // 亡灵墓地: 东南守墓营地+西墓园阵列+北亡灵城堡+地下墓穴口
+ road(g,[[26,36],[16,22],[4,10],[-6,-2],[-16,-14],[-22,-24]],3.4,0x5c5a52);
+ road(g,[[4,10],[-14,8],[-30,6]],2.9,0x55534c);
+ hut(g,27,27,-.7,0x6e6a60,0x34383e);hut(g,19,31,.3,0x625e54,0x2c3038,.9);
+ tower(g,33,19,9.5,0x5c5e66,0x2e3a4a,2.4);
+ for(let gx=0;gx<5;gx++)for(let gz=0;gz<6;gz++){ // 墓碑阵列
+  const x=-34+gx*5.6+rand(-.7,.7),z=-8+gz*5.2+rand(-.6,.6);
+  mbox(g,1.05,rand(1.2,1.9),.3,mm3(0x8b9096,.95),x,z,0,rand(-.16,.16));
+  mbox(g,1.5,.32,2.2,mm3(0x6e7278,.97),x,z+.4,0)}
+ fence(g,-38,-13,-10,-13,0x3c4048);fence(g,-38,20,-10,20,0x3c4048);
+ for(const [x,z] of [[-6,20],[10,-18],[-2,-28],[20,2],[-28,28]])deadTree(g,x,z,1.25);
+ mbox(g,16,8.5,9.5,mm3(0x4c505c,.94),-22,-30,0,.3); // 亡灵城堡
+ for(const [x,z] of [[-29,-33],[-15,-33],[-29,-26],[-15,-26]])tower(g,x,z,12,0x545864,0x3d5a7a,2.5);
+ const door=mp(g,new THREE.PlaneGeometry(3.6,5.2),new THREE.MeshBasicMaterial({color:0x06120c}),-20.4,-25.2,2.7,0,.3);
+ door.castShadow=false;mcol(-22,-30,8);
+ const crypt=mbox(g,6.5,3.6,2,mm3(0x6e7278,.96),16,-26,0,-.5); // 地下墓穴口
+ const cdoor=mp(g,new THREE.PlaneGeometry(2.4,3),new THREE.MeshBasicMaterial({color:0x040806}),14.8,-24.8,1.6,0,-.5+Math.PI);
+ cdoor.castShadow=false;mcol(16,-26,3.4);
+ for(const [x,z] of [[-16,2],[2,-16],[24,-12],[-34,-22]]){ // 绿焰火盆
+  mp(g,CYL(.55,.38,1.1,12),MAT.bronze,x,z,.55);
+  flamePts.push(V3(x,groundH(x,z)+1.5,z));mcol(x,z,.85)}
+ scatter(g,det,28,(p,x,z)=>{const f=mp(p,SPH(.3,9,8),mm3(0x7dffb0,.5,0x1d8a4a),x,z,.8);f.castShadow=false},
+  (x,z)=>Math.hypot(x-24,z-27)<10)}
+function buildSky(g,det){ // 天空之城: 南主岛营地+悬空桥链+云海+北天空神殿岛
+ const sea=mp(g,new THREE.CircleGeometry(72,40),
+  new THREE.MeshStandardMaterial({color:0xeaf4fc,roughness:1,transparent:true,opacity:.92}),0,0,-3.2,-Math.PI/2);
+ sea.castShadow=false;sea.receiveShadow=false;
+ function island(x,z,r,top){const disc=mp(g,CYL(r,r*.72,1.6,22),mm3(top,.94),x,z,-.8);
+  const under=mp(g,CONE(r*.7,r*1.15,16),mm3(0x9a8a76,.97),x,z,-.8-r*.57,Math.PI);
+  mp(g,TOR(r,.14),MAT.gold,x,z,.06,Math.PI/2);return disc}
+ island(0,24,15,0x9ac48a);island(-19,2,11,0x8ab884);island(19,-4,11.5,0xa8cc92);
+ island(-8,-20,12,0x94bc88);island(13,-24,10,0x9ac48a);island(0,-33,13,0xb8d4a4);
+ bridge(g,-4,14,-15,8,3.4);bridge(g,5,14,15,3,3.4);bridge(g,-14,-6,-10,-14,3.2);
+ bridge(g,14,-12,12,-18,3.2);bridge(g,-4,-26,-1,-29,3.6);bridge(g,8,-28,4,-30,3.4);
+ hut(g,-6,27,.4,0xf0e8d8,0x5c8ab8);hut(g,7,28,-.5,0xe8e0cc,0x4a7aa8,.95);
+ tower(g,0,34,8.5,0xe4ecf4,0x3d6ea8,2.3);
+ mbox(g,15,7,8.5,mm3(0xeef2f8,.9),0,-35,1.2); // 天空神殿
+ for(const sx of[-1,1])tower(g,sx*9,-35,11.5,0xe8eef6,0x3d6ea8,2.5);
+ mp(g,roofGeo(17.5,10,3.8),mm3(0x4a86c4,.86),0,-35,8.4);
+ const door=mp(g,new THREE.PlaneGeometry(3.6,5.2),new THREE.MeshBasicMaterial({color:0x0d2a44}),0,-30.7,3.9);
+ door.castShadow=false;mcol(0,-35,8);
+ for(const [x,z] of [[-19,2],[19,-4],[-8,-20],[13,-24]])pillarB(g,x,z,6.5,0xe4ecf4,false);
+ for(const [x,z] of [[-24,8],[24,2],[-14,-14],[18,-18]])pine(g,x,z,1.15,0x5c9a6e);
+ for(const [x,z] of [[-28,-12],[28,-16],[0,6]]){ // 瀑布垂落
+  const wf=mp(g,new THREE.PlaneGeometry(2.6,15),
+   new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}),
+   x,z,-6.5);wf.castShadow=false}
+ scatter(g,det,30,(p,x,z)=>{const f=mp(p,SPH(rand(1.2,2.4),12,10),mm3(0xffffff,1),x,z,rand(-1.6,.6));
+  f.scale.y=.42;f.castShadow=false},(x,z)=>Math.hypot(x,z-24)<13)}
+const MAP_BUILDERS={village:buildVillage,forest:buildForest,desert:buildDesert,snow:buildSnow,
+ lava:buildLava,temple:buildTemple,tomb:buildTomb,sky:buildSky};
+function buildMapWorld(id){const m=MAPS.find(a=>a.id===id);if(!m||mapWorlds[id])return mapWorlds[id];
+ colliders.length=0;flamePts.length=0;activeMapId=id;
+ const g=new THREE.Group(),main=new THREE.Group(),det=new THREE.Group();
+ g.add(main);g.add(det);scene.add(g);
+ terrainMesh(main,m);MAP_BUILDERS[id](main,det);
+ portal(main,m.spawn[0]+5.5,m.spawn[1]+3.5,m.portalCol||0x7dffb0);
+ // 每图主城NPC(营地商人/守卫)
+ for(const [dx,dz,col,hat] of [[-3.5,2.5,0x7a4a22,'cap'],[3.8,-1,0x2e5c6e,'cone']]){
+  const nx=m.safe[0]+dx,nz=m.safe[1]+dz;
+  makeNPC(nx,nz,Math.atan2(-dx,-dz),col,MAT.bronze,hat);
+  const rec=npcs[npcs.length-1];rec.mapId=id;rec.home.set(nx,0,nz);
+  rec.mesh.root.position.set(nx,groundH(nx,nz),nz);rec.target.copy(rec.home)}
+ try{mergeStaticRoot(main)}catch(e){}
+ mapWorlds[id]={group:g,detail:det,colliders:colliders.slice(),flames:flamePts.slice()};
+ return mapWorlds[id]}
+function activateMapWorld(id){if(!cityColliders){cityColliders=colliders.slice();cityFlames=flamePts.slice()}
+ activeMapId=id;const isCity=id==='city';
+ if(!isCity&&!mapWorlds[id])buildMapWorld(id);
+ for(const k in mapWorlds)mapWorlds[k].group.visible=k===id;
+ for(const r of staticRoots)if(!isCity)r.root.visible=false;
+ for(const l of cityLights)l.visible=isCity?l.visible:false;
+ for(const n of npcs)n.mesh.root.visible=(n.mapId||'city')===id;
+ for(const n of lifeNodes)n.mesh.visible=isCity&&n.ready;
+ const src=isCity?cityColliders:mapWorlds[id].colliders;
+ const fl=isCity?cityFlames:mapWorlds[id].flames;
+ colliders.length=0;colliders.push(...src);
+ flamePts.length=0;flamePts.push(...fl);
+ const m=MAPS.find(a=>a.id===id);
+ if(m&&m.safe){SAFE_ZONE.x=m.safe[0];SAFE_ZONE.z=m.safe[1];SAFE_ZONE.r=m.safe[2]}
+ if(isCity)perfTick(true)}
+
 let chestMesh=null,caveMesh=null;
 function ensureMapMarkers(){if(chestMesh)return;
  chestMesh=new THREE.Group();scene.add(chestMesh);
@@ -2136,17 +2446,16 @@ function ensureMapMarkers(){if(chestMesh)return;
  hole.castShadow=false;
  part(caveMesh,TOR(1.25,.16),MAT.bronze,0,1.5,2.6)}
 function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不存在';
- S.mapId=id;const first=!S.exploredMaps[id];S.exploredMaps[id]=1;
+ S.mapId=id;const first=!S.exploredMaps[id];S.exploredMaps[id]=1;activateMapWorld(id);
  scene.background.set(m.bg);scene.fog.color.set(m.fog);sun.color.set(m.sun);
  if(skyMat)skyMat.color.set(m.sky||0xffffff);
  if(MAT.ground)MAT.ground.color.set(m.ground);if(MAT.plaza)MAT.plaza.color.set(m.plaza);
  document.getElementById('sysPanel').style.display='none';
  ensureMapMarkers();
- chestMesh.position.set(m.chest[0],0,m.chest[1]);chestMesh.visible=!S.chests[id];
- caveMesh.position.set(m.cave[0],0,m.cave[1]);caveMesh.visible=true;
- const mi=MAPS.indexOf(m);const baseSpots=[[-11,-4],[12,-7],[-17,1],[17,2],[-9,-16],[-19,-14],[19,-15],[-11,-21],[13,-22],[15,-3]];
- const spots=baseSpots.map((_,i)=>baseSpots[(i+mi*3)%baseSpots.length]);
- monsters.forEach((e,i)=>{if(e.k.boss){e.pos.set(0,0,-23);e.home.set(0,0,-23);
+ chestMesh.position.set(m.chest[0],groundH(m.chest[0],m.chest[1]),m.chest[1]);chestMesh.visible=!S.chests[id];
+ caveMesh.position.set(m.cave[0],groundH(m.cave[0],m.cave[1]),m.cave[1]);caveMesh.visible=true;
+ const spots=m.spots;
+ monsters.forEach((e,i)=>{if(e.k.boss){e.pos.set(m.bossPos[0],0,m.bossPos[1]);e.home.set(m.bossPos[0],0,m.bossPos[1]);e.zone='boss';
    e.hp=e.maxHp;e.dead=false;e.deadT=0;bossPhase=0;bossAwake=false;
    e.lbl.innerHTML=`<span style="color:#ff9a7a">${m.bossName}</span><div class="lb"><i></i></div>`;
    e.lblBar=e.lbl.querySelector('i');document.getElementById('bossbar').style.display='none';
@@ -2158,68 +2467,89 @@ function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不�
   e.hp=e.maxHp;e.dead=false;e.deadT=0;e.state='idle';e.provokedT=0;
   e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);e.zone=zoneOf(e.home,!!e.k.boss);
   if(e.mesh){e.mesh.root.visible=true;e.mesh.root.position.copy(e.pos);e.mesh.root.rotation.set(0,e.ry,0)}else queueMonsterBuild(e)});
- const spawns=[[0,10],[-16,14],[16,14],[-16,-8],[16,-8],[0,18],[-8,16]];player.pos.set(spawns[mi][0],0,spawns[mi][1]);player.ry=Math.PI;collide(player.pos,.75);stopNav();
+ player.pos.set(m.spawn[0],0,m.spawn[1]);player.ry=Math.PI;collide(player.pos,.75);stopNav();
  document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];ensureMapPlayMarkers();mapMechT=10;slideVel={x:0,z:0};
  burst(player.pos.clone().setY(1.6),110,0xbfe6ff,5,8,1.1);sfx('teleport');
  if(first){player.gold+=4000;gainXp(5000);tip(`首次到达【${m.name}】探索奖励 +4000金币`,4800)}
- else tip(`传送到【${m.name}】${m.desc}`,4200);
+ else tip(`传送到【${m.name}】${m.desc} · 地标：${m.landmark}`,4600);
  updateQuestHud();saveGame();
  return `已传送【${m.name}】怪物/NPC/资源已刷新，探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length}`}
 
 // ----- per-map gameplay mechanics (v14): each map plays differently -----
-const MAP_ZONES={forest:[[-18,6],[14,10],[-6,-14],[20,-18]],volcano:[[-12,2],[13,-6],[-4,-18],[18,12]],
- snow:[[-14,8],[16,-10],[0,-20]],cave:[[-16,-6],[0,-18],[16,-6]],fairy:[[-18,12],[0,-8],[18,12],[-10,-22],[12,-24]],
- dragon:[[-20,-14],[18,-20],[0,14]],city:[[0,19]]};
+const MAP_ZONES={village:[[-14,8],[16,6],[0,-14]],forest:[[-18,6],[14,10],[-6,-14],[20,-18]],
+ desert:[[0,-6],[14,-12],[-24,20]],lava:[[-12,2],[13,-6],[-4,-18],[18,12]],
+ snow:[[-14,8],[16,-10],[0,-20]],tomb:[[-16,-6],[0,-18],[16,-6]],sky:[[-19,2],[19,-4],[-8,-20],[13,-24],[0,-14]],
+ temple:[[-20,-2],[20,-8],[0,-16]],city:[[0,19]]};
 let mapMarkers=[],mapMechT=8,mapTickT=0;
 function ensureMapPlayMarkers(){for(const m of mapMarkers){scene.remove(m);disposeObject(m)}mapMarkers=[];
  const m=curMap(),zones=MAP_ZONES[m.id]||[];
- const col={forest:0x7dff6a,volcano:0xff3a12,snow:0x9fe8ff,cave:0xc89aff,fairy:0xa8ffd0,dragon:0xffd76a,city:0xffd76a}[m.id]||0xffffff;
- for(const [x,z] of zones){const r=m.id==='volcano'?4.2:3.2;
+ const col={village:0x7dff8a,forest:0x7dff6a,desert:0xffc93c,lava:0xff3a12,snow:0x9fe8ff,tomb:0x5ce8a0,sky:0xa8ffd0,temple:0xffd76a,city:0xffd76a}[m.id]||0xffffff;
+ for(const [x,z] of zones){const r=m.id==='lava'?4.2:3.2;
   const ring=new THREE.Mesh(new THREE.RingGeometry(r-.28,r,40),
    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  ring.rotation.x=-Math.PI/2;ring.position.set(x,.09,z);scene.add(ring);mapMarkers.push(ring);
+  ring.rotation.x=-Math.PI/2;ring.position.set(x,groundH(x,z)+.09,z);scene.add(ring);mapMarkers.push(ring);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(r,36),
-   new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:m.id==='volcano'?.34:.13,depthWrite:false}));
-  disc.rotation.x=-Math.PI/2;disc.position.set(x,.07,z);scene.add(disc);mapMarkers.push(disc);
-  if(m.id==='fairy'){const orb=new THREE.Mesh(SPH(.55,16,12),
+   new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:m.id==='lava'?.34:.13,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(x,groundH(x,z)+.07,z);scene.add(disc);mapMarkers.push(disc);
+  if(m.id==='sky'){const orb=new THREE.Mesh(SPH(.55,16,12),
     new THREE.MeshBasicMaterial({color:0xa8ffd0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
-   orb.position.set(x,3.4,z);scene.add(orb);mapMarkers.push(orb)}}}
+   orb.position.set(x,groundH(x,z)+3.4,z);scene.add(orb);mapMarkers.push(orb)}}}
 function mapCount(id){S.mapPlay[id]=(S.mapPlay[id]||0)+1;return S.mapPlay[id]}
 function mapAction(){const m=curMap();
  if(m.id==='city'){player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.35);
   player.mp=player.maxMp;mapCount('city');saveGame();
   return '青石古城安全交易：免费回血35%+回满蓝，去NPC/交易面板买卖更划算'}
+ if(m.id==='village'){player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.4);
+  player.mp=player.maxMp;S.mats.herb+=2;mapCount('village');saveGame();sfx('heal');
+  return '新手村补给：回血40%+回满蓝+草药2，西北山坡是练级区，河边可钓鱼'}
+ if(m.id==='desert'){const z=(MAP_ZONES.desert||[])[0];
+  if(Math.hypot(player.pos.x-z[0],player.pos.z-z[1])>7)
+   return '走到中央废墟神殿金圈里再挖遗迹宝藏';
+  const gold=Math.round(rand(8000,16000));player.gold+=gold;S.mats.gem++;
+  mapCount('desert');gainXp(7000);saveGame();sfx('kill');
+  burst(player.pos.clone().setY(1.2),110,0xffc93c,5,8,1);
+  return `荒漠遗迹挖宝 +${gold}金币 +1宝石（已挖 ${S.mapPlay.desert} 次）`}
  if(m.id==='forest'){const z=(MAP_ZONES.forest||[]).find(([x,zz])=>Math.hypot(player.pos.x-x,player.pos.z-zz)<4.5);
   if(!z)return '走到绿色草药圈里再采药（小地图外圈绿环位置）';
   const n=3+(Math.random()<.4?2:0);S.mats.herb+=n;mapCount('forest');gainXp(2500);saveGame();
   burst(player.pos.clone().setY(1),50,0x7dff6a,3,5,.8);sfx('pickup');
   return `幽暗森林采药 +${n} 草药（森林草药翻倍，已采 ${S.mapPlay.forest} 次）`}
- if(m.id==='volcano'){if(S.mats.gem<1)return `火抗 Lv.${S.fireResist}：需要1宝石镶嵌火抗（熔岩伤害-${S.fireResist*18}%）`;
+ if(m.id==='lava'){if(S.mats.gem<1)return `火抗 Lv.${S.fireResist}：需要1宝石镶嵌火抗（熔岩伤害-${S.fireResist*18}%）`;
   if(S.fireResist>=4)return '火抗已满级 Lv.4，熔岩几乎不疼';
-  S.mats.gem--;S.fireResist++;mapCount('volcano');saveGame();sfx('levelup');
+  S.mats.gem--;S.fireResist++;mapCount('lava');saveGame();sfx('levelup');
   return `熔炉匠人帮你镶嵌火抗 Lv.${S.fireResist}：熔岩伤害降低 ${S.fireResist*18}%`}
  if(m.id==='snow'){mapCount('snow');buffs.speedT=8;saveGame();
   return '雪山猎手教你冰面步法：8秒内滑行可控、移速提升，怪物仍被冻慢'}
- if(m.id==='cave')return puzzleDungeon()+'（或点下方符文按钮，顺序青龙→白虎→朱雀）';
- if(m.id==='fairy'){buffs.flyT=25;S.mount.fly=true;mapCount('fairy');saveGame();
+ if(m.id==='tomb')return puzzleDungeon()+'（或点下方符文按钮，顺序青龙→白虎→朱雀）';
+ if(m.id==='sky'){buffs.flyT=25;S.mount.fly=true;mapCount('sky');saveGame();
   burst(player.pos.clone().setY(2),80,0xa8ffd0,4,6,1);sfx('teleport');
-  return '东方仙境起飞25秒：飞过空中绿色仙气珠收集，经验翻倍'}
- if(m.id==='dragon'){const z=(MAP_ZONES.dragon||[])[S.treasureClue%3];
+  return '天空之城起飞25秒：飞过空中绿色仙气珠收集，经验翻倍'}
+ if(m.id==='temple'){const z=(MAP_ZONES.temple||[])[S.treasureClue%3];
   if(Math.hypot(player.pos.x-z[0],player.pos.z-z[1])>5)
-   return `藏宝图线索 ${S.treasureClue%3+1}/3：宝藏在金圈 (${z[0]},${z[1]}) 附近，走过去挖`;
+   return `藏宝图线索 ${S.treasureClue%3+1}/3：宝藏在浮空平台金圈 (${z[0]},${z[1]}) 附近，走过去挖`;
   S.treasureClue++;const gold=Math.round(rand(12000,22000));player.gold+=gold;
-  S.mats.gem+=2;mapCount('dragon');gainXp(12000);saveGame();sfx('kill');
+  S.mats.gem+=2;mapCount('temple');gainXp(12000);saveGame();sfx('kill');
   burst(player.pos.clone().setY(1.2),130,0xffd76a,6,9,1.1);
-  return `挖到龙族宝藏 +${gold}金币 +2宝石！下一线索已更新`}
+  return `挖到远古神殿宝藏 +${gold}金币 +2宝石！下一线索已更新`}
  return m.play}
 function updateMapMech(dt){const m=curMap();mapMechT-=dt;mapTickT-=dt;
+ // 昼夜循环 + 天气粒子 + 环境音(每图不同)
+ dayT=(dayT+dt/240)%1;const dayK=.5+.5*Math.sin(dayT*Math.PI*2);
+ sun.intensity=1.7+dayK*1.65;
+ if(skyMat&&m.sky)skyMat.color.set(m.sky).multiplyScalar(.5+.5*dayK);
+ weatherT-=dt;
+ if(weatherT<=0){weatherT=.34;const w=m.weather||{col:0xffffff,grav:-.4};
+  burst(player.pos.clone().add(V3(rand(-16,16),rand(3.5,7),rand(-16,16))),
+   qName==='low'?3:7,w.col,1.1,w.grav,2.4,2.2)}
+ ambT-=dt;if(ambT<=0){ambT=rand(15,26);if(m.amb)sfx(m.amb)}
+ const mw=mapWorlds[m.id];if(mw)mw.detail.visible=qName!=='low';
  for(const mk of mapMarkers)if(mk.geometry&&mk.geometry.type==='RingGeometry')mk.rotation.z+=dt*.7;
- if(m.id==='city'&&inSafeZone(player.pos))player.hp=Math.min(player.maxHp,player.hp+dt*900);
- if(m.id==='volcano'&&mapTickT<=0){mapTickT=1;
-  for(const [x,z] of MAP_ZONES.volcano)if(Math.hypot(player.pos.x-x,player.pos.z-z)<4.2){
+ if(inSafeZone(player.pos))player.hp=Math.min(player.maxHp,player.hp+dt*900);
+ if(m.id==='lava'&&mapTickT<=0){mapTickT=1;
+  for(const [x,z] of MAP_ZONES.lava)if(Math.hypot(player.pos.x-x,player.pos.z-z)<4.2){
    const dmg=Math.round(2600*(1-S.fireResist*.18));damagePlayer(dmg);
    dmgText(player.pos.clone().setY(2.8),'熔岩烫伤 -'+dmg,'#ff6a2e',17);break}}
- if(m.id==='fairy'&&buffs.flyT>0){for(const [x,z] of MAP_ZONES.fairy)
+ if(m.id==='sky'&&buffs.flyT>0){for(const [x,z] of MAP_ZONES.sky)
    if(Math.hypot(player.pos.x-x,player.pos.z-z)<3.4&&!mapMarkers._cd){mapMarkers._cd=6;
     S.skyOrbs++;gainXp(9000);player.gold+=2500;saveGame();
     tip(`收集仙气珠 ${S.skyOrbs} 颗：+9000经验 +2500金币`,3200);sfx('pickup');
@@ -2229,13 +2559,16 @@ function updateMapMech(dt){const m=curMap();mapMechT-=dt;mapTickT-=dt;
  if(m.id==='forest'){const foe=monsters.find(x=>!x.k.boss&&x.dead)||monsters[0];
   reviveAt(foe,player.pos.x+rand(-6,6),player.pos.z+rand(-6,6),1.05);
   tip('幽暗森林伏击！狼群从草丛扑出',3600);sfx('bossRoar')}
- else if(m.id==='cave'){warningCircle(player.pos.clone(),3.6,.8,()=>{
-   if(Math.hypot(player.pos.x,player.pos.z)>0)damagePlayer(2400);tip('魔窟地刺陷阱！',2600)})}
- else if(m.id==='dragon'){const c=player.pos.clone();
+ else if(m.id==='tomb'){warningCircle(player.pos.clone(),3.6,.8,()=>{
+   damagePlayer(2400);tip('墓地地刺陷阱！',2600)})}
+ else if(m.id==='desert'){if(!inSafeZone(player.pos)){damagePlayer(1500);tip('荒漠沙暴来袭！回绿洲营地躲避',3200)}}
+ else if(m.id==='temple'){const c=player.pos.clone();
   warningCircle(c,5,1,()=>{explosion(c.clone().setY(.5),5);
-   if(player.pos.distanceTo(c)<5.2)damagePlayer(4200)});tip('龙息喷吐！躲开红圈',3000)}
+   if(player.pos.distanceTo(c)<5.2)damagePlayer(4200)});tip('远古神兽吐息！躲开红圈',3000)}
  else if(m.id==='snow'){tip('雪山寒风：你和怪物都变慢，滑行注意转向',3200)}
- else if(m.id==='volcano'){tip(`烈焰山谷：避开熔岩红圈，当前火抗 Lv.${S.fireResist}`,3200)}}
+ else if(m.id==='lava'){tip(`熔岩地狱：避开熔岩红圈，当前火抗 Lv.${S.fireResist}`,3200)}
+ else if(m.id==='village'){tip('新手村：西北山坡练级，竹林里藏着宝箱',3200)}
+ else if(m.id==='sky'){tip('天空之城：走悬空桥去北神殿岛，点玩法可起飞',3200)}}
 
 function openChest(){const m=curMap();
  if(S.chests[m.id])return'这张地图的隐藏宝箱已开过，去其他地图找';
@@ -2372,10 +2705,10 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${Object.keys(S.collect).filter(t=>ACHS.some(a=>a.title===t)).map(t=>sysBtn('佩戴称号「'+t+'」','equipTitle(\''+t+'\')')).join('')}`;
  if(sysTab==='npc')return NPC_SERVICES.map((n,i)=>sysBtn(n,'npcInteract('+i+')')).join('');
  if(sysTab==='map'){const m=curMap();return `<p>当前【${m.name}】${m.desc} · 资源 ${m.res} · 探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length}</p>
-  <p>🎮 本图玩法：${m.play}<br>规则：${m.rule} · 已玩 ${S.mapPlay[m.id]||0} 次${m.id==='volcano'?' · 火抗Lv.'+S.fireResist:''}${m.id==='fairy'?' · 仙气珠'+S.skyOrbs:''}${m.id==='dragon'?' · 藏宝线索'+(S.treasureClue%3+1)+'/3':''}</p>
+  <p>🎮 本图玩法：${m.play}<br>规则：${m.rule} · 已玩 ${S.mapPlay[m.id]||0} 次${m.id==='lava'?' · 火抗Lv.'+S.fireResist:''}${m.id==='sky'?' · 仙气珠'+S.skyOrbs:''}${m.id==='temple'?' · 藏宝线索'+(S.treasureClue%3+1)+'/3':''}<br>🗺 地标：${m.landmark} · 天气：${m.weather.label} · BOSS：${m.bossName}</p>
   ${sysBtn('▶ 本图玩法：'+m.play.split('：')[0],'mapAction()',m.rule)}
-  ${m.id==='cave'?sysBtn('踩符文 青龙','puzzleStep(2)')+sysBtn('踩符文 白虎','puzzleStep(0)')+sysBtn('踩符文 朱雀','puzzleStep(1)'):''}
-  <p>各图玩法不同：古城交易回血 / 森林采药伏击 / 火山熔岩火抗 / 雪山滑行 / 魔窟机关陷阱 / 仙境飞行拾珠 / 龙族藏宝图</p>
+  ${m.id==='tomb'?sysBtn('踩符文 青龙','puzzleStep(2)')+sysBtn('踩符文 白虎','puzzleStep(0)')+sysBtn('踩符文 朱雀','puzzleStep(1)'):''}
+  <p>世界地图（9图独立地形布局，传送阵/城门在各图营地旁）：青石古城交易 / 新手村练级 / 幽暗森林采药伏击 / 荒漠古城遗迹沙暴 / 冰封雪域滑行 / 熔岩地狱火抗 / 远古神殿藏宝 / 亡灵墓地机关 / 天空之城飞行</p>
   ${MAPS.map(x=>sysBtn((S.mapId===x.id?'📍 ':'')+'传送 '+x.name,'teleportMap(\''+x.id+'\')',x.desc+(S.exploredMaps[x.id]?'':' · 首次+4000金币'))).join('')}
   ${sysBtn('开启隐藏宝箱','openChest()','走近发光宝箱')}
   ${sysBtn('探索隐藏洞穴','enterCave()','走近山洞入口')}
@@ -2470,10 +2803,10 @@ function updateSystems(dt){
    damageMonster(tgt,(5200+S.pet.level*650+S.pet.evo*2600)*rand(.85,1.2))}
   if(petMesh.legs)animQuad(petMesh,{phase:petMesh._phase||0,atkT:0,hitT:0,deadT:0},dt,d>1.6);
   else if(petMesh.armL)animHumanoid(petMesh,{phase:petMesh._phase||0,atkT:0,hitT:0,deadT:0},dt,d>1.6)}
- if(mountMesh&&S.mount.active){mountMesh.root.position.set(player.pos.x,S.mount.fly?2.6:0,player.pos.z);
+ if(mountMesh&&S.mount.active){mountMesh.root.position.set(player.pos.x,groundH(player.pos.x,player.pos.z)+(S.mount.fly?2.6:0),player.pos.z);
   mountMesh.root.rotation.y=player.ry;
   if(mountMesh.wings)mountMesh.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.2+Math.sin(performance.now()/160)*.4))}
- for(const n of lifeNodes)if(!n.ready){n.t-=dt;if(n.t<=0){n.ready=true;n.mesh.visible=true}}
+ for(const n of lifeNodes)if(!n.ready){n.t-=dt;if(n.t<=0){n.ready=true;n.mesh.visible=activeMapId==='city'}}
  if(S.home.plant>0)S.home.plant-=dt;
  dungeonWaveCheck();siegeCheck();
  if(sysState.escort){const es=sysState.escort;es.t+=dt;es.ambush-=dt;
@@ -2511,11 +2844,12 @@ function updateSystems(dt){
  saveT-=dt;if(saveT<=0){saveT=4;saveGame()}
 }
 updateQuestHud();
-try{const _m=curMap();scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);if(skyMat)skyMat.color.set(_m.sky||0xffffff);
- if(MAT.ground)MAT.ground.color.set(_m.ground);if(MAT.plaza)MAT.plaza.color.set(_m.plaza);
+try{const _m=curMap();
+ if(_m.id!=='city')teleportMap(_m.id);
+ else{scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);if(skyMat)skyMat.color.set(_m.sky||0xffffff);
  ensureMapMarkers();chestMesh.position.set(_m.chest[0],0,_m.chest[1]);chestMesh.visible=!S.chests[_m.id];
  caveMesh.position.set(_m.cave[0],0,_m.cave[1]);ensureMapPlayMarkers();
- document.querySelector('#mapbox div').textContent=_m.name}catch(e){}
+ document.querySelector('#mapbox div').textContent=_m.name}}catch(e){}
 
 // ---------- skills ----------
 let dashT=0;
@@ -2780,7 +3114,7 @@ function updateMonster(e,dt){
    else animQuad(m,e,dt,moving)}
  }
  if(e.atkT>0)e.atkT-=dt;if(e.hitT>0)e.hitT-=dt;
- m.root.position.set(e.pos.x,m.root.position.y,e.pos.z);m.root.rotation.y=e.ry;
+ m.root.position.set(e.pos.x,groundH(e.pos.x,e.pos.z)+(m._bobY||0),e.pos.z);m.root.rotation.y=e.ry;
  if(e.dead&&e.deadT>0&&(e.k.humanoid))m.root.rotation.x=-clamp(1-e.deadT/1.4,0,1)*Math.PI/2.15;
  if(e.aura){e.aura.rotation.z+=dt*1.6;e.aura.material.opacity=.55+Math.sin(performance.now()/300)*.25}
  // label projection
@@ -2801,11 +3135,13 @@ const hpEl=document.querySelector('#hp i'),hpTxt=document.querySelector('#hp spa
  comboEl=document.getElementById('combo'),
  skillBtns=[...document.querySelectorAll('.sk')].map(b=>({name:b.dataset.sk,cdEl:b.querySelector('.cd')}));
 const mm=document.getElementById('minimap').getContext('2d');
-function drawMinimap(){mm.clearRect(0,0,236,184);mm.fillStyle='#2a3324';mm.fillRect(0,0,236,184);
- mm.fillStyle='#8a8271';mm.beginPath();mm.arc(118,92,52,0,7);mm.fill();
- mm.fillStyle='#6e675a';mm.fillRect(112,8,12,168);mm.fillRect(20,86,196,12);
- mm.fillStyle='#4c4234';for(const [x,y,w,h] of [[88,18,60,24],[18,58,28,44],[190,58,28,44],[30,132,42,28],[164,132,42,28]])mm.fillRect(x,y,w,h);
+function drawMinimap(){const _m=curMap();mm.clearRect(0,0,236,184);
+ mm.fillStyle=_m.mm||'#2a3324';mm.fillRect(0,0,236,184);
  const px=x=>118+x*1.85,pz=z=>92+z*1.85;
+ mm.fillStyle='rgba(255,255,255,.14)';mm.beginPath();
+ mm.arc(px(_m.safe[0]),pz(_m.safe[1]),_m.safe[2]*1.85,0,7);mm.fill();
+ mm.strokeStyle='rgba(125,255,176,.75)';mm.lineWidth=1.6;mm.stroke();
+ mm.fillStyle='#ffd76a';mm.beginPath();mm.arc(px(_m.chest[0]),pz(_m.chest[1]),3.4,0,7);mm.fill();
  for(const e of monsters){if(e.dead)continue;mm.fillStyle=e.k.boss?'#ffd76a':'#ff4a2e';
   mm.beginPath();mm.arc(px(e.pos.x),pz(e.pos.z),e.k.boss?6:4,0,7);mm.fill()}
  if(navActive){mm.fillStyle='#7dffb0';
@@ -2867,7 +3203,7 @@ function loop(now){requestAnimationFrame(loop);
  if(player.airborne){player.jumpY+=player.jumpV*dt;player.jumpV-=17.5*dt;
   if(player.jumpY<=0){player.jumpY=0;player.airborne=false;player.jumpV=0;
    burst(player.pos.clone().setY(.25),26,0xd8c9a0,3,2.4,.5,.9);sfx('land');shake=Math.min(1,shake+.07)}}
- player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+player.jumpY+(buffs.flyT>0?2.8:S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
+ player.mesh.root.position.set(player.pos.x,groundH(player.pos.x,player.pos.z)+player.mesh.root.position.y+player.jumpY+(buffs.flyT>0?2.8:S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
  player.mesh.root.rotation.y=player.ry;
  if(player.deadT>0)player.mesh.root.rotation.x=-clamp(1-player.deadT/2.2,0,1)*Math.PI/2.15;
  for(const e of monsters){if(e.stunT>0){e.stunT-=dt;if(e.mesh){e.mesh.root.position.set(e.pos.x,e.mesh.root.position.y,e.pos.z)}continue}updateMonster(e,dt*(e.slowT>0?.45:1)*(S.mapId==='snow'?.72:1))}
@@ -2877,7 +3213,8 @@ function loop(now){requestAnimationFrame(loop);
    vis[i]._dy=y;vis[i].lbl.style.top=y+'px'}}
  updateSystems(dt);updateMapMech(dt);
  // NPC idle / stroll
- for(const n of npcs){
+ for(const n of npcs){if((n.mapId||'city')!==activeMapId){n.mesh.root.visible=false;continue}
+  n.mesh.root.visible=true;
   if(n.mesh.root.position.distanceTo(player.pos)>Q.anim)continue;
   n.t-=dt;let mv=false;
   if(n.wander){if(n.t<=0){n.t=rand(3,7);n.target.copy(n.home).add(V3(rand(-4,4),0,rand(-4,4)))}
@@ -2888,12 +3225,12 @@ function loop(now){requestAnimationFrame(loop);
   animHumanoid(n.mesh,{phase:n.phase,atkT:0,hitT:0,deadT:0},dt,mv)}
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;comboEl.style.opacity=0}}
  if(comboWindowT>0){comboWindowT-=dt;if(comboWindowT<=0)comboStage=0}
- playerRing.position.set(player.pos.x,.07,player.pos.z);
+ playerRing.position.set(player.pos.x,groundH(player.pos.x,player.pos.z)+.07,player.pos.z);
  playerRing.material.opacity=.6+Math.sin(now/280)*.25;
  playerRing.scale.setScalar(1+Math.sin(now/280)*.06);
  {const v=player.pos.clone().setY(3.45).project(camera);
   playerLbl.style.left=((v.x*.5+.5)*innerWidth)+'px';playerLbl.style.top=((-v.y*.5+.5)*innerHeight)+'px'}
- if(fountainRef&&Math.random()<.75)burst(V3(rand(-.3,.3),5.3,19+rand(-.3,.3)),3,0x9fd8ff,1.6,2.2,.9,.4);
+ if(activeMapId==='city'&&fountainRef&&Math.random()<.75)burst(V3(rand(-.3,.3),5.3,19+rand(-.3,.3)),3,0x9fd8ff,1.6,2.2,.9,.4);
  // ambient torch/lantern flames + drifting petals/dust
  flameAcc+=dt;
  if(flameAcc>.07){flameAcc=0;
