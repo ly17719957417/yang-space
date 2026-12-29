@@ -42,6 +42,7 @@
 .clsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cls{border:1px solid rgba(255,205,100,.45);background:rgba(255,255,255,.05);color:#fff;border-radius:11px;padding:10px 4px;font-size:14px;font-weight:700}.cls small{display:block;color:#cbb98d;font-size:10px;margin-top:3px;font-weight:400}.cls.on{border-color:#ffd76a;background:rgba(255,180,60,.22)}
 .gender{display:flex;gap:8px;margin:12px 0}.gender button{flex:1;padding:9px;border-radius:10px;border:1px solid rgba(255,205,100,.5);background:rgba(255,255,255,.05);color:#fff;font-weight:700}.gender button.on{background:rgba(255,180,60,.25);border-color:#ffd76a}
 #sysBtn{left:calc(10px + env(safe-area-inset-left));top:calc(170px + env(safe-area-inset-top));background:linear-gradient(160deg,rgba(20,52,80,.94),rgba(6,16,28,.94));border:1px solid #7ac4ff;color:#dff2ff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
+#soundBtn{left:calc(10px + env(safe-area-inset-left));top:calc(254px + env(safe-area-inset-top));background:linear-gradient(160deg,rgba(52,20,40,.92),rgba(18,8,16,.92));border:1px solid rgba(255,180,220,.65);color:#ffe9f4;border-radius:10px;padding:6px 11px;font-size:12px;font-weight:700}
 #qualityBtn{left:calc(10px + env(safe-area-inset-left));top:calc(212px + env(safe-area-inset-top));background:linear-gradient(160deg,rgba(52,40,14,.92),rgba(18,13,4,.92));border:1px solid rgba(255,205,100,.65);color:#ffe9b0;border-radius:10px;padding:6px 11px;font-size:12px;font-weight:700}
 #sysPanel{position:fixed;z-index:16;inset:0;display:none;place-items:center;background:rgba(4,5,9,.74);backdrop-filter:blur(5px)}
 #sysPanel .box{width:min(760px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#1c160c,#0d0a06);border:1px solid #c9973f;border-radius:16px;padding:14px;box-shadow:0 18px 60px #000}
@@ -83,6 +84,7 @@
 <button id="classBtn" class="hud">⚔ 职业 · 战士 ♂</button>
 <button id="sysBtn" class="hud">🏯 系统 · 任务副本宠物</button>
 <button id="qualityBtn" class="hud">画质 · 中</button>
+<button id="soundBtn" class="hud">🔊 声音设置</button>
 <div id="sysPanel"><div class="box"><h2>比奇城 · 玩法系统</h2><div id="sysTabs"></div><div id="sysBody"></div><button id="sysClose">返回游戏</button></div></div>
 <div id="combo" class="hud"></div>
 <div id="classPanel"><div class="box"><h2>选择职业</h2><p>8 种职业 · 男女外观 · 专属武器与技能光效，切换立即生效</p><div class="clsgrid" id="clsGrid"></div><div class="gender"><button id="gM">♂ 男性</button><button id="gF">♀ 女性</button></div><button id="classClose">进入比奇城</button></div></div>
@@ -1171,7 +1173,7 @@ function trailFx(pos,ry,color,scale=1){if(effects.length>Q.fx)return;const layer
  m.position.copy(pos).y+=i*.14;m.rotation.set(-Math.PI/2.35,0,-ry+Math.PI/2+i*.22);m.scale.setScalar(scale*.35);scene.add(m);
  effects.push({t:-i*.045,dur:.4,update(k){if(k<0)return;m.scale.setScalar(scale*(.35+k*1.25));
   m.material.opacity=(.8-i*.16)*(1-k);m.rotation.z+=dtGlobal*3.2},done:()=>{scene.remove(m);disposeObject(m)}})}}
-function lightning(from,to){const pts=[];const segs=14;
+function lightning(from,to){try{sfx('thunder')}catch(e){}const pts=[];const segs=14;
  for(let i=0;i<=segs;i++){const k=i/segs,p=from.clone().lerp(to,k);
   if(i&&i<segs){p.x+=rand(-.55,.55)*(1-Math.abs(k-.5));p.z+=rand(-.55,.55)*(1-Math.abs(k-.5));p.y+=rand(-.2,.2)}pts.push(p)}
  const geo=new THREE.BufferGeometry().setFromPoints(pts);
@@ -1196,7 +1198,7 @@ function warningCircle(pos,r,dur,onDone){const m=new THREE.Mesh(new THREE.Circle
  edge.rotation.x=-Math.PI/2;edge.position.set(pos.x,.07,pos.z);scene.add(edge);
  effects.push({t:0,dur,update(k){m.material.opacity=.2+.28*k+Math.sin(k*22)*.07;edge.scale.setScalar(.25+.75*k)},
   done:()=>{scene.remove(m);scene.remove(edge);disposeObject(m);disposeObject(edge);onDone&&onDone()}})}
-function explosion(pos,r=4.5){burst(pos,210,0xff7a2e,9,10,1.05,1.7);burst(pos,120,0xffd76a,6.5,8,.85,1.3);burst(pos,60,0xffffff,4,6,.5,1);
+function explosion(pos,r=4.5){try{sfx('fire')}catch(e){}burst(pos,210,0xff7a2e,9,10,1.05,1.7);burst(pos,120,0xffd76a,6.5,8,.85,1.3);burst(pos,60,0xffffff,4,6,.5,1);
  burst(pos,50,0x8a8a8a,3.5,5,1.4,1.8);ringFx(pos,r,0xff8a3d,.7);ringFx(pos,r*.62,0xffe0a0,.5,.3);
  if(qName!=='low'){if(!boomLight){boomLight=new THREE.PointLight(0xff8a3d,0,30,1.8);scene.add(boomLight)}
   boomLight.position.copy(pos).y+=2;boomLight.intensity=320;boomLight.visible=true;
@@ -1314,23 +1316,38 @@ function updateDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t
    if(d.name==='金币'){const g=Math.round(rand(800,3200));player.gold+=g;tip(`拾取金币 +${g}（共 ${player.gold.toLocaleString()}）`)}
    else if(d.name==='回血药水'){player.potions++;tip(`拾取回血药水（共 ${player.potions} 瓶，点底部药水使用）`)}
    else{addItem(d.name);tip(`拾取装备【${d.name}】已放入背包`)}
-   burst(d.pos.clone().setY(.8),36,0xffd76a,3.5,5,.7);
+   burst(d.pos.clone().setY(.8),36,0xffd76a,3.5,5,.7);try{sfx('pickup')}catch(e){}
    scene.remove(d.mesh);disposeObject(d.mesh);d.lbl.remove();drops.splice(i,1)}
   else if(d.t>28){scene.remove(d.mesh);disposeObject(d.mesh);d.lbl.remove();drops.splice(i,1)}}}
 function damageMonster(e,amount,crit=false){if(e.dead)return;
- e.hp-=amount;e.hitT=.32;e.state='chase';
+ crit=crit||Math.random()<(.08+S.skillTree.crit*.02);
+ if(crit&&amount<20000)amount*=1.6;
+ e.hp-=amount;e.hitT=.42;e.state='chase';
+ const heavy=crit||amount>26000;
+ if(!e.k.boss){const dx=e.pos.x-player.pos.x,dz=e.pos.z-player.pos.z,d=Math.hypot(dx,dz)||1;
+  const kb=crit?.95:heavy?.55:.32;e.pos.x+=dx/d*kb;e.pos.z+=dz/d*kb;collide(e.pos,.85)}
+ burst(e.pos.clone().setY(e.k.height*.62),crit?36:18,0xffffff,7,4,.32,.7);
+ burst(e.pos.clone().setY(e.k.height*.62),crit?28:14,0xffd76a,6,5,.4,.8);
+ if(heavy){hitStop=Math.max(hitStop,crit?.06:.04);shake=Math.min(1,shake+(crit?.34:.2));sfx('heavy');if(crit)sfx('crit')}
+ else sfx('hit');
+ sfx('monsterHit');
+ if(e.k.boss){const frac=e.hp/e.maxHp;
+  if(frac<.66&&bossPhase<1){bossPhase=1;sfx('bossRoar');shake=1;ringFx(e.pos,6,0xff5a1e,.9);
+   tip('赤焰魔将怒吼！进入狂暴阶段，攻击更猛',3600)}
+  else if(frac<.33&&bossPhase<2){bossPhase=2;sfx('bossRoar');shake=1;explosion(e.pos.clone().setY(.5),5);
+   tip('赤焰魔将残血狂怒！小心烈焰冲击',3600)}}
  combo++;comboT=2.6;const cEl=comboEl;
  cEl.innerHTML=combo+'<small>连 击</small>';cEl.style.opacity=combo>=3?1:0;
  burst(e.pos.clone().setY(e.k.height*.55),crit?52:26,crit?0xffd76a:0xff5a3d,5,5,.6);
  ringFx(e.pos,crit?2.4:1.5,crit?0xffe14d:0xff8a3d,.4,.5);
  crescent(e.pos.clone().setY(e.k.height*.6),player.ry,crit?0xffe14d:0xffffff,crit?.9:.6);
- dmgText(e.pos.clone().setY(e.k.height+.4),(crit?'暴击 ':'')+Math.round(amount).toLocaleString(),crit?'#ffe14d':'#ffb35c',crit?25:18);
- if(e.k.boss){bossAwake=true;document.getElementById('bossbar').style.display='block'}
+ dmgText(e.pos.clone().setY(e.k.height+.4),(crit?'💥暴击 ':'')+Math.round(amount).toLocaleString(),crit?'#ff4a1e':'#ffffff',crit?30:19);
+ if(e.k.boss&&!bossAwake){bossAwake=true;sfx('bossRoar');shake=Math.min(1,shake+.5);document.getElementById('bossbar').style.display='block'}
  e.lblBar.style.width=Math.max(0,e.hp/e.maxHp*100)+'%';
  if(e.hp<=0){e.hp=0;e.dead=true;e.deadT=1.6;e.respawn=e.k.boss?30:9;spawnDrop(e);
   burst(e.pos.clone().setY(1.2),130,0xffc93c,7,9,1.2,1.5);burst(e.pos.clone().setY(1.6),60,0xff5a2e,5,7,1,1.2);
   ringFx(e.pos,4.2,0xffd76a,.8);ringFx(e.pos,2.6,0xffffff,.55,.35);
-  dmgText(e.pos.clone().setY(e.k.height+1.2),'击杀！','#ffe14d',26);shake=Math.min(1,shake+.3);
+  dmgText(e.pos.clone().setY(e.k.height+1.2),'击杀！','#ffe14d',26);shake=Math.min(1,shake+.3);hitStop=Math.max(hitStop,e.k.boss?.14:.05);sfx(e.k.boss?'bossRoar':'kill');
   if(e.k.boss){tip('赤焰魔将已被斩杀！爆出神装【烈焰魔剑】',5200);document.getElementById('bossbar').style.display='none';
    document.getElementById('questTxt').textContent='主线完成 · 赤焰魔将已斩杀'}
   else{kills++;document.getElementById('questTxt').textContent=kills>=10?'妖兽已清剿 · 前往城北挑战赤焰魔将':`击杀妖兽 (${kills}/10)，再战赤焰魔将`;
@@ -1340,7 +1357,7 @@ function damagePlayer(amount){if(player.deadT>0)return;
   buffs.shield-=absorbed;amount-=absorbed;
   dmgText(player.pos.clone().setY(2.7),'护盾 -'+Math.round(absorbed).toLocaleString(),'#9fd8ff',16);
   if(amount<=0)return}
- if(dashT>0){dmgText(player.pos.clone().setY(2.7),'闪避！','#9fd8ff',19);return}player.hp-=amount;player.hitT=.3;
+ if(dashT>0){dmgText(player.pos.clone().setY(2.7),'闪避！','#9fd8ff',19);return}player.hp-=amount;player.hitT=.3;sfx('hurt');shake=Math.min(1,shake+.18);
  burst(player.pos.clone().setY(1.4),16,0xff3a22,3.5,4,.5);
  dmgText(player.pos.clone().setY(2.6),'-'+Math.round(amount).toLocaleString(),'#ff7a6a',17);
  if(player.hp<=0){player.hp=0;player.deadT=2.6;tip('你已阵亡，3 秒后在广场复活',3200)}}
@@ -1358,11 +1375,33 @@ function animHumanoid(h,e,dt,moving,speedK=1){const t=performance.now()/1000;
  h.torso.rotation.z=moving?Math.sin(e.phase)*.045:Math.sin(t*1.5+e.phase)*.012;
  h.torso.rotation.x=moving?.14:.03;
  h.headG.rotation.y=Math.sin(t*.7+e.phase)*.08;
- if(e.atkT>0){const k=1-e.atkT/.42; // windup -> slash -> recover
-  const a=k<.32? -2.35*(k/.32) : -2.35+3.5*Math.min(1,(k-.32)/.34);
-  h.armR.sh.rotation.x=a;h.armR.sh.rotation.z=-.25-Math.sin(k*Math.PI)*.85;
-  h.armR.el.rotation.x=k<.32?-.9: -.25;h.torso.rotation.y+=Math.sin(k*Math.PI)*-.75;
-  h.armL.sh.rotation.x=.75*Math.sin(k*Math.PI);h.armL.el.rotation.x=-.7}
+ if(e.atkT>0){const k=1-e.atkT/.42,ak=e.atkKind||'sword'; // windup -> slash -> recover
+  if(ak==='bow'){ // draw bow: left arm forward, right pulls string then release
+   h.armL.sh.rotation.x=-1.45;h.armL.el.rotation.x=-.08;h.armL.sh.rotation.z=.12;
+   h.armR.sh.rotation.x=k<.55?-1.35:-.4;h.armR.el.rotation.x=k<.55?-2.1:-.3;h.armR.sh.rotation.z=-.5;
+   h.torso.rotation.y+=.45}
+  else if(ak==='staff'||ak==='talisman'){ // cast: raise weapon, orb glow pose
+   h.armR.sh.rotation.x=-2.5+Math.sin(k*Math.PI)*.7;h.armR.el.rotation.x=-.35;
+   h.armR.sh.rotation.z=-.3;h.armL.sh.rotation.x=-1.1*Math.sin(k*Math.PI);h.armL.el.rotation.x=-1.2;
+   h.torso.rotation.x-=.18*Math.sin(k*Math.PI)}
+  else if(ak==='dagger'){ // fast double stab
+   const st=Math.sin(k*Math.PI*2);
+   h.armR.sh.rotation.x=-1.5+st*.55;h.armR.el.rotation.x=-.25-Math.max(0,st)*.8;h.armR.sh.rotation.z=-.15;
+   h.armL.sh.rotation.x=-1.5-st*.55;h.armL.el.rotation.x=-.25-Math.max(0,-st)*.8;
+   h.torso.rotation.y+=st*.4;h.torso.rotation.x+=.22}
+  else if(ak==='axe'||ak==='hammer'){ // overhead heavy chop
+   const a=k<.4?-3.0*(k/.4):-3.0+3.9*Math.min(1,(k-.4)/.3);
+   h.armR.sh.rotation.x=a;h.armL.sh.rotation.x=a*.92;
+   h.armR.el.rotation.x=k<.4?-1.1:-.15;h.armL.el.rotation.x=k<.4?-1.0:-.2;
+   h.armR.sh.rotation.z=-.18;h.torso.rotation.x+=Math.sin(k*Math.PI)*.38}
+  else if(ak==='lance'){ // thrust
+   h.armR.sh.rotation.x=-1.55;h.armR.el.rotation.x=k<.35?-1.7:-.12;h.armR.sh.rotation.z=-.1;
+   h.armL.sh.rotation.x=-.9;h.armL.el.rotation.x=-.9;
+   h.torso.rotation.y+=.3;h.torso.rotation.x+=.24*Math.sin(k*Math.PI)}
+  else{const a=k<.32? -2.35*(k/.32) : -2.35+3.5*Math.min(1,(k-.32)/.34);
+   h.armR.sh.rotation.x=a;h.armR.sh.rotation.z=-.25-Math.sin(k*Math.PI)*.85;
+   h.armR.el.rotation.x=k<.32?-.9: -.25;h.torso.rotation.y+=Math.sin(k*Math.PI)*-.75;
+   h.armL.sh.rotation.x=.75*Math.sin(k*Math.PI);h.armL.el.rotation.x=-.7}}
  else{h.armR.sh.rotation.x=moving?-sw*.72:Math.sin(t*1.7+e.phase)*.06-.12;
   h.armR.sh.rotation.z=-.22;h.armR.el.rotation.x=-.38;
   h.armL.sh.rotation.x=moving?sw*.72:-Math.sin(t*1.7+e.phase)*.06-.08;
@@ -1406,25 +1445,109 @@ const DEF_SAVE=()=>({lvl:98,xp:0,gold:5896,potions:5,inv:{},mats:{iron:12,herb:8
  life:{fish:1,mine:1,herb:1,alchemy:1,forge:1},lifeXp:{fish:0,mine:0,herb:0,alchemy:0,forge:0},
  home:{level:1,furniture:[],plant:0},ach:{},title:'',collect:{},daily:{date:'',claimed:false,points:0},
  season:{points:0,claimed:[]},mount:{owned:false,active:false,fly:false},
- pvp:{wins:0,losses:0,rating:1200},auction:[],explore:{},name:'战神天下'});
+ pvp:{wins:0,losses:0,rating:1200},auction:[],explore:{},name:'战神天下',
+ audio:{music:true,sfx:true,vol:.8,mvol:.45},mapId:'city',exploredMaps:{city:1},chests:{},caves:{},
+ skillTree:{atk:0,hp:0,crit:0,speed:0},skillPts:5,weekly:{week:'',base:0,claimed:false},bounty:0,
+ dungeonBest:{},petSkill:0,mounts:['赤焰战马'],guildTask:0,rankScore:1200});
 let S=DEF_SAVE();
 try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=DEF_SAVE(),o=JSON.parse(raw);
  S={...d,...o,stats:{...d.stats,...o.stats},mats:{...d.mats,...o.mats},equip:{...d.equip,...o.equip},
   life:{...d.life,...o.life},lifeXp:{...d.lifeXp,...o.lifeXp},home:{...d.home,...o.home},
-  daily:{...d.daily,...o.daily},season:{...d.season,...o.season},mount:{...d.mount,...o.mount},pvp:{...d.pvp,...o.pvp}}}}catch(e){}
+  daily:{...d.daily,...o.daily},season:{...d.season,...o.season},mount:{...d.mount,...o.mount},pvp:{...d.pvp,...o.pvp},
+  audio:{...d.audio,...(o.audio||{})},exploredMaps:{...d.exploredMaps,...(o.exploredMaps||{})},chests:o.chests||{},caves:o.caves||{},
+  skillTree:{...d.skillTree,...(o.skillTree||{})},weekly:{...d.weekly,...(o.weekly||{})},dungeonBest:o.dungeonBest||{}}}}catch(e){}
 let saveT=0;
 function saveGame(){try{S.gold=player.gold;S.potions=player.potions;localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 player.gold=S.gold;player.potions=S.potions;
 function addItem(name,n=1){S.inv[name]=(S.inv[name]||0)+n;saveGame()}
 function gainXp(n){S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
  const need=S.lvl*2200;if(S.xp>=need){S.xp-=need;S.lvl++;player.maxHp+=2600;player.hp=player.maxHp;player.mp=player.maxMp;
-  tip(`升级！Lv.${S.lvl} 血量上限提升`,4200);burst(player.pos.clone().setY(1.6),120,0xffd76a,5,9,1.2)}
+  S.skillPts++;sfx('levelup');tip(`升级！Lv.${S.lvl} 血量上限提升，技能点 +1`,4200);burst(player.pos.clone().setY(1.6),120,0xffd76a,5,9,1.2)}
  saveGame()}
 function equipPower(){let p=0;for(const k in S.equip){const e=S.equip[k];p+=e.atk*(1+e.plus*.16+e.gems*.22)}return Math.round(p)}
-function dmgMul(){return 1+(equipPower()-9000)/42000+(S.pet?.06+S.pet.level*.008:0)+(S.title?.04:0)+(buffs.atkT>0?.35:0)}
+function setBonus(){const names=Object.values(S.equip).map(e=>e.name);let n=0;for(const t of ['烈焰','龙纹','天魔','虹魔','玄铁'])n=Math.max(n,names.filter(x=>x.includes(t)).length);return n>=4?.12:n>=2?.06:0}
+function gearQuality(e){return e.atk>=6500?'神话':e.atk>=4200?'传说':e.atk>=2200?'史诗':e.atk>=1100?'稀有':e.atk>=650?'优秀':'普通'}
+function dmgMul(){return 1+(equipPower()-9000)/42000+(S.pet?.06+S.pet.level*.008:0)+(S.title?.04:0)+(buffs.atkT>0?.35:0)+S.skillTree.atk*.03+setBonus()}
 const buffs={atkT:0,shield:0,shieldT:0,speedT:0};
+let hitStop=0,bossPhase=0;
+player.maxHp+=S.skillTree.hp*1800;player.hp=Math.min(player.maxHp,player.hp+S.skillTree.hp*1800);
 const projectiles=[],summons=[];
 const sysState={dungeon:null,arena:null,siege:null,escort:null,event:null,eventT:180,randomT:75,fishBite:0,homeMode:false};
+
+// ---------- audio: WebAudio synth SFX + combat BGM (mobile unlock on first touch) ----------
+const AU={ctx:null,master:null,sfxGain:null,musGain:null,noiseBuf:null,step:0,nextNote:0,timer:null,lastPlay:{}};
+function audioInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  AU.ctx=new Ctx();AU.master=AU.ctx.createGain();AU.master.gain.value=S.audio.vol;AU.master.connect(AU.ctx.destination);
+  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=S.audio.sfx?1:0;AU.sfxGain.connect(AU.master);
+  AU.musGain=AU.ctx.createGain();AU.musGain.gain.value=S.audio.music?S.audio.mvol:0;AU.musGain.connect(AU.master);
+  const len=AU.ctx.sampleRate*1.2;AU.noiseBuf=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate);
+  const d=AU.noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  AU.nextNote=AU.ctx.currentTime+.1;AU.timer=setInterval(bgmTick,90)}catch(e){}}
+function audioApply(){if(!AU.ctx)return;AU.master.gain.value=S.audio.vol;
+ AU.sfxGain.gain.value=S.audio.sfx?1:0;AU.musGain.gain.value=S.audio.music?S.audio.mvol:0;saveGame()}
+addEventListener('pointerdown',audioInit,{passive:true});
+addEventListener('keydown',audioInit);
+function tone(f0,f1,dur,type='sine',vol=.3,when=0,dest){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
+ const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type=type;
+ o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g);g.connect(dest||AU.sfxGain);o.start(t);o.stop(t+dur+.03)}
+function noiseS(dur,fFrom,fTo,vol=.3,type='bandpass',q=1,when=0){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
+ const src=AU.ctx.createBufferSource();src.buffer=AU.noiseBuf;src.loop=true;
+ const f=AU.ctx.createBiquadFilter();f.type=type;f.Q.value=q;
+ f.frequency.setValueAtTime(fFrom,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,fTo),t+dur);
+ const g=AU.ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(AU.sfxGain);src.start(t,Math.random());src.stop(t+dur+.03)}
+function sfx(name){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now();
+ if(AU.lastPlay[name]&&now-AU.lastPlay[name]<45)return;AU.lastPlay[name]=now;
+ const W={axe:()=>{noiseS(.22,900,180,.5,'bandpass',.8);tone(140,55,.18,'triangle',.35)},
+  sword:()=>{noiseS(.16,3200,700,.34,'bandpass',2.2);tone(880,320,.12,'triangle',.12)},
+  dagger:()=>{noiseS(.09,5200,1600,.26,'bandpass',3);noiseS(.08,4600,1400,.2,'bandpass',3,.09)},
+  staff:()=>{tone(620,1240,.22,'sine',.22);tone(930,1860,.18,'triangle',.12,.03)},
+  bow:()=>{noiseS(.07,1800,500,.3,'highpass');tone(220,90,.1,'triangle',.18);noiseS(.18,2400,900,.12,'bandpass',4,.02)},
+  talisman:()=>{tone(784,1175,.2,'triangle',.2);noiseS(.14,2000,600,.16,'bandpass',2)},
+  lance:()=>{noiseS(.2,1600,300,.4,'bandpass',1.4);tone(330,110,.16,'triangle',.22)},
+  hammer:()=>{noiseS(.24,500,90,.55,'lowpass');tone(95,42,.28,'sine',.5)}};
+ if(W[name])return W[name]();
+ switch(name){
+  case 'hit':noiseS(.09,2600,900,.4,'bandpass',5);tone(1500,700,.07,'square',.1);break;
+  case 'heavy':noiseS(.3,700,70,.65,'lowpass');tone(120,38,.34,'sine',.6);noiseS(.14,3000,800,.3,'bandpass',4);break;
+  case 'crit':tone(1320,2640,.16,'square',.16);noiseS(.16,4200,1200,.4,'bandpass',5);break;
+  case 'swordqi':noiseS(.34,900,3800,.32,'bandpass',3);tone(520,1560,.3,'sawtooth',.07);break;
+  case 'fire':noiseS(.55,1400,180,.55,'lowpass');tone(180,50,.5,'sawtooth',.18);break;
+  case 'thunder':noiseS(.4,6000,300,.6,'highpass');tone(1400,90,.38,'sawtooth',.22);noiseS(.7,300,60,.4,'lowpass',1,.05);break;
+  case 'monsterHit':tone(rand(160,240),70,.14,'sawtooth',.2);noiseS(.1,900,300,.22,'bandpass',1.5);break;
+  case 'bossRoar':tone(82,46,.9,'sawtooth',.55);tone(123,61,.85,'square',.3,.05);noiseS(.85,500,90,.45,'lowpass');break;
+  case 'kill':tone(523,523,.12,'triangle',.22);tone(784,784,.14,'triangle',.22,.09);tone(1046,1046,.22,'triangle',.24,.18);break;
+  case 'heal':[523,659,784,1046].forEach((f,i)=>tone(f,f,.28,'sine',.16,i*.07));break;
+  case 'shield':tone(392,784,.35,'sine',.2);break;
+  case 'teleport':tone(1200,240,.28,'sine',.24);noiseS(.25,3000,500,.2,'bandpass',3);break;
+  case 'hurt':tone(220,110,.16,'sawtooth',.25);break;
+  case 'pickup':tone(988,1319,.14,'triangle',.2);break;
+  case 'levelup':[392,523,659,784,1046].forEach((f,i)=>tone(f,f,.3,'triangle',.2,i*.09));break;
+  case 'ui':tone(660,880,.08,'triangle',.14);break;
+  default:tone(440,660,.12,'triangle',.16)}}
+function bgmTick(){if(!AU.ctx||!S.audio.music)return;
+ const near=monsters.some(e=>!e.dead&&e.pos.distanceTo(player.pos)<15);
+ const spb=near?.24:.34; // combat faster
+ while(AU.nextNote<AU.ctx.currentTime+.28){const t=AU.nextNote-AU.ctx.currentTime,st=AU.step%32;
+  const scale=[220,261.6,293.7,329.6,392,440,523.3,587.3];
+  const mel=[0,-1,2,-1,4,-1,3,2,0,-1,2,-1,5,4,3,-1,0,-1,2,-1,4,-1,6,5,4,3,2,1,2,-1,-1,-1];
+  if(mel[st]>=0)tone(scale[mel[st]]*(near?1:0.5),scale[mel[st]]*(near?1:0.5),spb*1.7,'triangle',near?.16:.11,t,AU.musGain);
+  if(st%8===0)tone(110,110,spb*6,'sine',.2,t,AU.musGain);
+  if(st%8===4)tone(164.8,164.8,spb*5,'sine',.14,t,AU.musGain);
+  if(near&&st%2===0)noiseS(.05,5000,2000,.05,'highpass',1,t);
+  if(near&&st%8===0)tone(65,40,.22,'sine',.35,t,AU.musGain);
+  AU.step++;AU.nextNote+=spb}}
+function weaponKind(){return {warrior:'axe',swordsman:'sword',assassin:'dagger',mage:'staff',archer:'bow',taoist:'talisman',dragon:'lance',paladin:'hammer'}[curClass.id]||'sword'}
+function toggleMusic(){S.audio.music=!S.audio.music;audioInit();audioApply();return '战斗音乐 '+(S.audio.music?'开':'关')}
+function toggleSfx(){S.audio.sfx=!S.audio.sfx;audioInit();audioApply();if(S.audio.sfx)sfx('ui');return '音效 '+(S.audio.sfx?'开':'关')}
+function volUp(){S.audio.vol=clamp(+(S.audio.vol+.1).toFixed(2),0,1);audioInit();audioApply();sfx('ui');return '总音量 '+Math.round(S.audio.vol*100)+'%'}
+function volDown(){S.audio.vol=clamp(+(S.audio.vol-.1).toFixed(2),0,1);audioInit();audioApply();sfx('ui');return '总音量 '+Math.round(S.audio.vol*100)+'%'}
+function mvolUp(){S.audio.mvol=clamp(+(S.audio.mvol+.1).toFixed(2),0,1);audioInit();audioApply();return '音乐音量 '+Math.round(S.audio.mvol*100)+'%'}
+function mvolDown(){S.audio.mvol=clamp(+(S.audio.mvol-.1).toFixed(2),0,1);audioInit();audioApply();return '音乐音量 '+Math.round(S.audio.mvol*100)+'%'}
+
 // ----- class skill sets: each class own atk + 5 skills -----
 const CLASS_SKILLS={
  warrior:{atk:{name:'重斧横扫',range:4.6,arc:-.2,dmg:1.25,fx:0xff7a2e},skills:[
@@ -1619,12 +1742,12 @@ function digTreasure(){if(player.gold<800)return'寻宝需要 800 金币买藏�
 function reviveAt(e,x,z,hpMul=1){e.dead=false;e.deadT=0;e.hp=e.maxHp*hpMul;e.pos.set(x,0,z);e.home.set(x,0,z);
  e.state='chase';ensureMonsterMesh(e);e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0);e.lblBar.style.width='100%'}
 function startDungeon(mode){if(sysState.dungeon)return'副本进行中，先打完或退出';
- const mul=mode==='hell'?2.2:mode==='party'?1.5:1;
- sysState.dungeon={mode,wave:1,kills:0,need:5,mul,t:0};
+ const mul=mode==='hell'?2.2:mode==='party'?1.5:mode==='elite'?1.8:mode==='timed'?1.3:1;
+ sysState.dungeon={mode,wave:1,kills:0,need:5,mul,t:0,start:performance.now()};
  player.pos.set(0,0,-13);player.ry=Math.PI;
  const foes=monsters.filter(m=>!m.k.boss).slice(0,5);
  foes.forEach((e,i)=>reviveAt(e,-8+i*4,-20-(i%2)*4,mul));
- tip(`进入${mode==='hell'?'地狱':mode==='party'?'组队':'单人'}副本：第 1 波，击杀 5 只`,4600);
+ tip(`进入${{hell:'地狱',party:'组队',elite:'精英',timed:'限时挑战'}[mode]||'单人'}副本：第 1 波，击杀 5 只${mode==='timed'?'（90秒内通关奖励翻倍）':''}`,4600);
  return'副本开始：清完第 1 波出 BOSS，通关有宝箱奖励'}
 function exitDungeon(){if(!sysState.dungeon)return'不在副本中';sysState.dungeon=null;
  player.pos.set(0,0,10);return'已退出副本，回到广场'}
@@ -1632,10 +1755,15 @@ function dungeonWaveCheck(){const d=sysState.dungeon;if(!d)return;
  if(d.wave===1&&d.kills>=d.need){d.wave=2;d.kills=0;d.need=1;
   reviveAt(boss,0,-24,d.mul);bossAwake=true;document.getElementById('bossbar').style.display='block';
   tip('副本 BOSS 赤焰魔将出现！',4200)}
- else if(d.wave===2&&d.kills>=1){const gold=Math.round(9000*d.mul),xp=Math.round(14000*d.mul);
+ else if(d.wave===2&&d.kills>=1){const secs=Math.round((performance.now()-d.start)/1000);
+  const score=secs<60?'S':secs<90?'A':secs<150?'B':'C';
+  const bonus=(d.mode==='timed'&&secs<90)?2:1;
+  const gold=Math.round(9000*d.mul*bonus),xp=Math.round(14000*d.mul*bonus);
+  if(!S.dungeonBest[d.mode]||secs<S.dungeonBest[d.mode])S.dungeonBest[d.mode]=secs;
+  S.skillPts+=score==='S'?1:0;
   player.gold+=gold;S.stats.dungeon++;S.mats.gem+=d.mode==='hell'?3:1;addItem('副本宝箱');
   gainXp(xp);sysState.dungeon=null;checkAch();updateQuestHud();saveGame();
-  tip(`副本通关！+${gold}金币 +${xp}经验 +宝石 +副本宝箱`,5600)}}
+  tip(`副本通关【${score}评分 ${secs}秒】+${gold}金币 +${xp}经验 +宝石 +副本宝箱`,5600)}}
 function startArena(){if(sysState.arena)return'竞技场进行中';
  const foe=monsters.find(m=>m.kind==='knight')||monsters[4];
  sysState.arena={foe,t:0};player.pos.set(-4,0,19);reviveAt(foe,4,19,1.35);
@@ -1781,10 +1909,139 @@ function addRemote(p){if(online.remotes[p.id])return;
  online.remotes[p.id]={...p,mesh,lbl,tx:p.x||0,tz:p.z||10,try_:p.ry||0,phase:0,moving:false}}
 function onlineSend(o){if(online.ws&&online.connected)try{online.ws.send(JSON.stringify(o))}catch(e){}}
 let onlineT=0;
+
+// ---------- 7 maps: real teleport, themes, monsters, chests, caves, hidden NPC ----------
+const MAPS=[
+ {id:'city',name:'青石古城',desc:'安全区 · 商铺NPC齐全',bg:0x9db8cc,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
+ {id:'forest',name:'幽暗森林',desc:'狼群蜘蛛 · 草药丰富',bg:0x5a7a68,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
+ {id:'volcano',name:'烈焰山谷',desc:'恶魔巨龙 · 火焰抗性',bg:0x8a4a3a,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
+ {id:'snow',name:'冰雪雪山',desc:'巨熊骷髅 · 极寒之地',bg:0xbdd4e4,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
+ {id:'cave',name:'地下魔窟',desc:'骷髅骑士 · 阴森洞窟',bg:0x2c2c3c,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
+ {id:'fairy',name:'东方仙境',desc:'灵兽仙草 · 经验丰厚',bg:0xa8c8d8,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
+ {id:'dragon',name:'龙族遗迹',desc:'巨龙巢穴 · 终极挑战',bg:0x6a5a7c,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
+function curMap(){return MAPS.find(m=>m.id===S.mapId)||MAPS[0]}
+let chestMesh=null,caveMesh=null;
+function ensureMapMarkers(){if(chestMesh)return;
+ chestMesh=new THREE.Group();scene.add(chestMesh);
+ part(chestMesh,BOX(1.5,.85,1),MAT.darkWood,0,.45,0);
+ part(chestMesh,BOX(1.6,.4,1.1),MAT.bronze,0,1.05,0);
+ part(chestMesh,SPH(.2,12,10),MAT.gold,0,.95,.58);
+ const gl=part(chestMesh,SPH(.5,14,12),new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),0,1,0);
+ gl.castShadow=false;
+ caveMesh=new THREE.Group();scene.add(caveMesh);
+ part(caveMesh,CONE(3.2,5,9),MAT.stone,0,2.5,0);
+ const hole=part(caveMesh,CYL(1.15,1.3,2.6,14),new THREE.MeshBasicMaterial({color:0x050508}),0,1.3,1.9,Math.PI/2.4);
+ hole.castShadow=false;
+ part(caveMesh,TOR(1.25,.16),MAT.bronze,0,1.5,2.6)}
+function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不存在';
+ S.mapId=id;const first=!S.exploredMaps[id];S.exploredMaps[id]=1;
+ scene.background.set(m.bg);scene.fog.color.set(m.fog);sun.color.set(m.sun);
+ if(MAT.ground)MAT.ground.color.set(m.ground);if(MAT.plaza)MAT.plaza.color.set(m.plaza);
+ ensureMapMarkers();
+ chestMesh.position.set(m.chest[0],0,m.chest[1]);chestMesh.visible=!S.chests[id];
+ caveMesh.position.set(m.cave[0],0,m.cave[1]);caveMesh.visible=true;
+ const spots=[[-9,-4],[10,-7],[-13,7],[13,8],[0,-16],[-17,-14],[17,-15],[-8,-21],[11,-22],[6,4]];
+ monsters.forEach((e,i)=>{if(e.k.boss){e.pos.set(0,0,-23);e.home.set(0,0,-23);
+   e.hp=e.maxHp;e.dead=false;e.deadT=0;bossPhase=0;bossAwake=false;
+   e.lbl.innerHTML=`<span style="color:#ff9a7a">${m.bossName}</span><div class="lb"><i></i></div>`;
+   e.lblBar=e.lbl.querySelector('i');document.getElementById('bossbar').style.display='none';
+   document.querySelector('#bossbar b').textContent=m.bossName;return}
+  const kind=m.kinds[i%m.kinds.length];
+  if(e.kind!==kind){unloadMonsterMesh(e);e.kind=kind;e.k=kinds[kind];
+   e.maxHp=e.k.hp;e.lbl.innerHTML=`<span style="color:#ffe9b0">${e.k.name}</span><div class="lb"><i></i></div>`;
+   e.lblBar=e.lbl.querySelector('i')}
+  e.hp=e.maxHp;e.dead=false;e.deadT=0;e.state='idle';
+  e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);
+  if(e.mesh){e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0)}});
+ player.pos.set(0,0,10);player.ry=Math.PI;collide(player.pos,.75);
+ document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];
+ burst(player.pos.clone().setY(1.6),110,0xbfe6ff,5,8,1.1);sfx('teleport');
+ if(first){player.gold+=4000;gainXp(5000);tip(`首次到达【${m.name}】探索奖励 +4000金币`,4800)}
+ else tip(`传送到【${m.name}】${m.desc}`,4200);
+ updateQuestHud();saveGame();
+ return `已传送【${m.name}】怪物/NPC/资源已刷新，探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length}`}
+function openChest(){const m=curMap();
+ if(S.chests[m.id])return'这张地图的隐藏宝箱已开过，去其他地图找';
+ if(Math.hypot(player.pos.x-m.chest[0],player.pos.z-m.chest[1])>6)
+  return `宝箱在地图坐标 (${m.chest[0]},${m.chest[1]}) 附近，走近发光宝箱再开`;
+ S.chests[m.id]=1;chestMesh.visible=false;
+ const gold=Math.round(rand(9000,18000));player.gold+=gold;S.mats.gem+=2;gainXp(8000);
+ burst(player.pos.clone().setY(1.2),140,0xffd76a,6,9,1.2);sfx('kill');saveGame();
+ return `开启隐藏宝箱：+${gold}金币 +2宝石 +8000经验`}
+function enterCave(){const m=curMap();
+ if(Math.hypot(player.pos.x-m.cave[0],player.pos.z-m.cave[1])>7)
+  return `隐藏洞穴在 (${m.cave[0]},${m.cave[1]})，走近山洞入口再进`;
+ if(S.caves[m.id])return'洞穴宝藏已取走，洞里只剩回声';
+ S.caves[m.id]=1;const gold=Math.round(rand(7000,14000));player.gold+=gold;
+ S.mats.iron+=6;S.mats.gem+=1;gainXp(7000);sfx('pickup');saveGame();
+ const foe=monsters.find(x=>!x.k.boss&&x.dead);if(foe)reviveAt(foe,player.pos.x+4,player.pos.z-4,1.3);
+ return `探索洞穴：+${gold}金币 +6铁矿 +1宝石（守宝妖兽出现了！）`}
+function talkHiddenNpc(){const m=curMap();const r=Math.random();
+ if(r<.35){S.mats.herb+=4;saveGame();return `【${m.npc}】赠你草药 +4，说本图资源是${m.res}`}
+ if(r<.65){gainXp(6000);return `【${m.npc}】指点你修炼，+6000经验`}
+ player.gold+=6000;S.bounty++;saveGame();
+ return `【${m.npc}】发布悬赏并预付 6000 金币（悬赏完成 ${S.bounty} 次）`}
+function bountyQuest(){const foe=nearestMonster(30);
+ if(!foe)return'附近没有悬赏目标，去野外找怪';
+ reviveAt(foe,foe.pos.x,foe.pos.z,1.5);S.bounty++;saveGame();
+ return `悬赏目标【${foe.k.name}】已强化，击杀得额外奖励（悬赏 ${S.bounty} 次）`}
+function puzzleDungeon(){ // 机关解谜: step on 3 rune circles in order via buttons
+ if(!sysState.puzzle){sysState.puzzle={step:0,order:[2,0,1]};return'机关副本：按顺序踩符文 青龙→白虎→朱雀（点下方按钮）'}
+ return'机关进行中，继续按顺序点符文'}
+function puzzleStep(i){if(!sysState.puzzle)return puzzleDungeon();
+ const names=['白虎','朱雀','青龙'];
+ if(i===sysState.puzzle.order[sysState.puzzle.step]){sysState.puzzle.step++;
+  sfx('pickup');burst(player.pos.clone().setY(1),60,0x7dffb0,4,6,.9);
+  if(sysState.puzzle.step>=3){sysState.puzzle=null;player.gold+=15000;S.mats.gem+=2;
+   S.stats.dungeon++;gainXp(16000);saveGame();sfx('kill');
+   return'机关解开！副本通关 +15000金币 +2宝石'}
+  return `踩对【${names[i]}】，还差 ${3-sysState.puzzle.step} 步`}
+ sysState.puzzle.step=0;sfx('hurt');damagePlayer(3000);
+ return `踩错【${names[i]}】！机关反噬 -3000血，顺序重置（青龙→白虎→朱雀）`}
+function allocSkill(k){if(S.skillPts<=0)return'技能点不足，升级/做任务获得（当前 0）';
+ S.skillPts--;S.skillTree[k]++;
+ if(k==='hp'){player.maxHp+=1800;player.hp+=1800}
+ saveGame();sfx('levelup');
+ return `技能树【${{atk:'攻击',hp:'生命',crit:'暴击',speed:'移速'}[k]}】Lv.${S.skillTree[k]}，剩余技能点 ${S.skillPts}`}
+function resetSkillTree(){const total=Object.values(S.skillTree).reduce((a,b)=>a+b,0);
+ if(player.gold<5000)return'重置技能树需要 5000 金币';
+ player.gold-=5000;S.skillPts+=total;S.skillTree={atk:0,hp:0,crit:0,speed:0};saveGame();
+ return `技能树已重置，返还 ${total} 点`}
+function weeklyClaim(){const wk=new Date().toISOString().slice(0,10);
+ const week=wk.slice(0,4)+'-W'+Math.ceil((new Date().getDate())/7)+'-'+new Date().getMonth();
+ if(S.weekly.week!==week){S.weekly={week,base:S.stats.kills,claimed:false}}
+ const done=S.stats.kills-S.weekly.base;
+ if(S.weekly.claimed)return'本周挑战奖励已领取';
+ if(done<30)return`每周挑战：本周击杀 ${done}/30，达标领 30000 金币`;
+ S.weekly.claimed=true;player.gold+=30000;S.skillPts+=2;saveGame();
+ return'每周挑战完成：+30000金币 +2技能点'}
+function guildTask(){if(!S.guild)return'先创建帮派';
+ S.guildTask++;S.guild.contrib+=80;player.gold+=4000;gainXp(5000);saveGame();
+ return `帮派任务完成（${S.guildTask} 次）：贡献 +80，+4000金币`}
+function guildBoss(){if(!S.guild)return'先创建帮派再打帮派BOSS';
+ reviveAt(boss,0,-23,1.6);bossAwake=true;sfx('bossRoar');
+ document.getElementById('bossbar').style.display='block';
+ player.pos.set(0,0,-14);return'帮派BOSS【'+curMap().bossName+'】已召唤（强化版），组队来打！'}
+function rankList(){const base=S.pvp.rating;
+ const rows=[['战神天下（你）',base],['剑圣无名',base+rand(-180,320)|0],['法神烈焰',base+rand(-260,180)|0],
+  ['道尊清风',base+rand(-340,90)|0],['刺客夜影',base+rand(-420,40)|0]].sort((a,b)=>b[1]-a[1]);
+ return rows.map((r,i)=>`${i+1}. ${r[0]} ${r[1]}分`).join('；')}
+function petSkillUse(){if(!S.pet)return'还没有宠物';
+ const tgt=nearestMonster(16);if(!tgt)return'附近没有目标给宠物放技能';
+ const names={wolf:'啸月撕咬',boar:'烈焰冲撞',spider:'剧毒喷吐',bear:'大地践踏',dragon:'幼龙吐息',skeleton:'骨矛投掷'};
+ damageMonster(tgt,(9000+S.pet.level*900)*dmgMul(),true);S.petSkill++;sfx('heavy');
+ return `宠物技能【${names[S.pet.kind]||'猛击'}】命中 ${tgt.k.name}`}
+function collectMount(){const pool=['赤焰战马','冰霜麒麟','紫电神驹','九天玄凤','幽冥骨龙'];
+ const next=pool.find(m=>!S.mounts.includes(m));
+ if(!next)return'坐骑已集齐：'+S.mounts.join('、');
+ if(player.gold<45000)return `收集【${next}】需要 45000 金币（已收集 ${S.mounts.length}/${pool.length}）`;
+ player.gold-=45000;S.mounts.push(next);saveGame();sfx('levelup');
+ return `获得坐骑【${next}】（${S.mounts.length}/${pool.length}）`}
+
 // ----- system panel UI -----
 const SYS_TABS=[['quest','任务'],['dungeon','副本'],['pet','宠物'],['equip','装备'],['social','好友组队'],
  ['pvp','竞技场'],['guild','帮派攻城'],['trade','交易拍卖'],['life','生活职业'],['home','家园'],
- ['world','世界活动'],['more','坐骑成就'],['npc','NPC互动']];
+ ['world','世界活动'],['more','坐骑成就'],['npc','NPC互动'],['map','地图探索'],['growth','成长技能树'],['audio','声音设置']];
 let sysTab='quest';
 function sysBtn(label,fn,desc=''){return `<button class="sysact" data-fn="${fn}">${label}${desc?`<small>${desc}</small>`:''}</button>`}
 function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
@@ -1793,11 +2050,15 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${SIDE_QUESTS.map(x=>sysBtn(`支线【${x.name}】${x.desc}`,'claimSideQuest(\''+x.id+'\')',`奖励 ${x.gold}金币，可重复`)).join('')}`;
  if(sysTab==='dungeon')return `<p>${sysState.dungeon?`副本进行中：第 ${sysState.dungeon.wave} 波 (${sysState.dungeon.kills}/${sysState.dungeon.need})`:'单人/组队/地狱三档，组队档建议联机组队后进入，奖励更高'}</p>
   ${sysBtn('单人副本','startDungeon(\'solo\')')}${sysBtn('组队副本','startDungeon(\'party\')','怪物更强，奖励1.5倍')}
-  ${sysBtn('地狱副本','startDungeon(\'hell\')','奖励2.2倍')}${sysBtn('退出副本','exitDungeon()')}`;
+  ${sysBtn('地狱副本','startDungeon(\'hell\')','奖励2.2倍')}${sysBtn('精英副本','startDungeon(\'elite\')','奖励1.8倍')}
+  ${sysBtn('限时挑战副本','startDungeon(\'timed\')','90秒通关翻倍+评分')}${sysBtn('机关解谜副本','puzzleDungeon()','青龙白虎朱雀顺序')}
+  ${sysBtn('踩符文 青龙','puzzleStep(2)')}${sysBtn('踩符文 白虎','puzzleStep(0)')}${sysBtn('踩符文 朱雀','puzzleStep(1)')}
+  ${sysBtn('退出副本','exitDungeon()')}`;
  if(sysTab==='pet')return `<p>${S.pet?`宠物【${PET_KINDS[S.pet.kind].name}】Lv.${S.pet.level} 进化${S.pet.evo}阶 经验 ${S.pet.xp}`:'还没有宠物：把普通怪打到残血后捕捉'}</p>
-  ${sysBtn('捕捉附近残血怪','capturePet()')}${sysBtn('喂食宠物','feedPet()','消耗鱼/草药涨经验进化')}`;
+  ${sysBtn('捕捉附近残血怪','capturePet()')}${sysBtn('喂食宠物','feedPet()','消耗鱼/草药涨经验进化')}
+  ${sysBtn('宠物专属技能','petSkillUse()','不同宠物不同技能')}`;
  if(sysTab==='equip')return `<p>战力 ${equipPower()} · 金币 ${player.gold.toLocaleString()} · 铁矿 ${S.mats.iron} · 宝石 ${S.mats.gem}</p>
-  ${Object.entries(S.equip).map(([k,e])=>`<p>${k}：【${e.name}】+${e.plus} 宝石${e.gems}/3 攻击${e.atk}</p>
+  ${Object.entries(S.equip).map(([k,e])=>`<p>${k}：【${e.name}】[${gearQuality(e)}] +${e.plus} 宝石${e.gems}/3 攻击${e.atk}</p>
    ${sysBtn('强化 '+e.name,'enhanceGear(\''+k+'\')')}${sysBtn('镶嵌宝石','socketGem(\''+k+'\')')}`).join('')}
   ${sysBtn('打造新装备','forgeGear()','2500金币+3铁矿')}`;
  if(sysTab==='social')return `<p>联机状态：${online.connected?'已联机（真人玩家同步中）':'未联机'} · 队伍：${S.party.join('、')||'无'} · 好友：${S.friends.join('、')||'无'}</p>
@@ -1809,7 +2070,7 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${sysBtn('进入竞技场','startArena()')}${sysBtn('联机PVP攻击','pvpHit()','命中附近真人玩家，服务器校验距离')}`;
  if(sysTab==='guild')return `<p>${S.guild?`帮派【${S.guild.name}】Lv.${S.guild.level} 贡献 ${S.guild.contrib}`:'未创建帮派'}</p>
   ${sysBtn('创建帮派','createGuild()','10000金币')}${sysBtn('捐献升级','guildDonate()')}
-  ${sysBtn('攻城守卫战','startSiege()','守南门杀8只')}`;
+  ${sysBtn('攻城守卫战','startSiege()','守南门杀8只')}${sysBtn('帮派任务','guildTask()')}${sysBtn('帮派BOSS','guildBoss()','强化版BOSS')}`;
  if(sysTab==='trade')return `<p>市价：铁矿${marketPrice('iron')} 草药${marketPrice('herb')} 鱼${marketPrice('fish')} 宝石${marketPrice('gem')}（随时间波动）</p>
   ${['iron','herb','fish','gem'].map(k=>sysBtn(`出售全部 ${k}（库存${S.mats[k]}）`,'sellMat(\''+k+'\')')+sysBtn(`购买 ${k} x5`,'buyMat(\''+k+'\')')).join('')}
   <p>拍卖行：${auctionList().map((a,i)=>`【${a.name}】当前价 ${a.bid||a.price}`).join('；')}</p>
@@ -1830,9 +2091,28 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
  if(sysTab==='more')return `<p>称号：${S.title||'未佩戴'} · 收藏 ${Object.keys(S.collect).length} 件 · 地标 ${S.stats.explore}/${LANDMARKS.length}</p>
   <p>成就：${ACHS.map(a=>`${S.ach[a.id]?'✅':'⬜'}${a.name}`).join(' ')}</p>
   ${sysBtn('购买坐骑','mountAction(\'buy\')','30000金币')}${sysBtn('骑乘/下马','mountAction(\'ride\')')}
-  ${sysBtn('飞行/降落','mountAction(\'fly\')')}
+  ${sysBtn('飞行/降落','mountAction(\'fly\')')}${sysBtn('收集新坐骑','collectMount()','已收集 '+(S.mounts?S.mounts.length:1)+'/5')}
   ${Object.keys(S.collect).filter(t=>ACHS.some(a=>a.title===t)).map(t=>sysBtn('佩戴称号「'+t+'」','equipTitle(\''+t+'\')')).join('')}`;
  if(sysTab==='npc')return NPC_SERVICES.map((n,i)=>sysBtn(n,'npcInteract('+i+')')).join('');
+ if(sysTab==='map'){const m=curMap();return `<p>当前【${m.name}】${m.desc} · 资源 ${m.res} · 探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length} · 宝箱 ${Object.keys(S.chests).length}/${MAPS.length} · 洞穴 ${Object.keys(S.caves).length}/${MAPS.length}</p>
+  ${MAPS.map(x=>sysBtn((S.mapId===x.id?'📍 ':'')+'传送 '+x.name,'teleportMap(\''+x.id+'\')',x.desc+(S.exploredMaps[x.id]?'':' · 首次+4000金币'))).join('')}
+  ${sysBtn('开启隐藏宝箱','openChest()','走近发光宝箱')}
+  ${sysBtn('探索隐藏洞穴','enterCave()','走近山洞入口')}
+  ${sysBtn('对话隐藏NPC【'+m.npc+'】','talkHiddenNpc()')}
+  ${sysBtn('接悬赏任务','bountyQuest()','强化附近目标')}`}
+ if(sysTab==='growth')return `<p>等级 Lv.${S.lvl} 经验 ${S.xp} · 技能点 ${S.skillPts} · 套装加成 ${Math.round(setBonus()*100)}% · 悬赏 ${S.bounty} 次</p>
+  <p>技能树：攻击Lv.${S.skillTree.atk}(+3%/级) 生命Lv.${S.skillTree.hp} 暴击Lv.${S.skillTree.crit}(+2%/级) 移速Lv.${S.skillTree.speed}</p>
+  ${sysBtn('加点 攻击','allocSkill(\'atk\')')}${sysBtn('加点 生命','allocSkill(\'hp\')')}
+  ${sysBtn('加点 暴击','allocSkill(\'crit\')')}${sysBtn('加点 移速','allocSkill(\'speed\')')}
+  ${sysBtn('重置技能树','resetSkillTree()','5000金币')}
+  ${sysBtn('领取每周挑战','weeklyClaim()','本周击杀30只')}
+  <p>装备品质：${Object.values(S.equip).map(e=>e.name+'['+gearQuality(e)+']').join(' ')}</p>
+  <p>排行榜：${rankList()}</p>`;
+ if(sysTab==='audio')return `<p>总音量 ${Math.round(S.audio.vol*100)}% · 音乐 ${S.audio.music?'开':'关'}(${Math.round(S.audio.mvol*100)}%) · 音效 ${S.audio.sfx?'开':'关'}。首次触摸屏幕后声音启动，战斗时 BGM 自动加速。</p>
+  ${sysBtn('战斗音乐 开/关','toggleMusic()')}${sysBtn('音效 开/关','toggleSfx()')}
+  ${sysBtn('总音量 +','volUp()')}${sysBtn('总音量 -','volDown()')}
+  ${sysBtn('音乐音量 +','mvolUp()')}${sysBtn('音乐音量 -','mvolDown()')}
+  ${sysBtn('试听BOSS怒吼','sfx(\'bossRoar\')||\'已播放\'')}${sysBtn('试听雷电','sfx(\'thunder\')||\'已播放\'')}`;
  return ''}
 function equipTitle(t){S.title=t;saveGame();return'已佩戴称号「'+t+'」，攻击 +4%'}
 function inviteParty(){const r=Object.values(online.remotes)[0];
@@ -1862,6 +2142,7 @@ function renderSys(){document.getElementById('sysTabs').innerHTML=
   if(r)tip(String(r),4600);renderSys()})}
 document.getElementById('sysClose').onclick=()=>document.getElementById('sysPanel').style.display='none';
 document.getElementById('sysBtn').onclick=()=>openSys('quest');
+document.getElementById('soundBtn').onclick=()=>{audioInit();openSys('audio')};
 // ----- per-frame systems update -----
 function updateSystems(dt){
  if(buffs.atkT>0)buffs.atkT-=dt;if(buffs.shieldT>0)buffs.shieldT-=dt;if(buffs.speedT>0)buffs.speedT-=dt;
@@ -1941,6 +2222,11 @@ function updateSystems(dt){
  saveT-=dt;if(saveT<=0){saveT=4;saveGame()}
 }
 updateQuestHud();
+try{const _m=curMap();scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);
+ if(MAT.ground)MAT.ground.color.set(_m.ground);if(MAT.plaza)MAT.plaza.color.set(_m.plaza);
+ ensureMapMarkers();chestMesh.position.set(_m.chest[0],0,_m.chest[1]);chestMesh.visible=!S.chests[_m.id];
+ caveMesh.position.set(_m.cave[0],0,_m.cave[1]);
+ document.querySelector('#mapbox div').textContent=_m.name}catch(e){}
 
 // ---------- skills ----------
 let dashT=0;
@@ -1962,7 +2248,8 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
  const type=name==='atk'?(def.projectile?'projectile':'melee'):def.type;
  const fwd=V3(Math.sin(player.ry),0,Math.cos(player.ry));
  const baseDmg=name==='atk'?rand(9000,13000)*def.dmg:rand(15000,21000)*def.dmg;
- player.atkT=.42;
+ player.atkT=.42;player.atkKind=weaponKind();
+ sfx(name==='atk'?weaponKind():(type==='chain'?'thunder':type==='aoe'?'fire':type==='heal'?'heal':type==='shield'?'shield':type==='teleport'||type==='dash'?'teleport':'swordqi'));
  if(type==='melee'||type==='cone'){
   const target=nearestMonster(def.range+1);if(target)faceToward(player,target.pos,1,99);
   setTimeout(()=>{const f2=V3(Math.sin(player.ry),0,Math.cos(player.ry));
@@ -2165,7 +2452,9 @@ function drawMinimap(){mm.clearRect(0,0,236,184);mm.fillStyle='#2a3324';mm.fillR
 let last=performance.now(),flameAcc=0,mmAcc=0,hudAcc=1;
 function loop(now){requestAnimationFrame(loop);
  if(pageHidden||document.hidden){last=now;return} // background: pause render
- const rawDt=(now-last)/1000;let dt=Math.min(.05,rawDt);last=now;dtGlobal=dt;
+ const rawDt=(now-last)/1000;let dt=Math.min(.05,rawDt);last=now;
+ if(hitStop>0){hitStop-=rawDt;dt*=.07} // Hit Stop 顿帧
+ dtGlobal=dt;
  if(rawDt>0&&rawDt<.5){fpsEMA+=(1/rawDt-fpsEMA)*.05;fpsAcc+=rawDt;
   if(fpsAcc>=1){fpsAcc=0;fpsNow=Math.round(fpsEMA);
    document.getElementById('qualityBtn').textContent=`画质 · ${Q.label} ${fpsNow}FPS`}}
@@ -2186,7 +2475,7 @@ function loop(now){requestAnimationFrame(loop);
   const want=Math.atan2(mx,mz);let d=want-player.ry;
   while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
   player.ry+=clamp(d,-13*dt,13*dt);
-  const sp=player.speed*(dashT>0?2.7:1)*(S.mount.active?(S.mount.fly?2.3:1.8):1)*(buffs.speedT>0?1.18:1);
+  const sp=player.speed*(1+S.skillTree.speed*.04)*(dashT>0?2.7:1)*(S.mount.active?(S.mount.fly?2.3:1.8):1)*(buffs.speedT>0?1.18:1);
   player.pos.x+=mx*sp*dt;player.pos.z+=mz*sp*dt;player.phase+=dt*sp*1.45;
   if(dashT>0)burst(player.pos.clone().setY(.9),3,0xbfe6ff,1,1.5,.4,.6)}
  if(dashT>0)dashT-=dt;
