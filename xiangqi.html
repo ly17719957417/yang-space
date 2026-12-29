@@ -239,6 +239,7 @@ td,th{padding:7px 6px;border-bottom:1px solid rgba(110,231,255,.18);text-align:l
       <div class="playerbar" id="bar-bottom"></div>
       <div class="status" id="status"></div>
       <div class="thinking" id="thinking">对方思考中<i></i><i></i><i></i></div>
+      <div id="evalwrap" style="margin:6px 0"><div style="display:flex;height:10px;border-radius:6px;overflow:hidden;border:1px solid #4c3a8a"><div id="eval-red" style="background:linear-gradient(90deg,#ff3b30,#ff9500);width:50%;transition:width .5s"></div><div id="eval-black" style="background:linear-gradient(90deg,#2563eb,#7c3aed);flex:1"></div></div><div id="eval-text" style="text-align:center;font-size:13px;opacity:.9;margin-top:3px">局面均势</div><div id="feedback" style="text-align:center;font-size:15px;color:#fde68a;min-height:22px"></div></div>
       <div class="controls">
         <button class="btn" id="c-undo">悔棋</button>
         <button class="btn" id="c-restart">重新开始</button>
@@ -279,9 +280,10 @@ td,th{padding:7px 6px;border-bottom:1px solid rgba(110,231,255,.18);text-align:l
 /* ================= 象棋规则引擎 =================
    棋盘 9x10, index=y*9+x, y=0 黑底线, y=9 红底线
    红: K帅 A士 B相 N马 R车 C炮 P兵 ; 黑小写 */
+/*XQ-ENGINE-START*/
 const XQ = (() => {
   const NAMES = {K:"帅",A:"士",B:"相",N:"马",R:"车",C:"炮",P:"兵",k:"将",a:"士",b:"象",n:"马",r:"车",c:"炮",p:"卒"};
-  const VAL = {K:100000,A:120,B:120,N:270,R:600,C:300,P:60};
+  const VAL = {K:100000,A:200,B:200,N:400,R:900,C:450,P:100}; /* 子力价值: 车900炮450马400士象200兵100, 参考公开象棋引擎资料 */
   function initial(){
     const b = new Array(90).fill("");
     const back = ["r","n","b","a","k","a","b","n","r"];
@@ -338,20 +340,38 @@ const XQ = (() => {
   }
   function kingPos(b,c){ const k=c==="r"?"K":"k"; const i=b.indexOf(k); return i<0?null:[i%9,Math.floor(i/9)]; }
   function isAttacked(b, tx, ty, by){
-    // 飞将照面
-    const target=b[ty*9+tx];
-    if(target && target.toUpperCase()==="K"){
-      const kp=kingPos(b,by);
-      if(kp && kp[0]===tx){
-        let blocked=false;
-        const [y1,y2]=[Math.min(ty,kp[1]),Math.max(ty,kp[1])];
-        for(let y=y1+1;y<y2;y++) if(b[y*9+tx]){blocked=true;break;}
-        if(!blocked) return true;
+    // 直接从目标点反查攻击者: 车/炮/飞将射线 + 马 + 兵, 比全盘扫描快一个数量级
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      let x=tx+dx,y=ty+dy,screens=0;
+      while(inBoard(x,y)){
+        const q=b[y*9+x];
+        if(q){
+          if(colorOf(q)===by){
+            const t=q.toUpperCase();
+            if(screens===0&&(t==="R"||t==="K"))return true;
+            if(screens===1&&t==="C")return true;
+          }
+          screens++; if(screens>1)break;
+        }
+        x+=dx;y+=dy;
       }
     }
-    for(let y=0;y<10;y++)for(let x=0;x<9;x++){
-      const p=b[y*9+x]; if(!p||colorOf(p)!==by) continue;
-      for(const [mx,my] of pseudoMoves(b,x,y)) if(mx===tx&&my===ty) return true;
+    for(const [dx,dy,lx,ly] of [[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]]){
+      const x=tx+dx,y=ty+dy;
+      if(!inBoard(x,y))continue;
+      const q=b[y*9+x];
+      if(q&&colorOf(q)===by&&q.toUpperCase()==="N"&&!b[(ty+ly)*9+tx+lx])return true;
+    }
+    const fwd=by==="r"?1:-1; // 兵在目标后方(红兵向上攻, 攻击者在其下方)
+    const py=ty+fwd;
+    if(inBoard(tx,py)){const q=b[py*9+tx]; if(q&&colorOf(q)===by&&q.toUpperCase()==="P")return true;}
+    for(const dx of [-1,1]){
+      const x=tx+dx; if(!inBoard(x,ty))continue;
+      const q=b[ty*9+x];
+      if(q&&colorOf(q)===by&&q.toUpperCase()==="P"){
+        const crossed=by==="r"?ty<=4:ty>=5;
+        if(crossed)return true;
+      }
     }
     return false;
   }
@@ -372,76 +392,203 @@ const XQ = (() => {
     return legalMoves(b,colorOf(p)).filter(m=>m.fx===x&&m.fy===y);
   }
   function apply(b,m){ const nb=b.slice(); nb[m.ty*9+m.tx]=nb[m.fy*9+m.fx]; nb[m.fy*9+m.fx]=""; return nb; }
-  /* ---- AI: alpha-beta + 局面评估 ---- */
-  const PST_P=[0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 6,0,6,0,12,0,6,0,6, 12,18,24,30,36,30,24,18,12, 24,36,48,60,72,60,48,36,24, 36,54,72,90,108,90,72,54,36, 48,72,96,120,144,120,96,72,48, 60,90,120,150,180,150,120,90,60, 0,0,0,0,0,0,0,0,0];
-  const PST_N=[0,0,0,0,0,0,0,0,0, 0,6,12,12,12,12,12,6,0, 6,12,24,24,24,24,24,12,6, 6,18,30,36,36,36,30,18,6, 12,24,36,42,42,42,36,24,12, 12,24,36,42,42,42,36,24,12, 6,18,30,36,36,36,30,18,6, 6,12,24,24,24,24,24,12,6, 0,6,12,12,12,12,12,6,0, 0,0,0,0,0,0,0,0,0];
-  function evaluate(b){ // 红方视角
-    let s=0;
-    for(let i=0;i<90;i++){ const p=b[i]; if(!p)continue;
-      const c=colorOf(p), t=p.toUpperCase(); let v=VAL[t];
-      const y=Math.floor(i/9);
-      if(t==="P") v+= c==="r" ? PST_P[i] : PST_P[(9-y)*9+i%9];
-      if(t==="N") v+= c==="r" ? PST_N[i] : PST_N[(9-y)*9+i%9];
-      if(t==="C") v+=12;
-      s += c==="r" ? v : -v;
-    }
-    return s;
-  }
-  function orderMoves(ms){ ms.sort((a,b2)=> (b2.captured?VAL[b2.captured.toUpperCase()]:0)-(a.captured?VAL[a.captured.toUpperCase()]:0)); return ms; }
-  let nodes=0, deadline=0;
-  function search(b, turn, depth, alpha, beta, ply){
-    nodes++;
-    if((nodes&2047)===0 && Date.now()>deadline) throw "timeout";
-    const moves=orderMoves(legalMoves(b,turn));
-    if(moves.length===0) return -100000+ply; // 将死/困毙, 当前方负
-    if(depth===0) return (turn==="r"?1:-1)*evaluate(b);
-    let best=-Infinity;
-    for(const m of moves){
-      const sc=-search(apply(b,m), opp(turn), depth-1, -beta, -alpha, ply+1);
-      if(sc>best)best=sc;
-      if(best>alpha)alpha=best;
-      if(alpha>=beta)break;
-    }
-    return best;
-  }
-  const BOOK={ // 开局库: 局面走法串 -> 推荐走法 [fx,fy,tx,ty]
-    "":[[1,7,4,7],[7,7,4,7],[1,9,2,7],[7,9,6,7],[4,6,4,5]],
-    "1,7,4,7":[[1,2,4,2],[7,0,6,2],[1,0,2,2]],
-    "7,7,4,7":[[7,2,4,2],[1,0,2,2],[7,0,6,2]],
-    "1,9,2,7":[[7,0,6,2],[1,2,4,2]],
-    "7,9,6,7":[[1,0,2,2],[7,2,4,2]],
-    "4,6,4,5":[[4,3,4,4],[1,0,2,2]]
+  /* ---- AI引擎 v6 ----
+     数据来源(公开资料, 2026-12-29检索):
+     - 子力价值 车900/炮450/马400/士象200/兵100(过河升值): CSDN象棋引擎实战
+       https://blog.csdn.net/weixin_34101914/article/details/171248608
+       https://blog.csdn.net/weixin_30512965/article/details/168649775
+     - 搜索框架(迭代加深/置换表/MVV-LVA/杀手/历史/静默搜索/将军延伸):
+       Pikafish Wiki https://www.pikafish.com/wiki/en/reference/search-algorithms.html
+       dev.to 单文件象棋引擎 https://dev.to/antgamesai/a-xiangqi-chinese-chess-engine-in-one-html-file-move-generation-perpetual-check-and-an-ai-in-a-1i5m
+     - PST红黑镜像/机动性/将帅安全/残局兵升值: simple-chinese-chess-engine
+       https://deepwiki.com/hien-duc/simple-chinese-chess-engine/3.1-component-overview
+     PST为按上述原则自调数值, 未复制任何引擎源码。 */
+  // PST 红方视角, y=0黑底线..y=9红底线, 黑方镜像
+  const PST={
+   P:[0,0,0,0,0,0,0,0,0, 90,90,110,120,130,120,110,90,90, 70,80,90,100,110,100,90,80,70, 40,50,60,70,80,70,60,50,40, 20,30,40,50,60,50,40,30,20, 10,15,20,25,30,25,20,15,10, 5,5,10,10,15,10,10,5,5, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0],
+   N:[-10,0,0,0,0,0,0,0,-10, 0,10,20,25,25,25,20,10,0, 5,15,30,35,40,35,30,15,5, 10,25,40,45,50,45,40,25,10, 10,25,40,50,55,50,40,25,10, 5,20,35,45,50,45,35,20,5, 0,10,25,35,40,35,25,10,0, -5,5,15,25,30,25,15,5,-5, -10,0,5,10,15,10,5,0,-10, -15,-10,-5,0,0,0,-5,-10,-15],
+   R:[15,20,25,30,35,30,25,20,15, 20,25,30,35,40,35,30,25,20, 15,20,25,30,35,30,25,20,15, 15,20,25,30,35,30,25,20,15, 10,15,20,25,30,25,20,15,10, 10,15,20,25,30,25,20,15,10, 5,10,15,20,25,20,15,10,5, 0,5,10,15,20,15,10,5,0, 0,0,5,10,15,10,5,0,0, -5,0,0,5,10,5,0,0,-5],
+   C:[10,15,20,25,35,25,20,15,10, 15,20,25,30,40,30,25,20,15, 10,15,20,25,35,25,20,15,10, 10,15,20,25,35,25,20,15,10, 5,10,15,20,30,20,15,10,5, 5,10,15,20,30,20,15,10,5, 0,5,10,15,25,15,10,5,0, 0,0,5,10,20,10,5,0,0, 0,0,0,5,15,5,0,0,0, -5,-5,0,0,10,0,0,-5,-5],
+   A:[0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,10,0,10,0,0,0, 0,0,0,0,20,0,0,0,0, 0,0,0,10,0,10,0,0,0],
+   B:[0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,15,0,0,0,15,0,0, 0,0,0,0,0,0,0,0,0, 15,0,0,0,25,0,0,0,15, 0,0,0,0,0,0,0,0,0, 0,0,15,0,0,0,15,0,0],
+   K:[0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0, 0,0,0,-10,0,-10,0,0,0, 0,0,0,-5,5,-5,0,0,0, 0,0,0,0,10,0,0,0,0]
   };
-  function aiMove(b, color, level, history){
-    const moves=legalMoves(b,color);
-    if(!moves.length) return null;
-    if(level==="easy"){
-      const caps=moves.filter(m=>m.captured);
-      if(caps.length && Math.random()<0.65) return caps[Math.floor(Math.random()*caps.length)];
-      return moves[Math.floor(Math.random()*moves.length)];
-    }
-    if(level==="hell" && history){
-      const key=history.map(m=>[m.fx,m.fy,m.tx,m.ty].join(",")).join(";");
-      const opts=(BOOK[key]||[]).filter(o=>moves.some(m=>m.fx===o[0]&&m.fy===o[1]&&m.tx===o[2]&&m.ty===o[3]));
-      if(opts.length){ const o=opts[Math.floor(Math.random()*opts.length)];
-        return moves.find(m=>m.fx===o[0]&&m.fy===o[1]&&m.tx===o[2]&&m.ty===o[3]); }
-    }
-    const depth={medium:2,hard:3,hell:4}[level]||2;
-    deadline=Date.now()+({medium:700,hard:1600,hell:3200}[level]||700);
-    let best=null,bestScore=-Infinity,alpha=-Infinity;
-    const ordered=orderMoves(moves.slice());
-    try{
-      for(const m of ordered){
-        const sc=-search(apply(b,m),opp(color),depth-1,-Infinity,-alpha,1)
-               + (level==="medium" ? Math.random()*26 : Math.random()*4);
-        if(sc>bestScore){bestScore=sc;best=m;}
-        if(sc>alpha)alpha=sc;
+  function evaluate(b){ // 红方视角
+    let s=0,phase=0,guardR=0,guardB=0,horseR=[],horseB=[];
+    const atkR=new Int16Array(90),atkB=new Int16Array(90);
+    let mobR=0,mobB=0;
+    for(let i=0;i<90;i++){const p=b[i]; if(!p)continue;
+      const c=colorOf(p),t=p.toUpperCase(),x=i%9,y=(i/9)|0;
+      if(t==="R"||t==="C"||t==="N")phase+=t==="R"?2:1;
+      if(t==="A"||t==="B"){ if(c==="r")guardR++; else guardB++; }
+      if(t==="N"){(c==="r"?horseR:horseB).push([x,y]);}
+      let v=VAL[t]+(c==="r"?PST[t][i]:PST[t][(9-y)*9+x]);
+      if(t==="P"&&(c==="r"?y<=4:y>=5))v+=60; // 过河兵
+      s+=c==="r"?v:-v;
+      if(t==="R"||t==="N"||t==="C"){
+        const ms=pseudoMoves(b,x,y);
+        if(c==="r"){mobR+=ms.length; for(const [mx,my] of ms)atkR[my*9+mx]++;}
+        else{mobB+=ms.length; for(const [mx,my] of ms)atkB[my*9+mx]++;}
       }
-    }catch(e){ if(!best) best=ordered[0]; }
+    }
+    // 残局炮贬值/马升值(phase低=残局), 机动性, 士象护将
+    s+=(mobR-mobB)*3+(guardR-guardB)*18;
+    // 连环马: 双马互保
+    const linked=hs=>hs.length>1&&Math.abs(hs[0][0]-hs[1][0])+Math.abs(hs[0][1]-hs[1][1])<=3?25:0;
+    s+=linked(horseR)-linked(horseB);
+    // 悬子威胁: 被攻击且无保护的大子扣分
+    for(let i=0;i<90;i++){const p=b[i]; if(!p)continue;
+      const c=colorOf(p),t=p.toUpperCase(); if(t==="K"||t==="P")continue;
+      const attacked=c==="r"?atkB[i]>0:atkR[i]>0;
+      const defended=c==="r"?atkR[i]>0:atkB[i]>0;
+      if(attacked&&!defended)s+=c==="r"?-VAL[t]*0.45:VAL[t]*0.45;
+    }
+    // 将帅安全: 被将军大罚(搜索也会处理, 评估层给方向)
+    if(inCheck(b,"r"))s-=160;
+    if(inCheck(b,"b"))s+=160;
+    return Math.round(s);
+  }
+  let nodes=0,deadline=0,progressCb=null;
+  const TT=new Map(),killers={},historyH={};
+  function moveKey(m){return m.fx+","+m.fy+","+m.tx+","+m.ty;}
+  function orderMoves(ms,ply,ttMove){
+    for(const m of ms){
+      let sc=0; const k=moveKey(m);
+      if(ttMove&&k===ttMove)sc+=1000000;
+      if(m.captured)sc+=100000+VAL[m.captured.toUpperCase()]*10-VAL[m.piece.toUpperCase()];
+      const kl=killers[ply]||[];
+      if(kl[0]===k)sc+=90000; else if(kl[1]===k)sc+=80000;
+      sc+=historyH[k]||0;
+      m._o=sc;
+    }
+    ms.sort((a,b2)=>b2._o-a._o); return ms;
+  }
+  function qsearch(b,turn,alpha,beta,ply){
+    nodes++;
+    if((nodes&1023)===0&&Date.now()>deadline)throw "timeout";
+    const stand=(turn==="r"?1:-1)*evaluate(b);
+    const inChk=inCheck(b,turn);
+    let moves=legalMoves(b,turn);
+    if(!moves.length)return -100000+ply;
+    if(!inChk){
+      if(stand>=beta)return beta;
+      if(stand>alpha)alpha=stand;
+      moves=moves.filter(m=>m.captured);
+    }
+    if(ply>14)return stand;
+    orderMoves(moves,ply,null);
+    for(const m of moves){
+      const sc=-qsearch(apply(b,m),opp(turn),-beta,-alpha,ply+1);
+      if(sc>=beta)return beta;
+      if(sc>alpha)alpha=sc;
+    }
+    return alpha;
+  }
+  function search(b,turn,depth,alpha,beta,ply){
+    nodes++;
+    if((nodes&1023)===0&&Date.now()>deadline)throw "timeout";
+    if(depth<=0)return qsearch(b,turn,alpha,beta,ply);
+    const key=turn+b.join(",");
+    const ent=TT.get(key);
+    if(ent&&ent.depth>=depth&&ply>0){
+      if(ent.flag===0)return ent.score;
+      if(ent.flag===1&&ent.score>=beta)return ent.score;
+      if(ent.flag===2&&ent.score<=alpha)return ent.score;
+    }
+    const moves=orderMoves(legalMoves(b,turn),ply,ent?ent.move:null);
+    if(!moves.length)return -100000+ply;
+    const alpha0=alpha; let best=-Infinity,bestMove=null;
+    for(const m of moves){
+      const nb=apply(b,m);
+      const ext=inCheck(nb,opp(turn))?1:0; // 将军延伸
+      const sc=-search(nb,opp(turn),depth-1+ext,-beta,-alpha,ply+1);
+      if(sc>best){best=sc;bestMove=m;}
+      if(best>alpha)alpha=best;
+      if(alpha>=beta){
+        if(!m.captured){
+          const k=moveKey(m),kl=killers[ply]||(killers[ply]=[]);
+          if(kl[0]!==k){kl[1]=kl[0];kl[0]=k;}
+          historyH[k]=(historyH[k]||0)+depth*depth;
+        }
+        break;
+      }
+    }
+    if(TT.size>300000)TT.clear();
+    TT.set(key,{depth,score:best,move:bestMove?moveKey(bestMove):null,
+      flag:best<=alpha0?2:(best>=beta?1:0)});
     return best;
   }
-  return {NAMES,initial,colorOf,opp,pseudoMoves,legalMoves,legalFrom,inCheck,apply,aiMove,evaluate};
+  const BOOK={ // 开局库: 中炮/飞相/仙人指路/过宫炮/屏风马等常见开局
+    "":[[1,7,4,7],[7,7,4,7],[2,9,4,7],[6,9,4,7],[6,6,6,5],[2,6,2,5],[1,7,3,7],[7,7,5,7]],
+    "1,7,4,7":[[7,0,6,2],[1,0,2,2],[7,2,4,2],[1,2,4,2]],
+    "7,7,4,7":[[1,0,2,2],[7,0,6,2],[1,2,4,2]],
+    "2,9,4,7":[[7,2,4,2],[6,3,6,4]],
+    "6,6,6,5":[[6,3,6,4],[7,2,4,2]],
+    "1,7,3,7":[[7,0,6,2],[1,2,4,2]],
+    "1,7,4,7;7,0,6,2":[[7,9,6,7],[1,9,2,7],[0,9,0,8]],
+    "1,7,4,7;1,0,2,2":[[1,9,2,7],[7,9,6,7]],
+    "1,7,4,7;7,0,6,2;7,9,6,7":[[1,0,2,2],[8,0,8,1]],
+    "1,7,4,7;7,0,6,2;7,9,6,7;1,0,2,2":[[0,9,0,8],[1,9,2,7],[6,6,6,5]],
+    "1,7,4,7;7,2,4,2":[[7,9,6,7],[1,9,2,7]],
+    "6,6,6,5;6,3,6,4":[[2,9,4,7],[1,7,4,7]]
+  };
+  function aiMove(b,color,level,history){
+    const moves=legalMoves(b,color);
+    if(!moves.length)return null;
+    if(level==="easy"){
+      // 真简单: 1层贪吃+大噪声, 偶尔随机
+      if(Math.random()<0.3)return moves[(Math.random()*moves.length)|0];
+      let best=null,bs=-Infinity;
+      for(const m of moves){
+        const sc=(m.captured?VAL[m.captured.toUpperCase()]:0)+Math.random()*260;
+        if(sc>bs){bs=sc;best=m;}
+      }
+      return best;
+    }
+    let bookOk=false;
+    if(history&&history.length<8){
+      let bb=initial(); bookOk=true;
+      for(const h of history){ bb=apply(bb,h); }
+      bookOk=bb.join(",")===b.join(",");
+    }
+    if(bookOk){
+      const key=history.map(moveKey).join(";");
+      const opts=(BOOK[key]||[]).filter(o=>moves.some(m=>m.fx===o[0]&&m.fy===o[1]&&m.tx===o[2]&&m.ty===o[3]));
+      if(opts.length&&(level==="hell"||level==="hard"||Math.random()<0.7)){
+        const o=opts[(Math.random()*opts.length)|0];
+        const mv=moves.find(m=>m.fx===o[0]&&m.fy===o[1]&&m.tx===o[2]&&m.ty===o[3]);
+        mv._info={depth:0,score:0,nodes:0,book:true,candidates:[moveKey(mv)]};
+        return mv;
+      }
+    }
+    const cfg={medium:{ms:650,maxDepth:4,noise:35},hard:{ms:1500,maxDepth:6,noise:8},hell:{ms:2600,maxDepth:8,noise:0}}[level]||{ms:650,maxDepth:4,noise:35};
+    deadline=Date.now()+cfg.ms; nodes=0;
+    for(const k in killers)delete killers[k];
+    let best=orderMoves(moves.slice(),0,null)[0],bestScore=0,doneDepth=0,cands=[];
+    try{
+      for(let depth=2;depth<=cfg.maxDepth;depth++){
+        let alpha=-Infinity,curBest=null,curScore=-Infinity; const scored=[];
+        for(const m of orderMoves(moves.slice(),0,best?moveKey(best):null)){
+          const sc=-search(apply(b,m),opp(color),depth-1,-Infinity,-alpha,1)
+                   +(cfg.noise?Math.random()*cfg.noise:0);
+          scored.push([sc,moveKey(m)]);
+          if(sc>curScore){curScore=sc;curBest=m;}
+          if(sc>alpha)alpha=sc;
+        }
+        best=curBest;bestScore=curScore;doneDepth=depth;
+        cands=scored.sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1]);
+        if(progressCb)progressCb({depth,score:Math.round(bestScore),nodes,candidates:cands});
+        if(Date.now()>deadline-80)break;
+        if(Math.abs(bestScore)>90000)break;
+      }
+    }catch(e){/* 超时用上一层结果 */}
+    if(best)best._info={depth:doneDepth,score:Math.round(bestScore),nodes,candidates:cands};
+    return best;
+  }
+  function setProgress(fn){progressCb=fn;}
+  return {NAMES,initial,colorOf,opp,pseudoMoves,legalMoves,legalFrom,inCheck,isAttacked,apply,aiMove,evaluate,setProgress,VAL};
 })();
+/*XQ-ENGINE-END*/
 if(typeof module!=="undefined"&&module.exports) module.exports=XQ;
 /* ================= 音频: WebAudio 合成古风 ================= */
 const AudioSys=(()=>{
@@ -692,7 +839,7 @@ function render(animFrom){
       el.style.transition="none"; el.style.left=from[0].split(":")[1]; el.style.top=from[1].split(":")[1];
       requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.transition=""; el.style.cssText=posStyle(G.lastMove.tx,G.lastMove.ty); })); }
   }
-  renderBars(); renderMoves(); renderStatus();
+  renderBars(); renderMoves(); renderStatus(); if($("eval-red"))G._eval=updateEvalBar();
 }
 function fmtClock(ms){ if(ms==null)return "不限时"; ms=Math.max(0,ms);
   const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
@@ -1070,7 +1217,7 @@ const FX=(()=>{
 
 /* ================= 对局流程 ================= */
 function resetGame(){
-  G.board=XQ.initial(); G.turn="r"; G.moves=[]; G.over=false; G.winner=null; G.reason="";
+  G.board=XQ.initial(); G.turn="r"; G.moves=[]; G.review=[]; G._eval=null; const _f=$("feedback"); if(_f)_f.textContent=""; G.over=false; G.winner=null; G.reason="";
   G.selected=null; G.legalCache=[]; G.lastMove=null; G.check=null; G.paused=false; G.recorded=false;
   G.clocks={r:G.minutes?G.minutes*60000:null,b:G.minutes?G.minutes*60000:null};
   G.startedAt=Date.now();
@@ -1095,13 +1242,14 @@ function gameOver(winner,reason){
   else if(win){ AudioSys.sfx.win(); banner("胜 利"); confetti(); }
   else { AudioSys.sfx.lose(); banner("败 北"); }
   setTimeout(()=>modal(`<div class="bigresult">${winner==="draw"?"和棋":win?"🎉 胜利！":"败北"}</div>
-    <p style="text-align:center;opacity:.85">${esc(G.reason||"")} · 共 ${G.moves.length} 手</p>
+    <p style="text-align:center;opacity:.85">${esc(G.reason||"")} · 共 ${G.moves.length} 手</p>${reviewHTML()}
     <div class="row" style="justify-content:center;margin-top:16px">
     <button class="btn primary" onclick="closeModal();document.getElementById('c-restart').click()">再来一局</button>
     <button class="btn" onclick="closeModal()">查看棋盘</button></div>`),900);
 }
 function confetti(){ FX.celebrate(); }
 function afterMove(m){
+  const evalBefore=(G._eval!=null?G._eval:XQ.evaluate(G.board));
   G.moves.push(m); G.lastMove=m; G.selected=null; G.legalCache=[];
   G.turn=XQ.opp(G.turn);
   G.check=XQ.inCheck(G.board,G.turn)?G.turn:null;
@@ -1113,6 +1261,7 @@ function afterMove(m){
     else AudioSys.sfx.capture();
   } else AudioSys.sfx.move();
   render(true);
+  G._eval=updateEvalBar(); moveFeedback(m,evalBefore,G._eval);
   if(m.captured)FX.captureFX(m); else FX.trail(m);
   const legal=XQ.legalMoves(G.board,G.turn);
   if(legal.length===0){
@@ -1179,15 +1328,102 @@ $("ai-start").onclick=()=>{
   resetGame(); show("scr-game"); render();
   maybeAiMove();
 };
+
+/* ---- 下棋反馈: 评估条/本步评价/威胁提示/复盘 ---- */
+function evalText(score){ // 红方视角分
+  const a=Math.abs(score);
+  if(a>90000)return score>0?"红方胜势已定":"黑方胜势已定";
+  if(a<80)return "局面均势";
+  const who=score>0?"红方":"黑方";
+  return who+(a<250?"稍占上风":a<600?"明显占优":"大优");
+}
+function updateEvalBar(){
+  const sc=XQ.evaluate(G.board);
+  const pct=50+50*Math.tanh(sc/700);
+  const er=$("eval-red"); if(er)er.style.width=pct+"%";
+  const et=$("eval-text"); if(et)et.textContent="🔴红 "+evalText(sc)+" 🔵黑";
+  return sc;
+}
+function moveFeedback(m,before,after){
+  const mover=XQ.colorOf(m.piece), sign=mover==="r"?1:-1;
+  const delta=(after-before)*sign;
+  const mine=mover===G.myColor;
+  let label="",text="";
+  if(G.check===XQ.opp(mover)){label="将军";text=mine?"将军！对方必须应将":"对方将军，小心应将";}
+  else if(delta>220){label="妙手";text=(mine?"妙手！":"对方这步很妙")+(m.captured?"，吃掉"+XQ.NAMES[m.captured]:"");}
+  else if(delta>70){label="好棋";text=mine?"好棋，局面变好了":"对方走得不错";}
+  else if(delta<-380){label="送子";text=mine?"哎呀，这步送子了":"对方送子，抓住机会吃";}
+  else if(delta<-160){label="失误";text=mine?"这步有点亏":"对方失误了";}
+  else if(m.captured){label="吃子";text=(mine?"吃掉":"对方吃掉")+XQ.NAMES[m.captured];}
+  // 威胁: 刚走的棋子被对方盯上
+  if(!label||label==="吃子"){
+    const p=G.board[m.ty*9+m.tx];
+    if(p&&XQ.isAttacked(G.board,m.tx,m.ty,XQ.opp(mover))){
+      text=(text?text+"；":"")+(mine?"注意，你的"+XQ.NAMES[p]+"被盯上了":"对方"+XQ.NAMES[p]+"露出来了");
+      if(!label)label="威胁";
+    }
+  }
+  if(text){const f=$("feedback"); if(f)f.textContent=text;}
+  (G.review=G.review||[]).push({n:G.moves.length,mover,label,delta:Math.round(delta),notation:notation(m)});
+}
+function reviewHTML(){
+  const mine=(G.review||[]).filter(r=>r.mover===G.myColor&&r.delta<-120)
+    .sort((a,b)=>a.delta-b.delta).slice(0,3);
+  const best=(G.review||[]).filter(r=>r.mover===G.myColor).sort((a,b)=>b.delta-a.delta)[0];
+  let h='<div style="text-align:left;margin-top:10px;font-size:14px;line-height:1.7"><b>📋 复盘简评</b><br>';
+  if(best&&best.delta>70)h+="最佳一手：第"+best.n+"手 "+best.notation+"（"+best.label+"）<br>";
+  if(mine.length)h+="关键失误："+mine.map(r=>"第"+r.n+"手 "+r.notation+"（"+r.label+"）").join("、")+"<br>下次走之前先看看这颗子有没有人保护。";
+  else h+="这局没有明显送子，稳！";
+  return h+"</div>";
+}
+/* ---- AI Web Worker(内嵌blob, 不阻塞UI) ---- */
+let aiWorker=null,aiWorkerOk=null;
+function getAiWorker(){
+  if(aiWorkerOk===false)return null;
+  if(aiWorker)return aiWorker;
+  try{
+    const src=[...document.querySelectorAll("script")].map(x=>x.textContent).join("\n");
+    const a=src.indexOf("/*XQ-ENGINE-START*/"),b=src.indexOf("/*XQ-ENGINE-END*/");
+    if(a<0||b<0)throw 0;
+    const code=src.slice(a,b)+`
+      XQ.setProgress(p=>postMessage({type:"progress",info:p}));
+      onmessage=e=>{const d=e.data;const m=XQ.aiMove(d.board,d.color,d.level,d.history);
+        postMessage({type:"move",move:m});};`;
+    aiWorker=new Worker(URL.createObjectURL(new Blob([code],{type:"text/javascript"})));
+    aiWorkerOk=true; return aiWorker;
+  }catch(e){aiWorkerOk=false;return null;}
+}
+function aiMoveAsync(cb,onProgress){
+  const w=getAiWorker();
+  const hist=G.moves.map(m=>({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}));
+  if(!w){ setTimeout(()=>cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves)),30); return; }
+  let done=false;
+  const timer=setTimeout(()=>{ if(!done){done=true;cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves));} },6000);
+  w.onmessage=e=>{
+    if(e.data.type==="progress"){ if(onProgress)onProgress(e.data.info); return; }
+    if(done)return; done=true; clearTimeout(timer); cb(e.data.move);
+  };
+  w.onerror=()=>{ if(!done){done=true;clearTimeout(timer);aiWorkerOk=false;cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves));} };
+  w.postMessage({board:G.board,color:G.turn,level:G.diff,history:hist});
+}
 function maybeAiMove(){
   if(G.mode!=="ai"||G.over||G.turn===G.myColor)return;
   $("thinking").classList.add("on");
+  $("thinking").innerHTML="电脑思考中<i></i><i></i><i></i>";
   setTimeout(()=>{
-    $("thinking").classList.remove("on");
-    if(G.over||G.paused){ if(G.paused)setTimeout(maybeAiMove,600); return; }
-    const m=XQ.aiMove(G.board,G.turn,G.diff,G.moves);
-    if(m) doLocalMove(m);
-  },350+Math.random()*450);
+    if(G.over||G.paused){ $("thinking").classList.remove("on");
+      if(G.paused)setTimeout(maybeAiMove,600); return; }
+    aiMoveAsync(m=>{
+      $("thinking").classList.remove("on");
+      if(m&&m._info&&m._info.depth){
+        const f=$("feedback");
+        if(f)f.textContent="电脑算了"+m._info.depth+"层，觉得"+evalText(XQ.evaluate(G.board))+"，它走"+notation(m);
+      }
+      if(m)doLocalMove(m);
+    },info=>{
+      $("thinking").textContent="电脑在算…已算"+info.depth+"层（"+info.nodes+"个局面）";
+    });
+  },300+Math.random()*350);
 }
 /* 控制按钮 */
 $("c-undo").onclick=()=>{
