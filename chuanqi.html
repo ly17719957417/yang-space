@@ -1510,6 +1510,11 @@ try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=DEF_SAVE(),o=JSON.p
 for(const [o,n] of [['volcano','lava'],['cave','tomb'],['fairy','sky'],['dragon','temple']]){
  if(S.mapId===o)S.mapId=n;
  for(const k of ['exploredMaps','chests','caves','mapPlay'])if(S[k]&&S[k][o]){S[k][n]=S[k][o];delete S[k][o]}}
+// sanitize saved audio: a stored 0/NaN volume or non-boolean toggle must not mute the game forever
+S.audio.music=S.audio.music!==false;S.audio.sfx=S.audio.sfx!==false;
+S.audio.vol=Number.isFinite(+S.audio.vol)?Math.min(1,Math.max(0,+S.audio.vol)):.8;
+S.audio.mvol=Number.isFinite(+S.audio.mvol)?Math.min(1,Math.max(0,+S.audio.mvol)):.45;
+if(S.audio.vol<=.01)S.audio.vol=.8;if(S.audio.mvol<=.01)S.audio.mvol=.45;
 let saveT=0;
 function saveGame(){try{S.gold=player.gold;S.potions=player.potions;localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 player.gold=S.gold;player.potions=S.potions;
@@ -1530,33 +1535,62 @@ const projectiles=[],summons=[];
 const sysState={dungeon:null,arena:null,siege:null,escort:null,event:null,eventT:180,randomT:75,fishBite:0,homeMode:false};
 
 // ---------- audio: WebAudio synth SFX + combat BGM (mobile unlock on first touch) ----------
-const AU={ctx:null,master:null,sfxGain:null,musGain:null,noiseBuf:null,step:0,nextNote:0,timer:null,lastPlay:{},_pan:null,_volMul:1};
+const AU={ctx:null,master:null,sfxGain:null,musGain:null,noiseBuf:null,step:0,nextNote:0,timer:null,lastPlay:{},_pan:null,_volMul:1,unlocked:false};
 function sfxDest(){if(AU._pan==null||!AU.ctx.createStereoPanner)return AU.sfxGain;
  const pn=AU.ctx.createStereoPanner();pn.pan.value=clamp(AU._pan,-.85,.85);pn.connect(AU.sfxGain);return pn}
-function audioInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
- try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-  AU.ctx=new Ctx();AU.master=AU.ctx.createGain();AU.master.gain.value=S.audio.vol;AU.master.connect(AU.ctx.destination);
-  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=S.audio.sfx?1:0;AU.sfxGain.connect(AU.master);
-  AU.musGain=AU.ctx.createGain();AU.musGain.gain.value=S.audio.music?S.audio.mvol:0;AU.musGain.connect(AU.master);
-  const len=AU.ctx.sampleRate*1.2;AU.noiseBuf=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate);
-  const d=AU.noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
-  AU.nextNote=AU.ctx.currentTime+.1;AU.timer=setInterval(bgmTick,90)}catch(e){}}
-function audioApply(){if(!AU.ctx)return;AU.master.gain.value=S.audio.vol;
- AU.sfxGain.gain.value=S.audio.sfx?1:0;AU.musGain.gain.value=S.audio.music?S.audio.mvol:0;saveGame()}
-addEventListener('pointerdown',audioInit,{passive:true});
-addEventListener('keydown',audioInit);
-function tone(f0,f1,dur,type='sine',vol=.3,when=0,dest){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
+// iOS Safari: an AudioContext created on pointerdown stays 'suspended'/'interrupted'
+// until resume() runs inside a completed gesture (touchend/click). The old code only
+// created the context on pointerdown and never resumed it after creation, so on iPhone
+// every sfx/BGM node was scheduled into a frozen context = total silence (v16 report).
+function audioUnlock(){ // must be called from a user-gesture handler
+ try{
+  if(!AU.ctx){
+   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+   AU.ctx=new Ctx();
+   AU.master=AU.ctx.createGain();AU.master.gain.value=S.audio.vol;AU.master.connect(AU.ctx.destination);
+   AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=S.audio.sfx?1:0;AU.sfxGain.connect(AU.master);
+   AU.musGain=AU.ctx.createGain();AU.musGain.gain.value=S.audio.music?S.audio.mvol:0;AU.musGain.connect(AU.master);
+   const len=Math.floor(AU.ctx.sampleRate*1.2);AU.noiseBuf=AU.ctx.createBuffer(1,len,AU.ctx.sampleRate);
+   const d=AU.noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+   AU.nextNote=AU.ctx.currentTime+.1;
+   if(!AU.timer)AU.timer=setInterval(bgmTick,90);
+   AU.ctx.onstatechange=()=>{if(AU.ctx&&AU.ctx.state==='running'){
+     AU.unlocked=true;AU.nextNote=Math.max(AU.nextNote,AU.ctx.currentTime+.08)}};
+  }
+  // silent 1-frame buffer: classic iOS unlock, played inside the gesture
+  const b=AU.ctx.createBuffer(1,1,AU.ctx.sampleRate),s=AU.ctx.createBufferSource();
+  s.buffer=b;s.connect(AU.ctx.destination);s.start(0);
+  if(AU.ctx.state!=='running'){const p=AU.ctx.resume();if(p&&p.catch)p.catch(()=>{})}
+  else AU.unlocked=true;
+  AU.nextNote=Math.max(AU.nextNote,AU.ctx.currentTime+.08);
+ }catch(e){}}
+function audioInit(){audioUnlock()}
+function audioReady(){ // called before scheduling any sound; never blocks gameplay
+ if(!AU.ctx){audioUnlock();return !!AU.ctx}
+ if(AU.ctx.state!=='running'){const p=AU.ctx.resume();if(p&&p.catch)p.catch(()=>{})}
+ return true}
+function audioApply(){if(!AU.ctx)return;const t=AU.ctx.currentTime;
+ for(const [g,v] of [[AU.master,S.audio.vol],[AU.sfxGain,S.audio.sfx?1:0],[AU.musGain,S.audio.music?S.audio.mvol:0]]){
+  try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v,t,.01)}catch(e){g.gain.value=v}}
+ saveGame()}
+// capture phase: unlock BEFORE skill/joystick button handlers run, so the very first
+// attack already has a live context; touchend/click are what iOS counts as activation
+for(const ev of ['pointerdown','pointerup','touchstart','touchend','click','keydown'])
+ addEventListener(ev,audioUnlock,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)audioReady()});
+addEventListener('pageshow',()=>audioReady());
+function tone(f0,f1,dur,type='sine',vol=.3,when=0,dest){if(!audioReady())return;const t=AU.ctx.currentTime+when;
  const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type=type;
  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
  g.gain.setValueAtTime(vol*(dest?1:AU._volMul),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  o.connect(g);g.connect(dest||sfxDest());o.start(t);o.stop(t+dur+.03)}
-function noiseS(dur,fFrom,fTo,vol=.3,type='bandpass',q=1,when=0){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
+function noiseS(dur,fFrom,fTo,vol=.3,type='bandpass',q=1,when=0,dest){if(!audioReady())return;const t=AU.ctx.currentTime+when;
  const src=AU.ctx.createBufferSource();src.buffer=AU.noiseBuf;src.loop=true;
  const f=AU.ctx.createBiquadFilter();f.type=type;f.Q.value=q;
  f.frequency.setValueAtTime(fFrom,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,fTo),t+dur);
  const g=AU.ctx.createGain();g.gain.setValueAtTime(vol*AU._volMul,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- src.connect(f);f.connect(g);g.connect(sfxDest());src.start(t,Math.random());src.stop(t+dur+.03)}
-function sfx(name,pos){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now();
+ src.connect(f);f.connect(g);g.connect(dest||sfxDest());src.start(t,Math.random());src.stop(t+dur+.03)}
+function sfx(name,pos){if(!S.audio.sfx||!audioReady())return;const now=performance.now();
  if(pos){const dx=pos.x-player.pos.x,dz=pos.z-player.pos.z,d=Math.hypot(dx,dz);
   AU._pan=clamp(dx/16,-.85,.85);AU._volMul=clamp(1.18-d/40,.22,1)}
  if(AU.lastPlay[name]&&now-AU.lastPlay[name]<45)return;AU.lastPlay[name]=now;
@@ -1605,7 +1639,7 @@ function sfx(name,pos){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now
 // chua whoosh synth (approved sample 01 classic): "ch" burst + "ua" wind downslide,
 // time-varying bandpass noise sweep + low wind body + stereo sweep across the swing
 function chua(dur,f0,f1,vol,q=1.15,when=0,body=.32){
- if(!AU.ctx||!S.audio.sfx)return;const ctx=AU.ctx,t=ctx.currentTime+when;
+ if(!S.audio.sfx||!audioReady())return;const ctx=AU.ctx,t=ctx.currentTime+when;
  const src=ctx.createBufferSource();src.buffer=AU.noiseBuf;src.loop=true;
  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;
  bp.frequency.setValueAtTime(f0,t);
@@ -1631,7 +1665,7 @@ function chua(dur,f0,f1,vol,q=1.15,when=0,body=.32){
   s2.connect(lp);lp.connect(g2);g2.connect(AU.sfxGain);
   s2.start(t,Math.random());s2.stop(t+dur+.03)}}
 // four-stage combo SFX: chua 唰 -> 刷 -> 锵 -> 轰, per weapon family, rhythm follows the swing
-function comboSfx(stage){if(!AU.ctx||!S.audio.sfx)return;AU._pan=0;AU._volMul=1;
+function comboSfx(stage){if(!S.audio.sfx||!audioReady())return;AU._pan=0;AU._volMul=1;
  const w=weaponKind(),st=stage;
  if(w==='bow'){ // 拉弓 -> 破空 -> 命中爆裂
   noiseS(.1,650,1400,.15,'bandpass',3);tone(170+st*30,300+st*40,.1,'triangle',.1);
@@ -1662,6 +1696,7 @@ function comboSfx(stage){if(!AU.ctx||!S.audio.sfx)return;AU._pan=0;AU._volMul=1;
    noiseS(.5,900,65,.72*heavy,'lowpass',1,.08);tone(130,34,.52,'sine',.68,.08)}}
  AU._pan=null;AU._volMul=1}
 function bgmTick(){if(!AU.ctx||!S.audio.music)return;
+ if(AU.ctx.state!=='running'){AU.nextNote=AU.ctx.currentTime+.1;return} // don't pile notes into a suspended ctx
  const near=monsters.some(e=>!e.dead&&e.pos.distanceTo(player.pos)<15);
  const spb=near?.24:.34; // combat faster
  while(AU.nextNote<AU.ctx.currentTime+.28){const t=AU.nextNote-AU.ctx.currentTime,st=AU.step%32;
@@ -1670,7 +1705,7 @@ function bgmTick(){if(!AU.ctx||!S.audio.music)return;
   if(mel[st]>=0)tone(scale[mel[st]]*(near?1:0.5),scale[mel[st]]*(near?1:0.5),spb*1.7,'triangle',near?.16:.11,t,AU.musGain);
   if(st%8===0)tone(110,110,spb*6,'sine',.2,t,AU.musGain);
   if(st%8===4)tone(164.8,164.8,spb*5,'sine',.14,t,AU.musGain);
-  if(near&&st%2===0)noiseS(.05,5000,2000,.05,'highpass',1,t);
+  if(near&&st%2===0)noiseS(.05,5000,2000,.05,'highpass',1,t,AU.musGain);
   if(near&&st%8===0)tone(65,40,.22,'sine',.35,t,AU.musGain);
   AU.step++;AU.nextNote+=spb}}
 function weaponKind(){return {warrior:'axe',swordsman:'sword',assassin:'dagger',mage:'staff',archer:'bow',taoist:'talisman',dragon:'lance',paladin:'hammer'}[curClass.id]||'sword'}
@@ -2753,7 +2788,7 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${sysBtn('领取每周挑战','weeklyClaim()','本周击杀30只')}
   <p>装备品质：${Object.values(S.equip).map(e=>e.name+'['+gearQuality(e)+']').join(' ')}</p>
   <p>排行榜：${rankList()}</p>`;
- if(sysTab==='audio')return `<p>总音量 ${Math.round(S.audio.vol*100)}% · 音乐 ${S.audio.music?'开':'关'}(${Math.round(S.audio.mvol*100)}%) · 音效 ${S.audio.sfx?'开':'关'}。首次触摸屏幕后声音启动，战斗时 BGM 自动加速。</p>
+ if(sysTab==='audio')return `<p>总音量 ${Math.round(S.audio.vol*100)}% · 音乐 ${S.audio.music?'开':'关'}(${Math.round(S.audio.mvol*100)}%) · 音效 ${S.audio.sfx?'开':'关'}。点任意按钮/攻击即解锁声音（iPhone 请关静音拨片），战斗时 BGM 自动加速。</p>
   ${sysBtn('战斗音乐 开/关','toggleMusic()')}${sysBtn('音效 开/关','toggleSfx()')}
   ${sysBtn('总音量 +','volUp()')}${sysBtn('总音量 -','volDown()')}
   ${sysBtn('音乐音量 +','mvolUp()')}${sysBtn('音乐音量 -','mvolDown()')}
@@ -2784,11 +2819,11 @@ function renderSys(){document.getElementById('sysTabs').innerHTML=
  document.getElementById('sysBody').innerHTML=sysContent();
  document.querySelectorAll('.systab').forEach(b=>b.onclick=()=>{sysTab=b.dataset.tab;renderSys()});
  document.querySelectorAll('.sysact').forEach(b=>b.onclick=()=>{
-  let r='';try{r=eval(b.dataset.fn)}catch(e){r='操作失败：'+e.message}
+  let r='';audioUnlock();try{r=eval(b.dataset.fn)}catch(e){r='操作失败：'+e.message}
   if(r)tip(String(r),4600);renderSys()})}
 document.getElementById('sysClose').onclick=()=>document.getElementById('sysPanel').style.display='none';
 document.getElementById('sysBtn').onclick=()=>openSys('quest');
-document.getElementById('soundBtn').onclick=()=>{audioInit();openSys('audio')};
+document.getElementById('soundBtn').onclick=()=>{audioUnlock();openSys('audio');setTimeout(()=>sfx('ui'),60)};
 // ----- per-frame systems update -----
 function updateSystems(dt){
  if(buffs.atkT>0)buffs.atkT-=dt;if(buffs.shieldT>0)buffs.shieldT-=dt;if(buffs.speedT>0)buffs.speedT-=dt;
