@@ -105,6 +105,7 @@ class Room:
                 "hostOnline": self.host_conn is not None,
                 "guestOnline": self.guest_conn is not None,
                 "guestJoined": self.guest_token is not None,
+                "movesCount": len(self.moves),
                 "seq": self.seq, "ts": int(time.time() * 1000)}
 
     def presence(self):
@@ -529,7 +530,7 @@ class XqRoom:
             "guestJoined": self.guest_token is not None,
             "lastMove": dict(self.last_move) if self.last_move else None,
             "clocks": self.live_clocks(), "minutes": self.minutes,
-            "seq": self.seq,
+            "movesCount": len(self.moves), "seq": self.seq,
             "ts": int(time.time() * 1000),
         }
 
@@ -543,6 +544,7 @@ class XqRoom:
                 "hostOnline": self.host_conn is not None,
                 "guestOnline": self.guest_conn is not None,
                 "guestJoined": self.guest_token is not None,
+                "movesCount": len(self.moves),
                 "seq": self.seq, "ts": int(time.time() * 1000)}
 
     def presence(self, role):
@@ -690,17 +692,17 @@ def send_xq_voice(conn, chat_msg):
 
 
 def xq_chat_history(room):
-    """历史只发最近 50 条，语音只保留最近 3 条数据，其余标记过期，
-    避免重连时几 MB 语音历史堵住走棋。"""
-    chat = room.chat[-50:]
-    voice_ids = [m["id"] for m in chat if m.get("voice")][-3:]
+    """历史只发最近 30 条，语音数据全部剥离（只留时长/过期标记，
+    点开时走 xq-voice-fetch 懒加载）。客人切后台重连时不再被
+    几百 KB 语音历史堵住加入和走棋。"""
+    chat = room.chat[-30:]
     out = []
     for m in chat:
         m = dict(m)
-        if m.get("voice") and m["id"] not in voice_ids:
+        if m.get("voice"):
             v = m["voice"]
             m["voice"] = {"data": "", "mime": v.get("mime", ""),
-                          "dur": v.get("dur", 0), "expired": True}
+                          "dur": v.get("dur", 0), "expired": True, "fetchable": True}
         out.append(m)
     return out
 
@@ -759,10 +761,10 @@ def xq_pair_match(entry_a, entry_b, minutes):
     room.start_clock()
     send_json(entry_a["conn"], {"t": "xq-matched", "code": code,
                                 "token": room.host_token, "role": "host",
-                                "color": room.color_of("host")})
+                                "color": room.color_of("host")}, prio=0)
     send_json(entry_b["conn"], {"t": "xq-matched", "code": code,
                                 "token": room.guest_token, "role": "guest",
-                                "color": room.color_of("guest")})
+                                "color": room.color_of("guest")}, prio=0)
     broadcast_xq(room)
 
 
@@ -825,7 +827,7 @@ def handle_xq_msg(conn, msg):
         conn.xq_room, conn.xq_role = room, "host"
         send_json(conn, {"t": "xq-created", "code": code,
                          "token": room.host_token, "role": "host",
-                         "color": room.color_of("host")})
+                         "color": room.color_of("host")}, prio=0)
         broadcast_xq(room)
         return
     if t == "xq-join":
@@ -869,22 +871,27 @@ def handle_xq_msg(conn, msg):
         conn.xq_room, conn.xq_role = room, role
         room.updated = time.time()
         room.start_clock()
+        # seq 先自增再发全量+presence，两边同 seq，避免客人首步
+        # 因 seq 跳变误判丢包、拉全量同步（跨国往返+整盘重画）
+        room.seq += 1
         send_json(conn, {"t": "xq-joined", "code": code,
                          "token": room.host_token if role == "host"
                          else room.guest_token,
-                         "role": role, "color": room.color_of(role)})
+                         "role": role, "color": room.color_of(role)}, prio=0)
         send_xq_full(conn, room, role)
         peer = room.guest_conn if role == "host" else room.host_conn
         if peer is not None:
-            room.seq += 1
             if getattr(peer, "lite", False):
                 pmsg = room.presence("guest" if role == "host" else "host")
                 pmsg["seq"] = room.seq
                 send_json(peer, pmsg, prio=0)
             else:
                 broadcast_xq(room)
-        send_json(conn, {"t": "xq-chat-history",
-                         "chat": xq_chat_history(room)}, prio=2)
+        # lite 客户端加入后空闲时自己拉聊天历史，不堵加入路径；
+        # 旧客户端保持原行为立即发
+        if not getattr(conn, "lite", False):
+            send_json(conn, {"t": "xq-chat-history",
+                             "chat": xq_chat_history(room)}, prio=2)
         return
     if t == "xq-match":
         conn.lite = bool(msg.get("lite"))
@@ -980,6 +987,15 @@ def handle_xq_msg(conn, msg):
         else:
             room.finish(xq_opponent(room.color_of(conn.xq_role)), "认输")
             broadcast_xq(room)
+    elif t == "xq-history":
+        send_json(conn, {"t": "xq-chat-history",
+                         "chat": xq_chat_history(room)}, prio=2)
+    elif t == "xq-voice-fetch":
+        vid = msg.get("id")
+        target = next((m for m in room.chat
+                       if m["id"] == vid and m.get("voice")), None)
+        if target is not None:
+            send_xq_voice(conn, target)
     elif t == "xq-sync":
         send_xq_full(conn, room, conn.xq_role)
     elif t == "xq-leave":

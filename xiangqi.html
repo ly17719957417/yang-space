@@ -123,6 +123,7 @@ input[type=range]{accent-color:var(--violet)}
 .piece.checking{animation:checkPulse .5s ease-in-out infinite alternate}
 @keyframes checkPulse{from{box-shadow:0 0 0 3px #ff3b30,0 0 16px #ff3b30}to{box-shadow:0 0 0 7px #ff3b30,0 0 46px #ff3b30}}
 .piece.ghost{z-index:7;pointer-events:none;transition:none}
+.no-anim .piece{transition:none!important}
 .piece.captured{animation:capWarp .42s cubic-bezier(.2,.9,.3,1) forwards}
 @keyframes capWarp{30%{transform:translate(-50%,-50%) scale(1.72) rotate(10deg);filter:brightness(3.4) saturate(2.2)}
  to{transform:translate(-50%,-50%) scale(.04) rotate(170deg);opacity:0;filter:brightness(4.5)}}
@@ -1141,8 +1142,11 @@ function render(animFrom){
   const piecesEl=document.getElementById("pieces");
   const flipNow=flip();
   if(_flipSig!==flipNow){ _flipSig=flipNow; _markSig=""; _dotSig="";
+    /* 客人执黑翻盘: 32枚棋子瞬间换位, 禁掉left/top过渡避免全盘飞动画卡顿 */
+    boardEl.classList.add("no-anim");
     for(const [k,el] of _pieceEls){ const [x,y]=k.split(",").map(Number);
-      el.style.cssText=posStyle(x,y); } }
+      el.style.cssText=posStyle(x,y); }
+    requestAnimationFrame(()=>requestAnimationFrame(()=>boardEl.classList.remove("no-anim"))); }
   /* 被吃棋子: 先留残影播碎裂动画 */
   const desired=new Map();
   for(let y=0;y<10;y++)for(let x=0;x<9;x++){
@@ -1190,7 +1194,7 @@ function render(animFrom){
     document.getElementById("dots").innerHTML=G.legalCache.map(m=>
       `<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`).join("");
   }
-  renderBars(); renderMoves(); renderStatus(); if($("eval-red"))G._eval=updateEvalBar();
+  renderBars(); renderMoves(); renderStatus(); scheduleEvalBar();
 }
 function fmtClock(ms){ if(ms==null)return "不限时"; ms=Math.max(0,ms);
   const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
@@ -1889,8 +1893,12 @@ function afterMove(m){
   } else AudioSys.sfx.move();
   render(true);
   autosaveNow();
-  G._eval=updateEvalBar(); moveFeedback(m,evalBefore,G._eval);
+  _pendingFeedback={m,before:evalBefore}; scheduleEvalBar();
   if(m.captured)FX.captureFX(m); else FX.trail(m);
+  if(G.mode==="online"){ /* 联机终局由服务器delta判定, 本地不再全量生成合法着法 */
+    if(G.check){ AudioSys.sfx.check(); banner("将 军"); }
+    return false;
+  }
   const legal=XQ.legalMoves(G.board,G.turn);
   if(legal.length===0){
     if(G.mode==="online"){ /* 等服务器delta确认终局再结算 */
@@ -1942,14 +1950,15 @@ boardEl.addEventListener("click",e=>{
         if(G.online.pendingMove){toast("上一步还在同步，稍等一下");return;}
         /* 本地先行: 棋子立刻动, 不等阿姆斯特丹服务器往返;
            服务器delta回来对账, 被拒则拉全量回滚 */
-        G.online.pendingMove={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty};
+        const pend={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty};
+        G.online.pendingMove=pend;
         sendWS({t:"xq-move",fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty});
-        setTimeout(()=>{ if(G.online.pendingMove){G.online.pendingMove=null;sendWS({t:"xq-sync"});} },6000);
+        /* 只认自己这步: 旧定时器不能误杀后续步的pending并触发全量同步 */
+        setTimeout(()=>{ if(G.online.pendingMove===pend){G.online.pendingMove=null;sendWS({t:"xq-sync"});} },6000);
         doLocalMove({...m});
       }
       else { if(!doLocalMove(m)) maybeAiMove(); }
-      G.selected=null; G.legalCache=[]; render();
-      return;
+      return; /* afterMove已渲染并清选中, 不再整盘重画一遍 */
     }
   }
   if(p&&XQ.colorOf(p)===G.myColor){
@@ -1978,6 +1987,15 @@ function evalText(score){ // 红方视角分
   if(a<80)return "局面均势";
   const who=score>0?"红方":"黑方";
   return who+(a<250?"稍占上风":a<600?"明显占优":"大优");
+}
+let _evalTimer=null,_pendingFeedback=null;
+function scheduleEvalBar(){ /* 评估条空闲时算, 多次render合并成一次, 不挡落子动画帧 */
+  if(_evalTimer)return;
+  const run=()=>{ _evalTimer=null; if($("eval-red"))G._eval=updateEvalBar();
+    if(_pendingFeedback){ const f=_pendingFeedback; _pendingFeedback=null;
+      moveFeedback(f.m,f.before,G._eval); } };
+  _evalTimer=(window.requestIdleCallback?requestIdleCallback(run,{timeout:300})
+                                        :setTimeout(run,60));
 }
 function updateEvalBar(){
   const sc=XQ.evaluate(G.board);
@@ -2209,7 +2227,7 @@ function enterOnlineGame(){
   G.mode="online"; G.paused=false;
   $("room-card").style.display=""; $("chat-card").style.display="";
   $("chatlog").innerHTML="";
-  show("scr-game"); render();
+  show("scr-game"); /* 紧接着的xq-state才是真棋盘, 先render会画错盘再翻盘重画 */
 }
 function applyFriendName(){ const v=$("friend-name").value.trim();
   if(v)store.name=v; }
@@ -2254,6 +2272,10 @@ function handleWS(msg){
     sessionStorage.setItem("xq-room",JSON.stringify({code:msg.code,token:msg.token}));
     closeModal(); enterOnlineGame();
     $("room-code").textContent=msg.code;
+    /* 聊天历史空闲再拉, 不堵客人加入/首步; 语音数据已剥离, 点开懒加载 */
+    const _code=msg.code;
+    setTimeout(()=>{ if(G.mode==="online"&&G.online.code===_code)
+      sendWS({t:"xq-history"}); },1500);
     if(msg.t==="xq-matched")AudioSys.sfx.match();
     toast(msg.t==="xq-matched"?"匹配成功！":(msg.role==="host"?"房间创建成功，把邀请码发给朋友":"已加入房间"));
   }
@@ -2278,8 +2300,8 @@ function handleWS(msg){
     const m=msg.move;
     const pend=G.online.pendingMove;
     const isMine=pend&&m&&pend.fx===m.fx&&pend.fy===m.fy&&pend.tx===m.tx&&pend.ty===m.ty;
-    if(msg.seq!=null&&G.online.seq&&msg.seq>G.online.seq+1&&!isMine){
-      sendWS({t:"xq-sync"}); /* 丢包/乱序: 拉全量对账 */
+    if(!isMine&&msg.movesCount!=null&&msg.movesCount!==G.moves.length+1){
+      sendWS({t:"xq-sync"}); /* 真丢步才拉全量; presence推高seq不再误触发 */
     }
     if(msg.seq!=null)G.online.seq=msg.seq;
     G.online.guestJoined=msg.guestJoined; G.online.hostOnline=msg.hostOnline;
@@ -2296,10 +2318,10 @@ function handleWS(msg){
       const mm={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,piece:m.piece,
                 captured:G.board[m.ty*9+m.tx]||m.captured||""};
       G.board=XQ.apply(G.board,mm);
-      afterMove(mm);
+      afterMove(mm); /* 已增量渲染 */
       G.turn=msg.turn; G.check=msg.check;
       G.over=msg.over; G.winner=msg.winner; G.reason=msg.reason||"";
-      render();
+      renderBars(); renderStatus();
     }
     if(msg.over&&!G.recorded){ recordResult();
       const win=msg.winner===G.myColor;
@@ -2319,7 +2341,10 @@ function handleWS(msg){
       let data=""; for(let i=0;i<buf.total;i++)data+=buf.parts[i];
       const chatMsg={id:msg.id,fromRole:msg.fromRole,name:msg.name,ts:msg.ts,
         voice:{data,mime:msg.mime,dur:msg.dur}};
-      addChatMsg(chatMsg);
+      const old=document.querySelector(`#chatlog [data-chat-id="${msg.id}"]`);
+      if(old){ const frag=document.createDocumentFragment();
+        addChatMsg(chatMsg,frag); old.replaceWith(frag.firstChild); }
+      else addChatMsg(chatMsg);
       if(msg.fromRole!==G.online.role)AudioSys.sfx.voice();
     }
   }
@@ -2369,7 +2394,10 @@ function handleWS(msg){
   }
   else if(msg.t==="xq-chat"){ addChatMsg(msg.msg);
     if(msg.msg.fromRole!==G.online.role){ if(msg.msg.voice)AudioSys.sfx.voice(); else AudioSys.sfx.chat(); } }
-  else if(msg.t==="xq-chat-history"){ $("chatlog").innerHTML=""; (msg.chat||[]).forEach(addChatMsg); }
+  else if(msg.t==="xq-chat-history"){ const log=$("chatlog"); log.innerHTML="";
+    const frag=document.createDocumentFragment();
+    (msg.chat||[]).forEach(m=>addChatMsg(m,frag)); /* 一次性插入, 不逐条强制回流 */
+    log.appendChild(frag); log.scrollTop=log.scrollHeight; }
   else if(msg.t==="xq-reject"){ toast(msg.reason||"操作被拒绝");
     if(G.online.pendingMove){ G.online.pendingMove=null; sendWS({t:"xq-sync"}); } }
   else if(msg.t==="xq-error"){ toast(msg.reason||"联机出错"); }
@@ -2381,21 +2409,28 @@ function copyText(text,ok){
   else toast(text);
 }
 /* ================= 聊天 + 语音 ================= */
-function addChatMsg(m){
+function addChatMsg(m,frag){
   const me=m.fromRole===G.online.role;
   const time=new Date(m.ts).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
   const color=me?G.myColor:XQ.opp(G.myColor);
   const div=document.createElement("div"); div.className="msg"+(me?" me":"");
+  div.dataset.chatId=m.id;
   let body;
-  if(m.voice&&m.voice.expired){
+  if(m.voice&&m.voice.expired&&m.voice.fetchable){
+    body=`<button class="voicebtn" data-voice-fetch="${m.id}">▶️ 语音 ${Math.max(1,Math.round(m.voice.dur))}″（点开加载）</button>`;
+  } else if(m.voice&&m.voice.expired){
     body=`<span style="opacity:.6">🎙️ 语音 ${Math.max(1,Math.round(m.voice.dur))}″（已过期）</span>`;
   } else if(m.voice){
     body=`<button class="voicebtn" data-voice="${m.id}">▶️ 语音 ${Math.max(1,Math.round(m.voice.dur))}″</button>`;
   } else body=esc(m.text||"");
   div.innerHTML=`<span class="avatar ${color==="r"?"av-r":"av-b"}">${esc((m.name||"?").slice(0,1))}</span>
     <div><div class="meta">${esc(m.name||"")} ${time}</div><div class="bubble">${body}</div></div>`;
-  $("chatlog").appendChild(div);
-  $("chatlog").scrollTop=$("chatlog").scrollHeight;
+  if(frag)frag.appendChild(div);
+  else{ $("chatlog").appendChild(div);
+    $("chatlog").scrollTop=$("chatlog").scrollHeight; }
+  const fetchBtn=div.querySelector("[data-voice-fetch]");
+  if(fetchBtn)fetchBtn.onclick=()=>{ fetchBtn.textContent="⏳ 加载语音…";
+    sendWS({t:"xq-voice-fetch",id:m.id}); };
   if(m.voice&&!m.voice.expired){
     const btn=div.querySelector(".voicebtn");
     btn.onclick=()=>{
