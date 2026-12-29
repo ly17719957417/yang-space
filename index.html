@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>洋的空间</title>
 <meta name="description" content="刘洋的个人网站：AI 短视频、游戏和正在折腾的各种想法。">
 <link rel="manifest" href="yang-space.webmanifest">
-<meta name="theme-color" content="#0f2027">
+<meta name="theme-color" content="#050510">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,79 +14,193 @@
 <link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=ly17719957417.github.io%2Fyang-space%2Ficons%2Fyang-space-icon.svg&w=180&h=180&output=png">
 <link rel="icon" type="image/svg+xml" href="icons/yang-space-icon.svg">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { touch-action:manipulation; overscroll-behavior:none; }
   body {
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
-    color: #fff; min-height: 100vh;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 64px 20px 40px; text-align: center;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#050510; color:#eef2ff; min-height:100vh; min-height:100dvh;
+    overflow-x:hidden; position:relative;
+    padding:calc(48px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom));
   }
-  .duck { font-size: 72px; margin-bottom: 16px; }
-  h1 { font-size: 40px; margin-bottom: 12px; letter-spacing: 2px; }
-  .sub { font-size: 17px; opacity: .85; margin-bottom: 44px; line-height: 1.7; }
-  .cards { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; max-width: 760px; }
-  .card {
-    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
-    border-radius: 16px; padding: 24px 20px; width: 220px; text-align: left;
-    backdrop-filter: blur(6px);
+  /* 星云底光 */
+  body::before, body::after {
+    content:""; position:fixed; border-radius:50%; filter:blur(70px);
+    pointer-events:none; z-index:0;
   }
-  .card .icon { font-size: 30px; margin-bottom: 10px; }
-  .card h2 { font-size: 18px; margin-bottom: 8px; }
-  .card p { font-size: 14px; line-height: 1.65; opacity: .85; }
-  footer { margin-top: 52px; font-size: 13px; opacity: .6; }
+  body::before { width:70vw; height:70vw; max-width:520px; max-height:520px;
+    background:radial-gradient(circle,rgba(88,80,236,.5),transparent 65%);
+    top:-22vw; right:-18vw; animation:drift 14s ease-in-out infinite alternate; }
+  body::after { width:64vw; height:64vw; max-width:460px; max-height:460px;
+    background:radial-gradient(circle,rgba(0,200,255,.32),transparent 65%);
+    bottom:-20vw; left:-16vw; animation:drift 18s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { from{transform:translate(0,0) scale(1)} to{transform:translate(-26px,30px) scale(1.12)} }
+  #stars { position:fixed; inset:0; z-index:0; pointer-events:none; }
+  .wrap { position:relative; z-index:1; max-width:820px; margin:0 auto; text-align:center; }
+  .duck { font-size:64px; line-height:1; filter:drop-shadow(0 0 18px rgba(94,231,223,.55));
+    animation:bob 3.2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  h1 { font-size:clamp(38px,10vw,54px); letter-spacing:6px; margin:14px 0 10px; font-weight:800;
+    background:linear-gradient(92deg,#7dd8ff,#a78bfa 45%,#f472b6 80%,#fbbf24);
+    background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:shine 6s linear infinite; }
+  @keyframes shine { to{background-position:220% 0} }
+  .sub { font-size:16px; line-height:1.75; color:#b9c4e8; margin-bottom:26px; }
   .install-btn {
-    margin: -18px 0 36px; padding: 13px 26px; border: 1px solid rgba(94,231,223,.55);
-    border-radius: 999px; background: rgba(94,231,223,.14); color: #fff;
-    font-size: 16px; font-weight: 600; cursor: pointer; backdrop-filter: blur(6px);
+    padding:12px 24px; border-radius:999px; cursor:pointer; font-size:15px; font-weight:700; color:#fff;
+    border:1px solid rgba(125,216,255,.6);
+    background:linear-gradient(92deg,rgba(56,120,255,.35),rgba(168,85,247,.35));
+    box-shadow:0 0 18px rgba(99,140,255,.35); margin-bottom:34px;
+    animation:breathe 2.6s ease-in-out infinite;
   }
-  .install-btn:active { transform: scale(.97); }
-  .install-tip {
-    display: none; max-width: 520px; margin: -20px 0 36px; padding: 16px 20px;
-    border-radius: 16px; background: rgba(255,255,255,.1);
-    border: 1px solid rgba(255,255,255,.18); font-size: 15px; line-height: 1.8; text-align: left;
+  @keyframes breathe { 0%,100%{box-shadow:0 0 12px rgba(99,140,255,.3)} 50%{box-shadow:0 0 26px rgba(168,85,247,.55)} }
+  .install-btn:active { transform:scale(.97); }
+  .install-tip { display:none; max-width:520px; margin:-16px auto 30px; padding:16px 20px; text-align:left;
+    border-radius:16px; background:rgba(20,24,52,.85); border:1px solid rgba(125,216,255,.35);
+    font-size:15px; line-height:1.8; }
+  .sec-title { text-align:left; font-size:15px; letter-spacing:3px; color:#8fa3d9; margin:6px 2px 14px; }
+  .games { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:30px; }
+  @media (max-width:560px){ .games{grid-template-columns:1fr 1fr; gap:11px} }
+  .game {
+    position:relative; text-align:left; text-decoration:none; color:#fff; overflow:hidden;
+    border-radius:20px; padding:20px 16px 16px; min-height:158px;
+    background:linear-gradient(160deg,rgba(30,34,72,.92),rgba(12,14,34,.94));
+    border:1px solid rgba(140,160,255,.28);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .game::before { content:""; position:absolute; inset:0; opacity:.55; pointer-events:none;
+    background:radial-gradient(120% 90% at 85% -10%, var(--glow), transparent 55%); }
+  .game::after { content:""; position:absolute; top:0; left:-80%; width:55%; height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);
+    transform:skewX(-18deg); transition:left .6s ease; pointer-events:none; }
+  .game:active { transform:scale(.975); }
+  .game:active::after, .game:hover::after { left:130%; }
+  .game:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,.45),0 0 22px var(--glow); }
+  .game .icon { font-size:38px; line-height:1; position:relative;
+    filter:drop-shadow(0 0 12px var(--glow)); }
+  .game h2 { font-size:20px; margin:12px 0 6px; position:relative; letter-spacing:1px; }
+  .game p { font-size:13px; line-height:1.6; color:#aebadd; position:relative; }
+  .tags { margin-top:12px; display:flex; gap:6px; flex-wrap:wrap; position:relative; }
+  .tag { font-size:11px; padding:3px 9px; border-radius:999px; color:#dbe7ff;
+    border:1px solid rgba(160,180,255,.4); background:rgba(90,110,220,.16); }
+  .play { position:absolute; right:14px; bottom:14px; font-size:12px; font-weight:700; color:#fff;
+    padding:6px 13px; border-radius:999px; background:var(--btn);
+    box-shadow:0 0 14px var(--glow); }
+  .g-xq { --glow:rgba(244,114,182,.5);  --btn:linear-gradient(92deg,#e11d78,#8b5cf6); }
+  .g-gm { --glow:rgba(251,191,36,.45); --btn:linear-gradient(92deg,#d97706,#b45309); }
+  .g-ad { --glow:rgba(56,189,248,.5);  --btn:linear-gradient(92deg,#0284c7,#2563eb); }
+  .g-mo { --glow:rgba(52,211,153,.45); --btn:linear-gradient(92deg,#059669,#0d9488); }
+  .infos { display:grid; grid-template-columns:repeat(3,1fr); gap:11px; }
+  @media (max-width:560px){ .infos{grid-template-columns:1fr} }
+  .info { text-align:left; border-radius:16px; padding:16px;
+    background:rgba(18,22,48,.72); border:1px solid rgba(130,150,230,.22); }
+  .info .icon { font-size:24px; }
+  .info h2 { font-size:16px; margin:8px 0 5px; }
+  .info p { font-size:13px; line-height:1.65; color:#a4b1d6; }
+  footer { margin-top:40px; font-size:12px; color:#66739c; letter-spacing:1px; }
+  .reveal { opacity:0; transform:translateY(16px); animation:up .7s ease forwards; }
+  @keyframes up { to{opacity:1; transform:none} }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .reveal{opacity:1; transform:none}
   }
 </style>
 </head>
 <body>
+<canvas id="stars"></canvas>
+<div class="wrap">
   <div class="duck">🦆</div>
   <h1>洋的空间</h1>
   <p class="sub">这是我的第一个网站。<br>域名免费，托管免费，想法无价。</p>
   <button class="install-btn" id="installBtn" type="button">📲 添加到手机主屏幕</button>
   <div class="install-tip" id="installTip"></div>
 
-  <div class="cards">
-    <div class="card">
-      <div class="icon">🎬</div>
-      <h2>AI 短视频</h2>
-      <p>用 AI 生成视频和换脸，把脑子里的画面变成真的。</p>
-    </div>
-    <div class="card">
-      <div class="icon">💰</div>
-      <h2>亿万富翁计划</h2>
-      <p>所有权 + 杠杆 + 时间。一步一步来，先从第一个网站开始。</p>
-    </div>
-    <div class="card">
-      <div class="icon">🛠️</div>
-      <h2>正在折腾</h2>
-      <p>免费服务器、脚本、各种 AI 工具，边学边做。</p>
-    </div>
-    <a class="card" href="adventure3d.html?v=5" style="text-decoration:none;color:#fff"><div class="icon">🌌</div><h2>星渊大陆</h2><p>3D开放世界冒险：森林雪山沙漠遗迹，集水晶讨伐魔龙。手机横屏玩，还能安装成程序。</p></a>
-    <a class="card" href="moba3d.html?v=4" style="text-decoration:none;color:#fff"><div class="icon">🏯</div><h2>云阙战纪</h2><p>3D动作竞技：三路推塔、野区打野、3v3团战，三段连招放大招。手机横屏玩。</p></a>
-    <a class="card" href="gomoku.html?v=5" style="text-decoration:none;color:#fff"><div class="icon">⚫</div><h2>弈境·五子棋</h2><p>古风五子棋：好友联机发邀请码实时对战，还能打电脑AI、人人同设备玩。</p></a>
-    <a class="card" href="xiangqi.html?v=11" style="text-decoration:none;color:#fff"><div class="icon">♟️</div><h2>楚河汉界</h2><p>中国象棋：四档AI人机对战、好友邀请码联机、随机匹配，还能文字语音聊天。</p></a>
+  <p class="sec-title">🎮 我的游戏</p>
+  <div class="games">
+    <a class="game g-xq reveal" href="xiangqi.html?v=12">
+      <div class="icon">♟️</div><h2>楚河汉界</h2>
+      <p>未来科技象棋：四档AI、好友联机、皮肤爆炸特效。</p>
+      <div class="tags"><span class="tag">联机</span><span class="tag">语音聊天</span></div>
+      <span class="play">开始 ▶</span>
+    </a>
+    <a class="game g-gm reveal" style="animation-delay:.08s" href="gomoku.html?v=6">
+      <div class="icon">⚫</div><h2>弈境·五子棋</h2>
+      <p>好友邀请码实时对战，还能打电脑AI。</p>
+      <div class="tags"><span class="tag">联机</span><span class="tag">人机</span></div>
+      <span class="play">开始 ▶</span>
+    </a>
+    <a class="game g-ad reveal" style="animation-delay:.16s" href="adventure3d.html?v=6">
+      <div class="icon">🌌</div><h2>星渊大陆</h2>
+      <p>3D开放世界：集水晶、讨伐魔龙，横屏玩。</p>
+      <div class="tags"><span class="tag">3D</span><span class="tag">存档</span></div>
+      <span class="play">开始 ▶</span>
+    </a>
+    <a class="game g-mo reveal" style="animation-delay:.24s" href="moba3d.html?v=5">
+      <div class="icon">🏯</div><h2>云阙战纪</h2>
+      <p>3D动作竞技：三路推塔、3v3团战放大招。</p>
+      <div class="tags"><span class="tag">3D</span><span class="tag">推塔</span></div>
+      <span class="play">开始 ▶</span>
+    </a>
+  </div>
+
+  <p class="sec-title">✨ 正在折腾</p>
+  <div class="infos">
+    <div class="info"><div class="icon">🎬</div><h2>AI 短视频</h2><p>用 AI 生成视频和换脸，把脑子里的画面变成真的。</p></div>
+    <div class="info"><div class="icon">💰</div><h2>亿万富翁计划</h2><p>所有权 + 杠杆 + 时间。一步一步来，先从第一个网站开始。</p></div>
+    <div class="info"><div class="icon">🛠️</div><h2>免费服务器</h2><p>免费服务器、脚本、各种 AI 工具，边学边做。</p></div>
   </div>
   <footer>liuyang-home.duckdns.org · 建于 2026 年 12 月</footer>
+</div>
 <script>
 (function () {
+  /* 防双击/捏合放大 */
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  
+
+  /* 轻量星空粒子：数量少、低帧率、后台暂停 */
+  var cv = document.getElementById('stars'), ctx = cv.getContext('2d');
+  var stars = [], W = 0, H = 0, running = true;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function resize() {
+    W = cv.width = window.innerWidth; H = cv.height = window.innerHeight;
+    var n = Math.min(90, Math.floor(W * H / 16000));
+    stars = [];
+    for (var i = 0; i < n; i++) stars.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.5 + .4, s: Math.random() * .16 + .04,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var st = stars[i];
+      st.y -= st.s; if (st.y < -2) { st.y = H + 2; st.x = Math.random() * W; }
+      var a = .35 + .4 * Math.abs(Math.sin(t / 900 + st.tw));
+      ctx.globalAlpha = a; ctx.fillStyle = '#cfe4ff';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  resize(); window.addEventListener('resize', resize);
+  if (reduce) { draw(0); }
+  else {
+    var last = 0;
+    (function loop(t) {
+      requestAnimationFrame(loop);
+      if (!running || t - last < 66) return; /* 约15fps，省电不卡 */
+      last = t; draw(t);
+    })(0);
+    document.addEventListener('visibilitychange', function () { running = !document.hidden; });
+  }
+
+  /* 添加到主屏幕 */
   var btn = document.getElementById('installBtn');
   var tip = document.getElementById('installTip');
   var deferredPrompt = null;
   var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (isStandalone) { btn.style.display = 'none'; return; }
   window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
+    e.preventDefault(); deferredPrompt = e;
   });
   btn.addEventListener('click', function () {
     if (deferredPrompt) {
@@ -94,8 +208,7 @@
       deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
       return;
     }
-    var ua = navigator.userAgent || '';
-    var isIOS = /iPhone|iPad|iPod/.test(ua);
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
     tip.innerHTML = isIOS
       ? 'iPhone 添加方法：<br>1. 用 <b>Safari</b> 打开这个页面<br>2. 点底部中间的「分享」按钮（方框加箭头）<br>3. 往下找「添加到主屏幕」<br>4. 点「添加」，桌面就有「洋的空间」图标了'
       : '添加方法：点浏览器菜单（⋮）→「安装应用」或「添加到主屏幕」，桌面就会出现「洋的空间」图标。';

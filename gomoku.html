@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>弈境·五子棋</title>
 <meta name="description" content="弈境·五子棋：古风在线五子棋，好友联机、人机对战、人人对战。">
 <style>
@@ -1264,6 +1264,26 @@ window.addEventListener("beforeunload",function(){autosaveNow();});
 (function(){
   var m=location.search.match(/[?&]room=([A-Za-z0-9]{6})/);
   if(m)joinRoomModal(m[1].toUpperCase());
+})();
+</script>
+
+<!-- 洋的空间：防放大 + 返回首页 -->
+<style id="ys-lock-style">
+html,body{touch-action:manipulation;overscroll-behavior:none}
+#ys-back{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:2147483000;
+display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:999px;text-decoration:none;
+font:700 14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;
+background:linear-gradient(92deg,rgba(56,120,255,.88),rgba(168,85,247,.88));
+border:1px solid rgba(160,200,255,.75);box-shadow:0 4px 18px rgba(0,0,0,.45),0 0 14px rgba(120,140,255,.5);
+touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#ys-back:active{transform:scale(.95)}
+</style>
+<a id="ys-back" href="index.html" aria-label="返回洋的空间">← 返回洋的空间</a>
+<script>
+(function(){
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+document.addEventListener('gesturechange',function(e){e.preventDefault()});
+
 })();
 </script>
 </body>
