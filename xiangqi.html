@@ -435,6 +435,58 @@ html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)
  .screen.on,.board-outer.boot{animation:none!important}
 }
 </style>
+
+<style id="xq-v14-style">
+/* ===== v14 棋子汉字清晰度: 放大30% + 粗壮系统字体 + 实色高对比, 去金属渐变/浮雕反光 ===== */
+.piece{font-size:clamp(22px,6vw,44px);font-weight:900;
+ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","STKaiti","KaiTi",sans-serif}
+.piece .glyph{width:80%;height:80%;display:flex;align-items:center;justify-content:center;border-radius:50%;
+ background:radial-gradient(circle,rgba(0,0,0,.42) 0 56%,rgba(0,0,0,.18) 68%,transparent 74%)!important;
+ -webkit-background-clip:initial!important;background-clip:initial!important;
+ -webkit-text-stroke:1px rgba(0,0,0,.6);filter:none!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 5px currentColor}
+.piece.r .glyph{color:var(--pr-text)!important}
+.piece.b .glyph{color:var(--pb-text)!important}
+html[data-piece="crystal"] .piece .glyph{
+ background:radial-gradient(circle,rgba(255,255,255,.62) 0 56%,rgba(255,255,255,.25) 68%,transparent 74%)!important;
+ -webkit-text-stroke:.6px rgba(255,255,255,.7);text-shadow:0 1px 2px rgba(255,255,255,.8)}
+.piece.sel .glyph{text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 12px currentColor}
+.piece-prev i{font-size:26px;font-weight:900;
+ font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","STKaiti",sans-serif}
+/* 触摸防误触: 按钮最小触控高度 */
+.controls .btn{min-height:44px;min-width:64px;touch-action:manipulation}
+.menu button{min-height:52px}
+/* 将军警示: 棋盘红晕 */
+.board.check-alert{box-shadow:inset 0 0 44px rgba(0,0,0,.85),inset 0 0 90px rgba(255,59,48,.55),0 0 34px rgba(255,59,48,.65)}
+/* ===== v14 胜利结算 ===== */
+.board.settle-dim{filter:brightness(.52) saturate(.75);transition:filter .8s ease}
+.piece.win-glow{filter:brightness(1.45);z-index:6}
+.piece.win-glow::before{inset:-16%;opacity:1;animation:ringSpin .9s linear infinite}
+.piece.kill-last{filter:brightness(1.8);z-index:8;animation:killPulse .55s ease-in-out infinite alternate}
+@keyframes killPulse{from{transform:translate(-50%,-50%) scale(1.08)}to{transform:translate(-50%,-50%) scale(1.24)}}
+#kill-line{position:absolute;inset:0;z-index:6;pointer-events:none}
+#kill-line line{stroke:#ffe066;stroke-width:1.6;stroke-linecap:round;
+ filter:drop-shadow(0 0 3px #ff9500) drop-shadow(0 0 7px #ff3b30);
+ stroke-dasharray:120;stroke-dashoffset:120;animation:killDraw 1.1s ease forwards}
+@keyframes killDraw{to{stroke-dashoffset:0}}
+#settle{position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;
+ pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 30%,rgba(2,3,12,.55) 100%)}
+#settle.on{display:flex}
+#settle .kill-name{font-family:"STKaiti","KaiTi","PingFang SC",serif;font-weight:900;
+ font-size:clamp(56px,15vw,120px);letter-spacing:.14em;color:#ffe9a8;text-align:center;
+ text-shadow:0 0 18px #ff9500,0 0 48px rgba(255,59,48,.9),0 0 100px rgba(232,121,249,.7);
+ animation:killNameIn 2.6s ease forwards}
+#settle .kill-sub{text-align:center;color:#fff;font-size:clamp(15px,4vw,20px);letter-spacing:.3em;margin-top:6px;
+ text-shadow:0 0 14px rgba(110,231,255,.9);animation:killNameIn 2.6s ease forwards}
+@keyframes killNameIn{0%{opacity:0;transform:scale(.55)}18%{opacity:1;transform:scale(1.1)}
+ 30%{transform:scale(1)}82%{opacity:1}100%{opacity:0}}
+/* 棋谱回放条 */
+#replay-bar{display:none;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0;
+ padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(6,10,28,.85)}
+#replay-bar.on{display:flex}
+#replay-label{color:var(--neon);font-size:15px;min-width:150px;text-align:center}
+@media (prefers-reduced-motion:reduce){#settle .kill-name,#settle .kill-sub,#kill-line line,.piece.kill-last{animation:none!important}}
+</style>
 </head>
 <body>
 <canvas id="fx-bg" aria-hidden="true"></canvas><div class="bg" aria-hidden="true"></div>
@@ -446,6 +498,8 @@ html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)
     <button id="m-continue">⏩ 继续游戏<small id="continue-hint">读取自动存档，接着上次的人机对局下</small></button>
     <button id="m-saves">💾 存档<small>自动存档 + 3 个手动槽位，可读取 / 保存 / 删除 · 联机不存档</small></button>
     <button id="m-ai">⚔️ 开始人机对战<small>四档 AI · 选红选黑 · 计时对局</small></button>
+    <button id="m-local">👫 双人本地对弈<small>同一台手机轮流走 · 红方先行</small></button>
+    <button id="m-daily">🧩 每日残局挑战<small id="daily-hint">每天一局残局 · 红先胜</small></button>
     <button id="m-friend">👥 好友联机<small>创建房间发邀请码，或输码加入</small></button>
     <button id="m-match">🌐 在线匹配<small>随机匹配真人对手，实时对战</small></button>
     <button id="m-stats">🏆 我的战绩<small>胜负平、胜率与对局历史</small></button>
@@ -488,6 +542,9 @@ html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)
       <div id="evalwrap" style="margin:6px 0"><div style="display:flex;height:10px;border-radius:6px;overflow:hidden;border:1px solid #4c3a8a"><div id="eval-red" style="background:linear-gradient(90deg,#ff3b30,#ff9500);width:50%;transition:width .5s"></div><div id="eval-black" style="background:linear-gradient(90deg,#2563eb,#7c3aed);flex:1"></div></div><div id="eval-text" style="text-align:center;font-size:13px;opacity:.9;margin-top:3px">局面均势</div><div id="feedback" style="text-align:center;font-size:15px;color:#fde68a;min-height:22px"></div></div>
       <div class="controls">
         <button class="btn" id="c-undo">悔棋</button>
+        <button class="btn" id="c-hint">💡 提示</button>
+        <button class="btn" id="c-sound">🔊 音效</button>
+        <button class="btn" id="c-record">📜 棋谱</button>
         <button class="btn" id="c-restart">重新开始</button>
         <button class="btn" id="c-draw">求和</button>
         <button class="btn" id="c-pause">暂停</button>
@@ -496,6 +553,7 @@ html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)
         <button class="btn" id="c-save">💾 存档</button>
         <button class="btn" id="c-leave">退出</button>
       </div>
+      <div id="replay-bar"><button class="btn" id="rp-prev">◀ 上一步</button><span id="replay-label"></span><button class="btn" id="rp-next">下一步 ▶</button><button class="btn primary" id="rp-exit">退出回放</button></div>
       <div class="card"><b>棋谱</b><div class="moves" id="moves"></div></div>
     </div>
     <div class="side">
@@ -523,6 +581,7 @@ html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)
 <div id="fps-meter">-- FPS</div>
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <div class="banner" id="banner"></div>
+<div id="settle"><div><div class="kill-name" id="kill-name"></div><div class="kill-sub" id="kill-sub"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -605,7 +664,7 @@ const XQ = (() => {
         x+=dx;y+=dy;
       }
     }
-    for(const [dx,dy,lx,ly] of [[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]]){
+    for(const [dx,dy,lx,ly] of [[1,2,1,1],[-1,2,-1,1],[1,-2,1,-1],[-1,-2,-1,-1],[2,1,1,1],[2,-1,1,-1],[-2,1,-1,1],[-2,-1,-1,-1]]){
       const x=tx+dx,y=ty+dy;
       if(!inBoard(x,y))continue;
       const q=b[y*9+x];
@@ -641,6 +700,106 @@ const XQ = (() => {
     return legalMoves(b,colorOf(p)).filter(m=>m.fx===x&&m.fy===y);
   }
   function apply(b,m){ const nb=b.slice(); nb[m.ty*9+m.tx]=nb[m.fy*9+m.fx]; nb[m.fy*9+m.fx]=""; return nb; }
+
+  /* ---- 经典杀法识别 v14 ----
+     按真实棋局几何判断: 先验证败方确实无合法着法(将死/困毙)且处于被将军,
+     再按攻击者与将帅的相对位置/攻击线路匹配杀法; 匹配不上返回普通绝杀, 不猜。
+     相对坐标: u=x-kx(横向), v=(y-ky)*side(纵向, 正值朝攻方一侧/将帅正面)。 */
+  function attackersOf(b,kx,ky,by){
+    const out=[];
+    for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+      const p=b[y*9+x]; if(!p||colorOf(p)!==by)continue;
+      if(pseudoMoves(b,x,y).some(([tx,ty])=>tx===kx&&ty===ky))
+        out.push({x,y,p,t:p.toUpperCase()});
+      else if(p.toUpperCase()==="K"&&x===kx){ /* 飞将照面 */
+        let blocked=false;
+        for(let yy=Math.min(y,ky)+1;yy<Math.max(y,ky);yy++)if(b[yy*9+x])blocked=true;
+        if(!blocked)out.push({x,y,p,t:"K"});
+      }
+    }
+    return out;
+  }
+  function recognizeKill(b,winner,lastMove){
+    const loser=opp(winner), kp=kingPos(b,loser);
+    const plain={name:"普通绝杀",desc:"绝杀成立",line:[]};
+    if(!kp)return plain;
+    if(legalMoves(b,loser).length>0)return plain; /* 没将死不标注杀法 */
+    const [kx,ky]=kp, side=winner==="r"?1:-1;
+    const rel=a=>({u:a.x-kx,v:(a.y-ky)*side});
+    const atks=attackersOf(b,kx,ky,winner);
+    const pieces=[]; /* 攻方全部棋子 */
+    for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+      const p=b[y*9+x]; if(p&&colorOf(p)===winner)pieces.push({x,y,p,t:p.toUpperCase()});
+    }
+    const esc=[[kx-1,ky],[kx+1,ky],[kx,ky+side]].filter(([x,y])=>
+      x>=3&&x<=5&&((loser==="b"&&y<=2)||(loser==="r"&&y>=7)));
+    const controls=(a,tx,ty)=>{ const nb=b.slice();
+      nb[ty*9+tx]=loser==="r"?"P":"p"; /* 占位换成敌子, 己方防守格也算控制 */
+      return pseudoMoves(nb,a.x,a.y).some(([x,y])=>x===tx&&y===ty); };
+    const lineOf=list=>list.map(a=>[a.x,a.y]).concat([[kx,ky]]);
+    const hit=(name,desc,list)=>({name,desc,line:lineOf(list)});
+    /* 白脸将: 将帅照面飞将 */
+    const fly=atks.find(a=>a.t==="K");
+    if(fly)return hit("白脸将","将帅照面，飞将绝杀",[fly]);
+    /* 马后炮: 炮与将同线, 马在炮与将之间作炮架且炮正将军 */
+    for(const c of atks.filter(a=>a.t==="C")){
+      const dx=Math.sign(kx-c.x),dy=Math.sign(ky-c.y);
+      let x=c.x+dx,y=c.y+dy;
+      while(x!==kx||y!==ky){
+        const q=b[y*9+x];
+        if(q){ if(colorOf(q)===winner&&q.toUpperCase()==="N")
+          return hit("马后炮","马作炮架，炮轰九宫",[{x,y,p:q,t:"N"},c]);
+          break; }
+        x+=dx;y+=dy;
+      }
+    }
+    /* 重炮: 双炮与将同线, 前炮为后炮炮架 */
+    const cannons=pieces.filter(a=>a.t==="C"&&(a.x===kx||a.y===ky));
+    if(cannons.length>=2&&atks.some(a=>a.t==="C")){
+      const same=cannons.filter(a=>(a.x===kx)===(cannons[0].x===kx));
+      if(same.length>=2)return hit("重炮","双炮重叠，层层封宫",same.slice(0,2));
+    }
+    /* 闷宫: 炮将军且将的逃点多被自家棋子堵死 */
+    const ownBlock=esc.filter(([x,y])=>{const q=b[y*9+x];return q&&colorOf(q)===loser;}).length;
+    const cannonAtk=atks.find(a=>a.t==="C");
+    if(cannonAtk&&ownBlock>=2)return hit("闷宫","炮轰宫门，自家士象堵死退路",[cannonAtk]);
+    /* 马类杀法: 按马与将的相对位置区分 */
+    for(const n of atks.filter(a=>a.t==="N")){
+      const {u,v}=rel(n);
+      if(Math.abs(u)===2&&v===1)return hit("卧槽马","马卧槽位，封死将门",[n]);
+      if(Math.abs(u)===1&&v===2)return hit("挂角马","马挂宫角，将无处逃",[n]);
+    }
+    /* 钓鱼马: 马在宫前侧翼(|u|=2,v=2)控制逃点, 由车/炮将军 */
+    for(const n of pieces.filter(a=>a.t==="N")){
+      const {u,v}=rel(n);
+      if(Math.abs(u)===2&&v===2&&atks.some(a=>a.t==="R"||a.t==="C")&&
+         esc.filter(([x,y])=>controls(n,x,y)).length>=2)
+        return hit("钓鱼马","马钓宫角，车炮收网",[n,...atks.slice(0,1)]);
+    }
+    /* 双车错: 双车一将军一封逃点, 错位配合 */
+    const rooks=pieces.filter(a=>a.t==="R");
+    if(rooks.length>=2&&atks.some(a=>a.t==="R")){
+      const checker=atks.find(a=>a.t==="R");
+      const cover=rooks.find(r=>r!==checker&&esc.some(([x,y])=>controls(r,x,y)));
+      if(cover)return hit("双车错","双车错位，一将一封",[checker,cover]);
+    }
+    /* 铁门栓: 车/炮占将的纵线正面封宫门, 由其他子将军 */
+    for(const g of pieces.filter(a=>(a.t==="R"||a.t==="C")&&a.x===kx)){
+      const {v}=rel(g);
+      if(v>=2&&v<=4&&atks.some(a=>a!==g&&!(a.x===g.x&&a.y===g.y))&&
+         controls(g,kx,ky+side))
+        return hit("铁门栓","车炮栓住宫门，旁子绝杀",[g,...atks.slice(0,1)]);
+    }
+    /* 侧面虎: 车在宫侧横线封逃点, 马/兵将军 */
+    for(const r of rooks){
+      const {u,v}=rel(r);
+      if(v===1&&Math.abs(u)>=3&&atks.some(a=>a.t==="N"||a.t==="P")&&
+         esc.some(([x,y])=>controls(r,x,y)))
+        return hit("侧面虎","车踞侧面如虎，马兵绝杀",[r,...atks.slice(0,1)]);
+    }
+    if(atks.length)plain.line=lineOf(atks.slice(0,1));
+    return plain;
+  }
   /* ---- AI引擎 v6 ----
      数据来源(公开资料, 2026-12-29检索):
      - 子力价值 车900/炮450/马400/士象200/兵100(过河升值): CSDN象棋引擎实战
@@ -835,7 +994,7 @@ const XQ = (() => {
     return best;
   }
   function setProgress(fn){progressCb=fn;}
-  return {NAMES,initial,colorOf,opp,pseudoMoves,legalMoves,legalFrom,inCheck,isAttacked,apply,aiMove,evaluate,setProgress,VAL};
+  return {NAMES,initial,colorOf,opp,pseudoMoves,legalMoves,legalFrom,inCheck,isAttacked,apply,aiMove,evaluate,setProgress,VAL,recognizeKill,kingPos};
 })();
 /*XQ-ENGINE-END*/
 if(typeof module!=="undefined"&&module.exports) module.exports=XQ;
@@ -1034,7 +1193,7 @@ const AudioSys=(()=>{
     move(){ensure();noise(0.055,0.26,{freq:3200,freqTo:1400,ftype:"bandpass",q:1.6});
       tone(220,0.14,0.10,{type:"sine",slideTo:174});
       tone(880,0.15,0.11,{delay:0.018,type:"triangle"});},
-    capture(){ensure();boost(0.4);shatter(784);},
+    capture(){ensure();boost(0.4);shatter(784);tone(2349,0.22,0.20,{type:"square"});tone(1568,0.3,0.16,{delay:0.02,type:"triangle"});noise(0.07,0.3,{freq:5200,freqTo:2600,ftype:"bandpass",q:2.2});},
     cannon(){ensure();boost(0.5);
       tone(740,0.20,0.16,{type:"sine",slideTo:1568});
       noise(0.16,0.14,{freq:2400,freqTo:6800,ftype:"bandpass",q:1.8});
@@ -1088,7 +1247,7 @@ const G={
   board:XQ.initial(), turn:"r", moves:[], over:false, winner:null, reason:"",
   myColor:"r", selected:null, legalCache:[], lastMove:null, check:null,
   diff:"medium", minutes:10, clocks:{r:null,b:null}, paused:false,
-  oppName:"电脑", startedAt:0, recorded:false,
+  oppName:"电脑", startedAt:0, recorded:false, puzzle:false, startBoard:null, kill:null, replay:null,
   online:{ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false,rtt:null,seq:0,pendingMove:null,retry:0,pingTimer:null}
 };
 let toastTimer=null;
@@ -1197,6 +1356,7 @@ function render(animFrom){
   }
   _selEl=G.selected?_pieceEls.get(G.selected[0]+","+G.selected[1])||null:null;
   if(typeof _boardRect!=="undefined")_boardRect=null; /* 布局可能变, 下次点按重测一次 */
+  boardEl.classList.toggle("check-alert",!!G.check&&!G.over);
   renderBars(); renderMoves(); renderStatus(); scheduleEvalBar();
 }
 let _selEl=null;
@@ -1222,10 +1382,10 @@ function barHTML(color,name,online){
 let barSig="",_clockEls=null,_clockTxt={};
 function renderBars(){
   const topColor=XQ.opp(G.myColor);
-  const topName=G.mode==="online"?G.oppName:(G.mode==="ai"?"电脑 · "+({easy:"简单",medium:"中等",hard:"困难",hell:"地狱"}[G.diff]):"对手");
+  const topName=G.mode==="online"?G.oppName:(G.mode==="local"?"黑方玩家":(G.mode==="ai"?(G.puzzle?"残局守方":"电脑")+" · "+({easy:"简单",medium:"中等",hard:"困难",hell:"地狱"}[G.diff]):"对手"));
   const topOnline=G.mode==="online"?(G.online.role==="host"?G.online.guestOnline:G.online.hostOnline):null;
   const myOnline=G.mode==="online"?G.online.connected:null;
-  const myName=(G.mode==="online"&&G.myServerName)?G.myServerName:store.name;
+  const myName=G.mode==="local"?"红方玩家":((G.mode==="online"&&G.myServerName)?G.myServerName:store.name);
   const sig=[topColor,topName,topOnline,myOnline,G.myColor,myName].join("|");
   if(sig!==barSig){ barSig=sig; _clockTxt={};
     $("bar-top").innerHTML=barHTML(topColor,topName,topOnline);
@@ -1275,9 +1435,10 @@ function renderMoves(){
 }
 function renderStatus(){
   let s="";
-  if(G.over) s=G.winner==="draw"?"和棋":(G.winner===G.myColor?"🎉 你赢了！":"你输了")+(G.reason?"（"+G.reason+"）":"");
+  if(G.over) s=G.winner==="draw"?"和棋":(G.mode==="local"?(G.winner==="r"?"🎉 红方胜！":"🎉 黑方胜！"):(G.winner===G.myColor?"🎉 你赢了！":"你输了"))+(G.reason?"（"+G.reason+"）":"")+(G.kill&&G.kill.name?" · "+G.kill.name:"");
   else if(G.paused) s="⏸ 已暂停";
   else if(G.mode==="online"&&!G.online.guestJoined) s="等待好友加入…把邀请码发给朋友";
+  else if(G.mode==="local") s=(G.turn==="r"?"🔴 红方走":"⚫ 黑方走")+(G.check?"　⚠️ 将军！":"");
   else s=(G.turn===G.myColor?"轮到你走":"等待对方走")+(G.check?"　⚠️ "+(G.check===G.myColor?"你被将军！":"将军！"):"");
   $("status").textContent=s;
 }
@@ -1708,7 +1869,7 @@ const SAVE_SLOTS=[
   {key:"xq-save-slot2",label:"💾 存档 2"},
   {key:"xq-save-slot3",label:"💾 存档 3"}];
 const inGameScreen=()=>$("scr-game").classList.contains("on");
-const isSavableGame=()=>G.mode==="ai";
+const isSavableGame=()=>G.mode==="ai"&&!G.puzzle;
 function clearAutosave(){try{localStorage.removeItem("xq-save-auto");}catch(e){}}
 let _autosaveT=null;
 function scheduleAutosave(){ if(_autosaveT)return;
@@ -1864,9 +2025,14 @@ function continueGame(){
 }
 
 /* ================= 对局流程 ================= */
+function clearSettle(){ const st=$("settle"); if(st)st.classList.remove("on");
+  if(boardEl){boardEl.classList.remove("settle-dim","check-alert");
+    const kl=document.getElementById("kill-line"); if(kl)kl.remove();
+    boardEl.querySelectorAll(".win-glow,.kill-last").forEach(e=>e.classList.remove("win-glow","kill-last"));}
+  const rb=$("replay-bar"); if(rb)rb.classList.remove("on"); }
 function resetGame(){
   G._aiToken=(G._aiToken||0)+1;
-  G.board=XQ.initial(); G.turn="r"; G.moves=[]; G.review=[]; G._eval=null; const _f=$("feedback"); if(_f)_f.textContent=""; G.over=false; G.winner=null; G.reason="";
+  G.board=(G.startBoard?G.startBoard.slice():XQ.initial()); G.turn="r"; G.moves=[]; G.review=[]; G.kill=null; G.replay=null; clearSettle(); G._eval=null; const _f=$("feedback"); if(_f)_f.textContent=""; G.over=false; G.winner=null; G.reason="";
   G.selected=null; G.legalCache=[]; G.lastMove=null; G.check=null; G.paused=false; G.recorded=false;
   G.clocks={r:G.minutes?G.minutes*60000:null,b:G.minutes?G.minutes*60000:null};
   G.startedAt=Date.now();
@@ -1874,28 +2040,64 @@ function resetGame(){
 }
 function recordResult(){
   if(G.recorded||!G.over)return; G.recorded=true;
+  saveRecord();
+  if(G.mode==="local"||G.puzzle)return;
   const s=store.stats();
   const res=G.winner==="draw"?"d":(G.winner===G.myColor?"w":"l");
   s[res]++;
   s.history.unshift({t:Date.now(),opp:G.mode==="ai"?"电脑("+G.diff+")":G.oppName,
-    mode:G.mode,color:G.myColor,res,moves:G.moves.length,
+    mode:G.mode,color:G.myColor,res,moves:G.moves.length,kill:G.kill?G.kill.name:"",
     dur:Math.round((Date.now()-G.startedAt)/1000)});
   s.history=s.history.slice(0,50); store.saveStats(s);
 }
 function gameOver(winner,reason){
   G.over=true; G.winner=winner; G.reason=reason||"";
+  /* 杀法识别: 只有真将死才标注经典杀法, 认输/超时/和棋不硬套 */
+  G.kill=(winner!=="draw"&&XQ.legalMoves(G.board,XQ.opp(winner)).length===0&&XQ.inCheck(G.board,XQ.opp(winner)))
+    ? XQ.recognizeKill(G.board,winner,G.lastMove) : null;
   autosaveNow(); refreshContinueHint(); /* 人机结束清自动存档；联机不动 */
   G.selected=null; G.legalCache=[];
   render(); recordResult();
-  const win=winner===G.myColor;
+  const win=winner===G.myColor||G.mode==="local";
+  const durSec=Math.max(0,Math.round((Date.now()-G.startedAt)/1000));
   if(winner==="draw"){ AudioSys.sfx.draw(); banner("和 棋"); }
-  else if(win){ AudioSys.sfx.win(); banner("胜 利"); confetti(); }
-  else { AudioSys.sfx.lose(); banner("败 北"); }
-  setTimeout(()=>modal(`<div class="bigresult">${winner==="draw"?"和棋":win?"🎉 胜利！":"败北"}</div>
-    <p style="text-align:center;opacity:.85">${esc(G.reason||"")} · 共 ${G.moves.length} 手</p>${reviewHTML()}
-    <div class="row" style="justify-content:center;margin-top:16px">
+  else if(win){ AudioSys.sfx.win(); confetti(); }
+  else { AudioSys.sfx.lose(); }
+  if(G.puzzle&&winner===G.myColor){try{localStorage.setItem("xq-daily-done",new Date().toDateString());}catch(e){} refreshDailyHint();}
+  if(winner!=="draw")playSettle(winner);
+  const best=(G.review||[]).slice().sort((a,b)=>b.delta-a.delta)[0];
+  setTimeout(()=>modal(`<div class="bigresult">${winner==="draw"?"和棋":G.mode==="local"?(winner==="r"?"🎉 红方胜！":"🎉 黑方胜！"):win?"🎉 胜利！":"败北"}</div>
+    ${G.kill?`<div style="text-align:center;font-size:26px;color:#ffe9a8;letter-spacing:.2em;text-shadow:0 0 16px rgba(255,149,0,.8)">${esc(G.kill.name)}</div>
+    <p style="text-align:center;opacity:.85">${esc(G.kill.desc)}</p>`:""}
+    <p style="text-align:center;opacity:.85">${winner==="draw"?"":(winner==="r"?"🔴 红方":"⚫ 黑方")+"获胜 · "}${esc(G.reason||"")} · 共 ${G.moves.length} 手 · 用时 ${Math.floor(durSec/60)}分${durSec%60}秒${best&&best.delta>70?" · 精彩着法 第"+best.n+"手 "+esc(best.notation):""}</p>${reviewHTML()}
+    <div class="row" style="justify-content:center;margin-top:16px;flex-wrap:wrap">
     <button class="btn primary" onclick="closeModal();document.getElementById('c-restart').click()">再来一局</button>
-    <button class="btn" onclick="closeModal()">查看棋盘</button></div>`),900);
+    <button class="btn" onclick="closeModal();startReplay()">棋谱复盘</button>
+    <button class="btn" onclick="closeModal();document.getElementById('c-leave').click()">返回大厅</button>
+    <button class="btn" onclick="closeModal()">查看棋盘</button></div>`),winner==="draw"?900:2900);
+}
+/* 胜利结算动画 2-4秒: 背景变暗+获胜方发光+最后一着突出+能量轨迹攻击线路+中央杀法名 */
+function playSettle(winner){
+  try{ if(navigator.vibrate)navigator.vibrate([70,40,110]); }catch(e){}
+  boardEl.classList.add("settle-dim");
+  boardEl.querySelectorAll(".piece."+winner).forEach(e=>e.classList.add("win-glow"));
+  if(G.lastMove){
+    const el=_pieceEls.get(G.lastMove.tx+","+G.lastMove.ty);
+    if(el)el.classList.add("kill-last");
+  }
+  if(G.kill&&G.kill.line&&G.kill.line.length>=2){
+    const pts=G.kill.line.map(([x,y])=>[(dispX(x)+0.5)/9*100,(dispY(y)+0.5)/10*100]);
+    let lines="";
+    for(let i=0;i<pts.length-1;i++)
+      lines+=`<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[i+1][0]}" y2="${pts[i+1][1]}" style="animation-delay:${i*0.25}s"/>`;
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.id="kill-line"; svg.setAttribute("viewBox","0 0 100 100"); svg.setAttribute("preserveAspectRatio","none");
+    svg.innerHTML=lines; boardEl.appendChild(svg);
+  }
+  $("kill-name").textContent=G.kill?G.kill.name:(G.reason||"绝 杀");
+  $("kill-sub").textContent=(winner==="r"?"红 方":"黑 方")+" 胜";
+  const st=$("settle"); st.classList.remove("on"); void st.offsetWidth; st.classList.add("on");
+  setTimeout(()=>st.classList.remove("on"),2700);
 }
 function confetti(){ FX.celebrate(); }
 function afterMove(m){
@@ -1956,13 +2158,15 @@ addEventListener("resize",()=>{_boardRect=null;},{passive:true});
 addEventListener("scroll",()=>{_boardRect=null;},{passive:true});
 boardEl.addEventListener("pointerdown",e=>{
   if(e.button!=null&&e.button!==0)return;
+  if(e.isPrimary===false)return; /* 多指触摸防误触 */
+  if(G.replay){toast("回放中，点「退出回放」继续");return;}
   e.preventDefault();
   const now=performance.now();
   if(now-_lastTap.t<120&&Math.abs(e.clientX-_lastTap.x)<8&&Math.abs(e.clientY-_lastTap.y)<8)return;
   _lastTap={t:now,x:e.clientX,y:e.clientY};
   AudioSys.ensure();
   if(G.over||G.paused)return;
-  if(G.turn!==G.myColor)return;
+  if(G.mode!=="local"&&G.turn!==G.myColor)return;
   if(G.mode==="online"&&!G.online.guestJoined){toast("好友还没加入");return;}
   if(!_boardRect)_boardRect=boardEl.getBoundingClientRect();
   const rect=_boardRect;
@@ -1985,11 +2189,16 @@ boardEl.addEventListener("pointerdown",e=>{
         setTimeout(()=>{ if(G.online.pendingMove===pend){G.online.pendingMove=null;sendWS({t:"xq-sync"});} },6000);
         doLocalMove({...m});
       }
+      else if(G.mode==="local"){ doLocalMove(m); }
       else { if(!doLocalMove(m)) maybeAiMove(); }
       return; /* afterMove已渲染并清选中, 不再整盘重画一遍 */
     }
   }
-  if(p&&XQ.colorOf(p)===G.myColor){
+  const myTurnColor=G.mode==="local"?G.turn:G.myColor;
+  if(p&&XQ.colorOf(p)===myTurnColor){
+    if(G.selected&&G.selected[0]===x&&G.selected[1]===y){
+      G.selected=null; G.legalCache=[]; renderSelection(); return; /* 再点同一子取消选中防误触 */
+    }
     G.selected=[x,y]; G.legalCache=XQ.legalFrom(G.board,x,y);
     AudioSys.sfx.select(); renderSelection();
   } else if(G.selected){ G.selected=null; G.legalCache=[]; renderSelection(); }
@@ -2001,7 +2210,7 @@ seg("seg-diff",v=>aiSetup.diff=v);
 seg("seg-min",v=>aiSetup.minutes=+v);
 $("m-ai").onclick=()=>{AudioSys.ensure();show("scr-ai-setup");};
 $("ai-start").onclick=()=>{
-  G.mode="ai"; G.myColor=aiSetup.color; G.diff=aiSetup.diff; G.minutes=aiSetup.minutes;
+  G.mode="ai"; G.puzzle=false; G.startBoard=null; G.myColor=aiSetup.color; G.diff=aiSetup.diff; G.minutes=aiSetup.minutes;
   G.oppName="电脑";
   $("room-card").style.display="none"; $("chat-card").style.display="none";
   resetGame(); show("scr-game"); render();
@@ -2081,10 +2290,10 @@ function getAiWorker(){
     aiWorkerOk=true; return aiWorker;
   }catch(e){aiWorkerOk=false;return null;}
 }
-function aiMoveAsync(cb,onProgress){
+function aiMoveAsync(cb,onProgress,level){
   const w=getAiWorker();
   const hist=G.moves.map(m=>({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}));
-  if(!w){ setTimeout(()=>cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves)),30); return; }
+  if(!w){ setTimeout(()=>cb(XQ.aiMove(G.board,G.turn,level||G.diff,G.moves)),30); return; }
   let done=false;
   const timer=setTimeout(()=>{ if(!done){done=true;cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves));} },6000);
   w.onmessage=e=>{
@@ -2092,7 +2301,7 @@ function aiMoveAsync(cb,onProgress){
     if(done)return; done=true; clearTimeout(timer); cb(e.data.move);
   };
   w.onerror=()=>{ if(!done){done=true;clearTimeout(timer);aiWorkerOk=false;cb(XQ.aiMove(G.board,G.turn,G.diff,G.moves));} };
-  w.postMessage({board:G.board,color:G.turn,level:G.diff,history:hist});
+  w.postMessage({board:G.board,color:G.turn,level:level||G.diff,history:hist});
 }
 function maybeAiMove(){
   if(G.mode!=="ai"||G.over||G.turn===G.myColor)return;
@@ -2119,14 +2328,15 @@ function maybeAiMove(){
 /* 控制按钮 */
 $("c-undo").onclick=()=>{
   if(G.mode==="online"){ sendWS({t:"xq-undo-request"}); toast("已发送悔棋请求"); return; }
-  if(G.mode!=="ai"||!G.moves.length)return;
+  if((G.mode!=="ai"&&G.mode!=="local")||!G.moves.length)return;
   G._aiToken=(G._aiToken||0)+1;
-  const n=G.moves.length>=2?2:1;
+  clearSettle();
+  const n=G.mode==="local"?1:(G.moves.length>=2?2:1);
   for(let i=0;i<n;i++)G.moves.pop();
   if(G.review)G.review=G.review.slice(0,G.moves.length);
-  G.board=XQ.initial();
+  G.board=G.startBoard?G.startBoard.slice():XQ.initial();
   for(const m of G.moves)G.board=XQ.apply(G.board,m);
-  G.turn=G.moves.length%2===0?"r":"b";
+  G.turn=G.moves.length%2===0?"r":"b"; G.kill=null;
   G.over=false;G.winner=null;G.recorded=false;
   G.lastMove=G.moves[G.moves.length-1]||null;
   G.check=XQ.inCheck(G.board,G.turn)?G.turn:null;
@@ -2140,6 +2350,7 @@ $("c-restart").onclick=()=>{
 };
 $("c-draw").onclick=()=>{
   if(G.mode==="online"){ sendWS({t:"xq-draw-request"}); toast("已发送求和请求"); return; }
+  if(G.mode==="local"&&!G.over){ gameOver("draw","双方同意和棋"); return; }
   if(G.mode==="ai"&&!G.over){
     const score=XQ.evaluate(G.board)*(G.myColor==="r"?1:-1);
     if(score>-250||G.moves.length>80) gameOver("draw","双方同意和棋");
@@ -2159,6 +2370,7 @@ $("c-resign").onclick=()=>{
     <button class="btn" onclick="closeModal()">再想想</button></div>`);
   $("resign-yes").onclick=()=>{ closeModal();
     if(G.mode==="online")sendWS({t:"xq-resign"});
+    else if(G.mode==="local")gameOver(XQ.opp(G.turn),"认输");
     else gameOver(XQ.opp(G.myColor),"认输"); };
 };
 $("c-leave").onclick=()=>{
@@ -2166,12 +2378,172 @@ $("c-leave").onclick=()=>{
   autosaveNow();
   if(G.mode==="online"){ sendWS({t:"xq-leave"}); sessionStorage.removeItem("xq-room");
     stopPing(); if(G.online.ws)G.online.ws.close(); G.online={ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false}; }
-  show("scr-home");
+  G.puzzle=false; G.startBoard=null; clearSettle();
+  show("scr-home"); refreshDailyHint();
   if(hadLocalSave)toast("已自动存档，点「继续游戏」可接着下");
 };
 $("c-save").onclick=()=>{AudioSys.ensure();openSavePanel();};
 $("m-continue").onclick=()=>{AudioSys.ensure();continueGame();};
 $("m-saves").onclick=()=>{AudioSys.ensure();openSavePanel();};
+
+/* ================= v14: 双人本地 / 每日残局 / 提示 / 音效开关 / 棋谱保存回放 ================= */
+function enterGameScreen(){
+  $("room-card").style.display="none"; $("chat-card").style.display="none";
+  resetGame(); show("scr-game"); render();
+}
+$("m-local").onclick=()=>{
+  AudioSys.ensure();
+  G.mode="local"; G.puzzle=false; G.startBoard=null; G.myColor="r"; G.minutes=0;
+  G.oppName="黑方玩家"; enterGameScreen();
+  toast("双人本地对弈，红方先行，轮流走");
+};
+/* 每日残局: 3 局轮换, 红先胜, 都是真实可将死的局面 */
+const PUZZLES=[
+ {name:"马后炮局",hint:"马跳中路作炮架",
+  put:{k:[4,0],C:[4,5],N:[2,3],K:[4,9]}},
+ {name:"双车错局",hint:"一车将军一车封门",
+  put:{k:[4,0],R:[0,2],K:[3,9]},extra:[["R",3,1]]},
+ {name:"重炮局",hint:"双炮叠在中路",
+  put:{k:[4,0],C:[4,4],K:[4,9]},extra:[["C",2,2],["r",3,0],["r",5,0]]}
+];
+function puzzleBoard(pz){
+  const b=new Array(90).fill("");
+  for(const [pc,[x,y]] of Object.entries(pz.put))b[y*9+x]=pc;
+  for(const [pc,x,y] of (pz.extra||[]))b[y*9+x]=pc;
+  return b;
+}
+function dailyPuzzle(){
+  const d=new Date();
+  const idx=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%PUZZLES.length;
+  return PUZZLES[idx];
+}
+function refreshDailyHint(){
+  const el=$("daily-hint"); if(!el)return;
+  const done=localStorage.getItem("xq-daily-done")===new Date().toDateString();
+  el.textContent="今日「"+dailyPuzzle().name+"」· 红先胜"+(done?" · ✅ 已破":"");
+}
+$("m-daily").onclick=()=>{
+  AudioSys.ensure();
+  const pz=dailyPuzzle();
+  G.mode="ai"; G.puzzle=true; G.startBoard=puzzleBoard(pz);
+  G.myColor="r"; G.diff="medium"; G.minutes=0; G.oppName="残局守方";
+  enterGameScreen();
+  toast("每日残局「"+pz.name+"」红先胜，提示："+pz.hint);
+};
+/* 提示: 用 AI 引擎(Worker)算当前方最佳着并高亮 */
+$("c-hint").onclick=()=>{
+  if(G.over||G.replay)return;
+  if(G.mode==="online"){toast("联机对局不能用提示");return;}
+  if(G.mode==="ai"&&G.turn!==G.myColor){toast("等电脑走完再提示");return;}
+  toast("正在算最佳着…");
+  aiMoveAsync(m=>{
+    if(!m||G.over)return;
+    G.selected=[m.fx,m.fy]; G.legalCache=XQ.legalFrom(G.board,m.fx,m.fy);
+    renderSelection();
+    const full={...m,piece:G.board[m.fy*9+m.fx],captured:G.board[m.ty*9+m.tx]||""};
+    toast("💡 建议走："+notation(full)+(full.captured?"，吃"+XQ.NAMES[full.captured]:""));
+    AudioSys.sfx.select();
+  },null,"hard");
+};
+/* 音效开关 */
+function refreshSoundBtn(){
+  $("c-sound").textContent=AudioSys.settings.mute?"🔇 静音":"🔊 音效";
+}
+$("c-sound").onclick=()=>{
+  AudioSys.ensure();
+  AudioSys.settings.mute=!AudioSys.settings.mute;
+  try{localStorage.setItem("xq-settings",JSON.stringify(AudioSys.settings));}catch(e){}
+  AudioSys.applyVol(); refreshSoundBtn();
+  toast(AudioSys.settings.mute?"已静音":"音效已开");
+  if(!AudioSys.settings.mute)AudioSys.sfx.select();
+};
+refreshSoundBtn(); refreshDailyHint();
+/* 棋谱保存: 终局自动存 + 手动保存, 本地最多 30 局 */
+function loadRecords(){
+  try{return JSON.parse(localStorage.getItem("xq-records")||"[]");}catch(e){return[];}
+}
+function saveRecord(){
+  if(!G.moves.length)return;
+  const recs=loadRecords();
+  const key=G.startedAt+"_"+G.moves.length;
+  if(recs.some(r=>r.key===key))return;
+  recs.unshift({key,t:Date.now(),mode:G.mode,myColor:G.myColor,
+    winner:G.winner,reason:G.reason,kill:G.kill?G.kill.name:"",
+    startBoard:G.startBoard||null,
+    moves:G.moves.map(m=>({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}))});
+  try{localStorage.setItem("xq-records",JSON.stringify(recs.slice(0,30)));}catch(e){}
+}
+$("c-record").onclick=()=>{
+  const recs=loadRecords();
+  const rows=recs.map((r,i)=>`<tr><td>${new Date(r.t).toLocaleDateString("zh-CN")}</td>
+    <td>${r.mode==="ai"?"人机":r.mode==="local"?"双人":"联机"}</td>
+    <td>${r.winner==="draw"?"和":r.winner==="r"?"红胜":r.winner==="b"?"黑胜":"未终"}${r.kill?" · "+esc(r.kill):""}</td>
+    <td>${r.moves.length}手</td>
+    <td><button class="btn" data-replay="${i}">回放</button></td></tr>`).join("");
+  modal(`<h2>📜 我的棋谱</h2>
+    <p style="text-align:center;opacity:.85">终局自动保存 · 共 ${recs.length} 局（本机保存）</p>
+    <div style="max-height:320px;overflow:auto;margin-top:12px">
+    <table><tr><th>日期</th><th>模式</th><th>结果</th><th>手数</th><th></th></tr>
+    ${rows||'<tr><td colspan="5" style="text-align:center;opacity:.7">还没有棋谱，打完一局自动保存</td></tr>'}</table></div>
+    <div class="row" style="justify-content:center;margin-top:14px;flex-wrap:wrap">
+    <button class="btn" id="rec-save-now">保存当前对局</button>
+    <button class="btn" onclick="closeModal()">关闭</button></div>`);
+  document.querySelectorAll("[data-replay]").forEach(b=>b.onclick=()=>{
+    const r=loadRecords()[+b.dataset.replay]; if(!r)return;
+    closeModal(); startReplay(r);
+  });
+  $("rec-save-now").onclick=()=>{ saveRecord(); toast("当前棋谱已保存"); closeModal(); };
+};
+/* 棋谱回放: 快照逐步看, 退出恢复原局面 */
+function startReplay(rec){
+  const start=rec&&rec.startBoard?rec.startBoard.slice()
+    :(G.startBoard?G.startBoard.slice():XQ.initial());
+  const moves=rec?rec.moves:G.moves;
+  if(!moves.length){toast("还没有着法可回放");return;}
+  if(rec){ /* 从棋谱库回放: 切到游戏屏, 以该局为当前局面 */
+    G.mode=rec.mode==="online"?"local":rec.mode; G.puzzle=false;
+    G.startBoard=rec.startBoard||null; G.myColor=rec.myColor||"r";
+    G.moves=[]; let bb=start.slice();
+    for(const m of moves){ const full={...m,piece:bb[m.fy*9+m.fx],captured:bb[m.ty*9+m.tx]||""};
+      G.moves.push(full); bb=XQ.apply(bb,full); }
+    G.board=bb; G.turn=moves.length%2===0?"r":"b";
+    G.over=true; G.winner=rec.winner; G.reason=rec.reason||"";
+    G.kill=rec.kill?{name:rec.kill,desc:"",line:[]}:null;
+    G.lastMove=G.moves[G.moves.length-1]||null;
+    G.check=XQ.inCheck(G.board,G.turn)?G.turn:null;
+    $("room-card").style.display="none"; $("chat-card").style.display="none";
+    show("scr-game");
+  }
+  const snaps=[start.slice()]; let bb=start.slice();
+  for(const m of G.moves){ bb=XQ.apply(bb,m); snaps.push(bb.slice()); }
+  G.replay={idx:snaps.length-1,snaps,
+    saved:{board:G.board,lastMove:G.lastMove,check:G.check,selected:G.selected,legalCache:G.legalCache}};
+  clearSettle();
+  $("replay-bar").classList.add("on");
+  replayGo(G.replay.idx);
+}
+function replayGo(idx){
+  if(!G.replay)return;
+  idx=Math.max(0,Math.min(G.replay.snaps.length-1,idx));
+  G.replay.idx=idx;
+  G.board=G.replay.snaps[idx].slice();
+  G.lastMove=idx>0?G.moves[idx-1]:null;
+  G.check=null; G.selected=null; G.legalCache=[];
+  $("replay-label").textContent=idx===0?"开局":
+    "第"+idx+"手 "+notation(G.moves[idx-1])+"（共"+G.moves.length+"手）";
+  render();
+}
+$("rp-prev").onclick=()=>replayGo(G.replay?G.replay.idx-1:0);
+$("rp-next").onclick=()=>replayGo(G.replay?G.replay.idx+1:0);
+$("rp-exit").onclick=()=>{
+  if(!G.replay)return;
+  const sv=G.replay.saved; G.replay=null;
+  G.board=sv.board; G.lastMove=sv.lastMove; G.check=sv.check;
+  G.selected=sv.selected; G.legalCache=sv.legalCache;
+  $("replay-bar").classList.remove("on");
+  render();
+};
+
 /* ================= 联机 ================= */
 const WS_URL="wss://yang-space-web.go.altare.global/ws";
 let onlineSetup={color:"r",minutes:10};
@@ -2539,7 +2911,7 @@ $("m-stats").onclick=()=>{
   const rate=total?Math.round(s.w/total*100):0;
   let rows=s.history.map(h=>`<tr><td>${new Date(h.t).toLocaleDateString("zh-CN")}</td>
     <td>${esc(h.opp)}</td><td>${h.mode==="ai"?"人机":"联机"}</td>
-    <td>${h.res==="w"?"🏆胜":h.res==="l"?"负":"和"}</td><td>${h.moves}手</td>
+    <td>${h.res==="w"?"🏆胜":h.res==="l"?"负":"和"}${h.kill?" · "+esc(h.kill):""}</td><td>${h.moves}手</td>
     <td>${Math.floor(h.dur/60)}分${h.dur%60}秒</td></tr>`).join("");
   modal(`<h2>🏆 我的战绩</h2>
     <p style="text-align:center;font-size:17px">胜 ${s.w} · 负 ${s.l} · 平 ${s.d} · 胜率 ${rate}%</p>
