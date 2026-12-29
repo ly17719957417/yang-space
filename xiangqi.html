@@ -3176,5 +3176,30 @@ html[data-fx="0"] .piece.captured{animation-duration:.3s}
 @media (prefers-reduced-motion:reduce){
  .piece::before,.piece::after,#settle::before,.board.settle-epic,.piece.captured{animation:none!important}}
 </style>
+<style id="xq-v17-style">
+/* v17 修复呼吸光看不到: 1) .piece contain:paint 裁掉 inset 负值外圈 -> 取消 paint 裁剪
+   2) 手机默认 data-fx=1 时旧规则 animation:none 杀掉流动环 -> 本档显式恢复
+   3) 呼吸幅度太小 -> 加大光圈/不透明度/缩放, 默认档肉眼可见 */
+.piece{contain:layout style!important;overflow:visible!important}
+.piece::before{inset:-11%!important;border:3px solid currentColor!important;border-radius:50%;
+ background:radial-gradient(circle,transparent 58%,currentColor 78%,transparent 92%);
+ opacity:.8;box-shadow:0 0 18px currentColor,0 0 34px currentColor,inset 0 0 14px currentColor;
+ animation:energyBreath2 1.7s ease-in-out infinite alternate!important;will-change:opacity,transform}
+@keyframes energyBreath2{from{opacity:.22;transform:scale(.90)}to{opacity:1;transform:scale(1.13)}}
+.piece::after{inset:2.5%!important;opacity:1!important;
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 5px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 5px));
+ animation:coreFlow 3.6s linear infinite!important;will-change:transform}
+html[data-fx="1"] .piece::before{animation:energyBreath2 1.9s ease-in-out infinite alternate!important}
+html[data-fx="1"] .piece::after{animation:coreFlow 4.5s linear infinite!important;opacity:1!important}
+html[data-fx="0"] .piece::before{animation:energyBreath2 2.6s ease-in-out infinite alternate!important}
+html[data-fx="0"] .piece::after{animation:coreFlow 9s linear infinite!important;opacity:.85!important}
+.piece.sel::before{inset:-16%!important;border-color:#ffd60a!important;animation:ringSpin .8s linear infinite!important}
+.piece.sel::after{animation:coreFlow .9s linear infinite!important}
+.piece.checking::before{border-color:#ff3b30!important;animation:ringSpin .55s linear infinite!important}
+@media (prefers-reduced-motion:reduce){
+ .piece::before{animation:energyBreath2 3.2s ease-in-out infinite alternate!important}
+ .piece::after{animation:coreFlow 10s linear infinite!important}}
+</style>
 </body>
 </html>
