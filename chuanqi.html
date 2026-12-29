@@ -19,7 +19,10 @@
 #minimap{box-shadow:inset 0 0 0 1px rgba(255,215,130,.35),0 8px 24px rgba(0,0,0,.5);width:118px;height:92px;border:2px solid rgba(255,205,100,.65);border-radius:10px;background:#20261c}
 #mapbox div{font-size:11px;color:#ffe9b0;text-shadow:0 1px 3px #000;margin-top:2px}
 #quest{backdrop-filter:blur(9px);box-shadow:inset 0 0 0 1px rgba(255,215,130,.18),0 8px 24px rgba(0,0,0,.45);top:calc(118px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:152px;background:rgba(12,10,6,.66);border:1px solid rgba(255,205,100,.45);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5}
-#quest b{color:#ffd76a}
+#quest b{color:#ffd76a}#quest{cursor:pointer}#quest:active{border-color:#ffe14d}
+#navArrow{top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:7px;background:rgba(10,16,10,.72);border:1px solid rgba(125,255,176,.65);color:#d8ffe6;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+#navArrow i{display:inline-block;font-style:normal;color:#7dffb0;font-size:17px;transition:transform .15s linear}
+#safeTag{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;display:none;background:rgba(10,26,16,.62);border:1px solid rgba(125,255,176,.5);color:#b8ffd2;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:700}
 #bossbar{top:calc(96px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,42vw);z-index:6;display:none;text-align:center}
 #bossbar b{color:#ffb3a0;text-shadow:0 2px 6px #000;font-size:15px;letter-spacing:2px}#bossbar .bar{width:100%;height:15px}
 #joy{left:calc(18px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,130,.08),rgba(0,0,0,.42) 68%);border:2px solid rgba(255,205,100,.55)}
@@ -78,7 +81,9 @@
 <div class="bar" id="hp"><i></i><span></span></div><div class="bar" id="mp"><i></i><span></span></div><div class="bar" id="xp"><i style="width:64%"></i></div></div></div>
 <div id="topbtns" class="hud"><div><i>⚔</i>开服活动</div><div><i>🎁</i>福利大厅</div><div><i>📜</i>每日任务</div><div><i>🏪</i>商城</div></div>
 <div id="mapbox" class="hud"><canvas id="minimap" width="236" height="184"></canvas><div>青石古城 · 安全区</div></div>
-<div id="quest" class="hud"><b>主线任务</b> 清剿古城妖兽<br><span id="questTxt">击杀妖兽 (0/10)，再战赤焰魔将</span></div>
+<div id="quest" class="hud" title="点击自动寻路"><b>主线任务</b> 清剿古城妖兽<br><span id="questTxt">击杀妖兽 (0/10)，再战赤焰魔将</span><br><span style="color:#7dffb0">👆 点此自动寻路</span></div>
+<div id="navArrow" class="hud"><i>➤</i><span id="navTxt">主线导航</span></div>
+<div id="safeTag" class="hud">🛡 青石古城安全区 · 怪物不会进来</div>
 <div id="bossbar" class="hud"><b>赤 焰 魔 将</b><div class="bar" id="bosshp"><i></i><span></span></div></div>
 <div id="bag" class="hud"><div>🎒 背包</div><div>👤 角色</div><div>⚙ 功能</div></div>
 <button id="classBtn" class="hud">⚔ 职业 · 战士 ♂</button>
@@ -89,6 +94,7 @@
 <div id="combo" class="hud"></div>
 <div id="classPanel"><div class="box"><h2>选择职业</h2><p>8 种职业 · 男女外观 · 专属武器与技能光效，切换立即生效</p><div class="clsgrid" id="clsGrid"></div><div class="gender"><button id="gM">♂ 男性</button><button id="gF">♀ 女性</button></div><button id="classClose">进入比奇城</button></div></div>
 <div id="joy" class="hud"><div id="knob"></div></div>
+<button id="jumpBtn" class="hud" style="left:calc(158px + env(safe-area-inset-left));bottom:calc(38px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:rgba(20,26,14,.72);border:2px solid rgba(160,230,140,.7);color:#e2ffd2;font-size:20px;font-weight:900">⬆</button>
 <div id="bottom" class="hud"><div class="orb" id="orbHp">51.5W</div>
 <div class="slot">🗡<small>5896</small></div><div class="slot">🛡<small>1936</small></div><div class="slot">💎<small>153</small></div><div class="slot">🧪<small>回城</small></div><div class="slot">🔮<small>随机</small></div>
 <div class="orb" id="orbMp">1925</div></div>
@@ -440,7 +446,7 @@ function lanternString(x1,z1,x2,z2,h=6.2){const n=9;
   lamp.scale.y=1.18;lamp.castShadow=false;
   part(scene,CYL(.02,.02,.3,5),MAT.black,x,y+.42,z)}
  flamePts.push(V3((x1+x2)/2,h-1.15,(z1+z2)/2))}
-function makeNPC(x,z,ry,clothColor,armorMat,hat){const h=humanoid({scale:.96,armor:armorMat||MAT.bronze,trim:MAT.gold,
+function makeNPC(x,z,ry,clothColor,armorMat,hat){const h=humanoid({scale:.86,armor:armorMat||MAT.bronze,trim:MAT.gold,
  cloth:new THREE.MeshStandardMaterial({color:clothColor,roughness:.92,side:THREE.DoubleSide}),gem:0x3c9ad8});
  h.root.position.set(x,0,z);h.root.rotation.y=ry;scene.add(h.root);
  if(hat==='cone')part(h.headG,CONE(.52,.42,18),new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.95}),0,.52,0);
@@ -742,33 +748,36 @@ function sword(len=1.55,bladeMat=MAT.steel,guardMat=MAT.gold){const g=new THREE.
  const gem=part(g,SPH(.05,12,10),new THREE.MeshStandardMaterial({color:0xc21707,emissive:0x7a0d04,emissiveIntensity:1.4,roughness:.25}),0,.13,.075);gem.castShadow=false;
  return g}
 function humanoid(o={}){const s=o.scale||1,armor=o.armor||MAT.steel,trim=o.trim||MAT.gold,cloth=o.cloth||MAT.redCloth;
- const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=1.02;root.add(hips);contactShadow(root,.95);
+ const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.98;root.add(hips);contactShadow(root,.82);
  // legs: thigh + shin + boot, real proportions (total ~1.9)
- function leg(side){const hip=limb(hips,side*.17,-.02,0,.145,.42,o.skeleton?MAT.bone:MAT.darkSteel);
-  if(!o.skeleton){const th=part(hip,SPH(.19,16,12),armor,0,-.28,.05);th.scale.set(1,1.35,.8);
-   part(hip,TOR(.16,.035),trim,0,-.52,.02,Math.PI/2)}
-  const knee=new THREE.Group();knee.position.y=-.58;hip.add(knee);
-  part(knee,CAP(o.skeleton?.07:.115,.36),o.skeleton?MAT.bone:armor,0,-.26,0);
-  if(!o.skeleton){part(knee,SPH(.14,14,12),trim,0,-.02,.09);
-   const boot=part(knee,BOX(.2,.15,.42),MAT.leather,0,-.56,.1);boot.geometry.translate(0,0,0);
-   part(knee,CONE(.1,.24,10),MAT.leather,0,-.58,.36,Math.PI/2.25)}
+ function leg(side){const hip=limb(hips,side*.15,-.02,0,.122,.46,o.skeleton?MAT.bone:MAT.darkSteel);
+  if(!o.skeleton){const th=part(hip,SPH(.165,16,12),armor,0,-.3,.04);th.scale.set(.92,1.5,.78);
+   part(hip,TOR(.14,.03),trim,0,-.54,.02,Math.PI/2)}
+  const knee=new THREE.Group();knee.position.y=-.6;hip.add(knee);
+  part(knee,CAP(o.skeleton?.07:.098,.38),o.skeleton?MAT.bone:armor,0,-.27,0);
+  if(!o.skeleton){part(knee,SPH(.12,14,12),trim,0,-.02,.08);
+   const boot=part(knee,SPH(.13,14,12),MAT.leather,0,-.56,.08);boot.scale.set(.78,.62,1.85);
+   part(knee,CONE(.07,.26,10),MAT.leather,0,-.58,.34,Math.PI/2.15);
+   part(knee,TOR(.11,.028),trim,0,-.44,0,Math.PI/2)}
   else part(knee,BOX(.13,.08,.3),MAT.bone,0,-.56,.07);
   return{hip,knee}}
  const legL=leg(-1),legR=leg(1);
  // pelvis + skirt armor plates
- const pelvis=part(hips,SPH(.34,20,16),o.skeleton?MAT.bone:armor,0,.06,0);pelvis.scale.set(o.female?1.02:1.12,.78,.82);
- if(!o.skeleton){part(hips,TOR(.35,.07),MAT.leather,0,.24,0,Math.PI/2);
+ const pelvis=part(hips,SPH(.3,20,16),o.skeleton?MAT.bone:armor,0,.06,0);pelvis.scale.set(o.female?.98:1.05,.76,.8);
+ if(!o.skeleton){part(hips,TOR(.31,.065),MAT.leather,0,.24,0,Math.PI/2);
   part(hips,BOX(.2,.17,.07),trim,0,.24,.3);
-  for(let i=0;i<7;i++){const a=(i-3)*.34;const pl=part(hips,BOX(.21,.42,.05),armor,Math.sin(a)*.37,-.18,Math.cos(a)*.3);
+  for(let i=0;i<7;i++){const a=(i-3)*.34;const pl=part(hips,BOX(.19,.44,.045),armor,Math.sin(a)*.33,-.19,Math.cos(a)*.27);
    pl.rotation.set(.22,a,0);part(pl,BOX(.21,.06,.055),trim,0,-.18,0)}}
  const torso=new THREE.Group();torso.position.y=.22;hips.add(torso);
  if(o.skeleton){for(let i=0;i<5;i++){const rib=part(torso,TOR(.3-i*.018,.035,Math.PI*1.55),MAT.bone,0,.62-i*.15,0,Math.PI/2,0,Math.PI*.72);rib.scale.z=.78}
   part(torso,CYL(.07,.07,.85,10),MAT.bone,0,.32,-.05)}
- else{const chest=part(torso,CYL(o.female?.34:.4,o.female?.24:.3,.78,22),armor,0,.42,0);chest.scale.z=.74;
-  const pecL=part(torso,SPH(.24,18,14),armor,-.19,.62,.17);pecL.scale.set(1,1.15,.62);
-  const pecR=part(torso,SPH(.24,18,14),armor,.19,.62,.17);pecR.scale.set(1,1.15,.62);
-  part(torso,TOR(.4,.045),trim,0,.78,0,Math.PI/2).scale.z=.74;
-  part(torso,TOR(.31,.04),trim,0,.1,0,Math.PI/2).scale.z=.74;
+ else{const chest=part(torso,CYL(o.female?.3:.35,o.female?.21:.26,.82,22),armor,0,.43,0);chest.scale.z=.72;
+  const pecL=part(torso,SPH(.21,18,14),armor,-.165,.64,.15);pecL.scale.set(.95,1.2,.6);
+  const pecR=part(torso,SPH(.21,18,14),armor,.165,.64,.15);pecR.scale.set(.95,1.2,.6);
+  for(let wi=0;wi<4;wi++)part(torso,TOR(.27-wi*.02,.016),cloth,0,.16+wi*.11,.02,Math.PI/2).scale.z=.72; // cloth folds
+  for(const sx of[-1,1])part(torso,CAP(.028,.5),cloth,sx*.2,.42,.2,.12,0,sx*.18);
+  part(torso,TOR(.35,.04),trim,0,.8,0,Math.PI/2).scale.z=.72;
+  part(torso,TOR(.27,.038),trim,0,.1,0,Math.PI/2).scale.z=.72;
   const gem=part(torso,SPH(.09,14,12),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.9,roughness:.25}),0,.58,.31);
   gem.scale.z=.5;gem.castShadow=false;
   for(let i=0;i<3;i++)part(torso,BOX(.44-i*.05,.09,.05),armor,0,.3-i*.13,.25-i*.015,.14);
@@ -794,53 +803,55 @@ function humanoid(o={}){const s=o.scale||1,armor=o.armor||MAT.steel,trim=o.trim|
   const emblem=part(cape,CYL(.17,.17,.03,24),trim,0,-.52,-.17,Math.PI/2.25);emblem.castShadow=false;
   part(cape,SPH(.07,12,10),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.9}),0,-.52,-.2).castShadow=false}
  // arms
- function arm(side){const sh=new THREE.Group();sh.position.set(side*.47,.72,0);torso.add(sh);
-  if(!o.skeleton){const pau=part(sh,SPH(.27,20,16),armor,side*.05,.05,0);pau.scale.set(1.15,.82,1.05);
+ function arm(side){const sh=new THREE.Group();sh.position.set(side*.42,.74,0);torso.add(sh);
+  if(!o.skeleton){const pau=part(sh,SPH(.235,20,16),armor,side*.045,.05,0);pau.scale.set(1.12,.8,1.02);
    for(let li=0;li<3;li++){const plate=part(sh,SPH(.27-li*.02,18,12),li%2?trim:armor,side*(.05+li*.035),-.06-li*.13,0);plate.scale.set(1.12,.5,1.02)}
    part(sh,TOR(.26,.045),trim,side*.05,-.1,0,Math.PI/2);
    part(sh,CONE(.09,.34,10),trim,side*.22,.3,0,0,0,side*-.45);
    const gemS=part(sh,SPH(.055,10,8),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.8,roughness:.3}),side*.16,.12,.22);gemS.castShadow=false}
-  part(sh,CAP(o.skeleton?.065:.125,.3),o.skeleton?MAT.bone:cloth,0,-.3,0);
+  part(sh,CAP(o.skeleton?.065:.105,.32),o.skeleton?MAT.bone:cloth,0,-.3,0);
   const el=new THREE.Group();el.position.y=-.52;sh.add(el);
-  part(el,CAP(o.skeleton?.06:.115,.3),o.skeleton?MAT.bone:armor,0,-.26,0);
+  part(el,CAP(o.skeleton?.06:.098,.32),o.skeleton?MAT.bone:armor,0,-.27,0);
   if(!o.skeleton)part(el,TOR(.13,.035),trim,0,-.44,0,Math.PI/2);
-  if(!o.skeleton){part(el,CYL(.145,.125,.3,14),armor,0,-.3,0); // forearm guard
-   part(el,TOR(.14,.03),trim,0,-.16,0,Math.PI/2)}
-  const hand=part(el,SPH(o.skeleton?.09:.105,14,12),o.skeleton?MAT.bone:MAT.skin,0,-.55,.01);hand.scale.set(.85,1.15,.9);
-  for(let fi=0;fi<3;fi++)part(el,CAP(.026,.09),o.skeleton?MAT.bone:MAT.skin,(fi-1)*.055,-.68,.045,.5,0,(fi-1)*.14);
+  if(!o.skeleton){part(el,CYL(.125,.108,.32,14),armor,0,-.3,0); // forearm guard
+   part(el,TOR(.122,.028),trim,0,-.16,0,Math.PI/2);
+   part(el,TOR(.11,.024),MAT.leather,0,-.47,0,Math.PI/2)}
+  const hand=part(el,SPH(o.skeleton?.09:.092,14,12),o.skeleton?MAT.bone:MAT.skin,0,-.55,.01);hand.scale.set(.8,1.28,.88);
+  for(let fi=0;fi<4;fi++)part(el,CAP(.021,.1),o.skeleton?MAT.bone:MAT.skin,(fi-1.5)*.042,-.69,.04,.55,0,(fi-1.5)*.1);
   part(el,CAP(.03,.09),o.skeleton?MAT.bone:MAT.skin,side*-.09,-.6,.05,.4,0,side*.7);
   return{sh,el}}
  const armL=arm(-1),armR=arm(1);
  // head + hair/helmet
- const headG=new THREE.Group();headG.position.y=1.02;torso.add(headG);
- part(headG,CYL(.11,.14,.24,12),o.skeleton?MAT.bone:MAT.skin,0,-.08,0);
+ const headG=new THREE.Group();headG.position.y=1.0;torso.add(headG);
+ part(headG,CYL(.085,.115,.26,12),o.skeleton?MAT.bone:MAT.skin,0,-.07,0);
+ if(!o.skeleton)part(headG,TOR(.13,.035),trim,0,-.16,.01,Math.PI/2.1);
  const headMat=o.skeleton?MAT.bone:new THREE.MeshStandardMaterial({map:faceTexture(o.skinTone),roughness:.6});
- const head=part(headG,SPH(.255,28,22),headMat,0,.2,.01);head.scale.set(.92,1.08,.98);
+ const head=part(headG,SPH(.215,28,22),headMat,0,.2,.01);head.scale.set(.9,1.12,.96);
  if(o.skeleton){for(const sx of[-1,1]){const eye=part(headG,SPH(.05,10,8),new THREE.MeshStandardMaterial({color:0xff2a12,emissive:0xff1a05,emissiveIntensity:2.4}),sx*.09,.24,.22);eye.castShadow=false}
   part(headG,BOX(.2,.12,.12),MAT.bone,0,-.02,.13);
   for(let i=0;i<5;i++)part(headG,BOX(.03,.09,.03),MAT.bone,(i-2)*.045,-.1,.19)}
  else{const hairMat=o.hairColor?new THREE.MeshStandardMaterial({color:o.hairColor,roughness:.72}):MAT.hair;
-  const hair=part(headG,SPH(.275,24,18),hairMat,0,.27,-.035);hair.scale.set(.96,.92,1);
-  const faceCut=part(headG,SPH(.252,24,18),headMat,0,.19,.045);faceCut.scale.set(.9,1.04,.92);
+  const hair=part(headG,SPH(.232,24,18),hairMat,0,.27,-.032);hair.scale.set(.95,.94,1);
+  const faceCut=part(headG,SPH(.212,24,18),headMat,0,.19,.04);faceCut.scale.set(.88,1.08,.92);
   part(headG,CAP(.09,o.female?.72:.42),hairMat,0,o.female?-.16:.02,-.24,.24); // ponytail
   if(o.female){for(const sx of[-1,1])part(headG,CAP(.07,.55),hairMat,sx*.24,-.18,-.02,.08,0,sx*.1);
    part(headG,SPH(.07,10,8),MAT.gold,.16,.46,.16)}
-  part(headG,TOR(.1,.032),trim,0,.34,-.2,.5);
-  for(const sx of[-1,1]){part(headG,SPH(.07,10,8),MAT.skin,sx*.24,.18,.01).scale.set(.45,1,.7); // ears
-   part(headG,BOX(.11,.025,.03),hairMat,sx*.09,.31,.245,0,0,sx*-.12)} // brows
-  part(headG,CONE(.045,.13,8),MAT.skin,0,.14,.27,Math.PI/2.2); // nose
-  for(let hi=0;hi<5;hi++)part(headG,CAP(.035,.3),hairMat,(hi-2)*.09,.34,-.2,.5,0,(hi-2)*.16); // hair strands
-  for(let hi=0;hi<5;hi++)part(headG,CAP(.032,o.female?.34:.24),hairMat,(hi-2)*.085,.38,.17,.62,0,(hi-2)*.13); // fringe
-  part(headG,SPH(.075,10,8),MAT.skin,0,.02,.2).scale.set(1,.7,.6); // chin/jaw hint
+  part(headG,TOR(.085,.028),trim,0,.34,-.17,.5);
+  for(const sx of[-1,1]){part(headG,SPH(.058,10,8),MAT.skin,sx*.2,.18,.01).scale.set(.45,1,.7); // ears
+   part(headG,BOX(.09,.022,.026),hairMat,sx*.075,.31,.205,0,0,sx*-.12)} // brows
+  part(headG,CONE(.038,.12,8),MAT.skin,0,.14,.23,Math.PI/2.2); // nose
+  for(let hi=0;hi<7;hi++)part(headG,CAP(.028,.34),hairMat,(hi-3)*.062,.34,-.17,.5,0,(hi-3)*.13); // hair strands
+  for(let hi=0;hi<6;hi++)part(headG,CAP(.026,o.female?.36:.26),hairMat,(hi-2.5)*.066,.38,.145,.62,0,(hi-2.5)*.11); // fringe
+  part(headG,SPH(.062,10,8),MAT.skin,0,.02,.17).scale.set(1,.72,.6); // chin/jaw hint
   if(o.female){part(headG,SPH(.06,10,8),MAT.gold,-.2,.34,.14);part(headG,SPH(.06,10,8),MAT.gold,.2,.34,.14)}
-  for(const sx of[-1,1])part(headG,CAP(.055,.3),hairMat,sx*.22,.05,.1,.1,0,sx*.12);
-  if(o.helmet){const helm=part(headG,SPH(.3,24,16),armor,0,.3,-.02);helm.scale.set(1,.88,1.02);
-   part(headG,TOR(.3,.04),trim,0,.18,0,Math.PI/2);
+  for(const sx of[-1,1])part(headG,CAP(.046,.32),hairMat,sx*.185,.05,.085,.1,0,sx*.12);
+  if(o.helmet){const helm=part(headG,SPH(.255,24,16),armor,0,.3,-.02);helm.scale.set(1,.9,1.02);
+   part(headG,TOR(.255,.036),trim,0,.18,0,Math.PI/2);
    part(headG,BOX(.07,.34,.05),armor,0,.12,.27);
    for(const sx of[-1,1]){part(headG,CONE(.09,.62,12),o.horns?MAT.bone:trim,sx*.34,.52,0,0,0,sx*-.75);
     part(headG,BOX(.05,.3,.24),armor,sx*.27,.05,.03)}}
-  else{part(headG,TOR(.27,.035),trim,0,.38,.01,Math.PI/2.25);
-   const gem=part(headG,SPH(.055,12,10),new THREE.MeshStandardMaterial({color:0xc21707,emissive:0x8f1208,emissiveIntensity:1.2}),0,.4,.25);gem.castShadow=false}}
+  else{part(headG,TOR(.228,.03),trim,0,.38,.01,Math.PI/2.25);
+   const gem=part(headG,SPH(.048,12,10),new THREE.MeshStandardMaterial({color:0xc21707,emissive:0x8f1208,emissiveIntensity:1.2}),0,.4,.21);gem.castShadow=false}}
  root.scale.setScalar(s);
  return{root,hips,torso,headG,armL,armR,legL,legR,cape}}
 function makeWarrior(){const h=humanoid({armor:MAT.steel,trim:MAT.gold,cloth:MAT.redCloth,gem:0xc21707});
@@ -887,7 +898,7 @@ const CLASSES=[
  {id:'dragon',name:'龙骑士',desc:'长枪 · 龙系技能',armor:MAT.bronze,trim:MAT.gold,cloth:0x6e1e14,gem:0xff8a2e,weapon:'lance',fx:0xffa63c},
  {id:'paladin',name:'圣骑士',desc:'锤盾 · 防御神圣',armor:MAT.steel,trim:MAT.gold,cloth:0xf0ead8,gem:0xffe9a0,weapon:'hammer',fx:0xffe9a0}];
 let curClass=CLASSES[1],curFemale=false;
-function makePlayerMesh(cls,female){const h=humanoid({scale:1.34,female,armor:cls.armor,trim:cls.trim,
+function makePlayerMesh(cls,female){const h=humanoid({scale:1.12,female,armor:cls.armor,trim:cls.trim,
  cloth:new THREE.MeshStandardMaterial({color:cls.cloth,roughness:.92,side:THREE.DoubleSide}),gem:cls.gem,
  hairColor:female?0x2a1a12:0x1d1712,skinTone:female?'#f2c8a8':'#e8b48c'});
  let w=null;
@@ -908,28 +919,28 @@ function makePlayerMesh(cls,female){const h=humanoid({scale:1.34,female,armor:cl
   part(sh,TOR(.2,.035),MAT.gold,0,.05,.1);part(sh,SPH(.1,14,12),MAT.gold,0,.05,.11)}
  // class silhouette ornaments
  const ornMat=new THREE.MeshStandardMaterial({color:cls.cloth,roughness:.9,side:THREE.DoubleSide});
- if(cls.id==='mage'){part(h.headG,CONE(.42,.95,18),ornMat,0,.82,-.02,.14);
-  part(h.headG,CYL(.46,.5,.09,20),ornMat,0,.42,0);part(h.headG,SPH(.07,10,8),MAT.gold,0,1.28,-.14).castShadow=false}
- else if(cls.id==='archer'){const hood=part(h.headG,SPH(.34,18,14),ornMat,0,.3,-.07);hood.scale.set(1,1.08,1);
+ if(cls.id==='mage'){part(h.headG,CONE(.36,.85,18),ornMat,0,.78,-.02,.14);
+  part(h.headG,CYL(.39,.43,.08,20),ornMat,0,.4,0);part(h.headG,SPH(.06,10,8),MAT.gold,0,1.18,-.13).castShadow=false}
+ else if(cls.id==='archer'){const hood=part(h.headG,SPH(.29,18,14),ornMat,0,.3,-.06);hood.scale.set(1,1.1,1);
   const quiv=part(h.torso,CYL(.13,.16,.85,12),MAT.leather,.3,.42,-.38,.35,0,-.4);
   for(let ai=0;ai<4;ai++){part(h.torso,CYL(.018,.018,.62,5),MAT.darkWood,.18+ai*.08,.95,-.5,.35,0,-.4);
    part(h.torso,CONE(.05,.16,6),MAT.redCloth,.1+ai*.08,1.22,-.58,.35,0,-.4)}}
  else if(cls.id==='taoist'){part(h.headG,SPH(.13,12,10),MAT.hair,0,.56,-.04);
   part(h.headG,CYL(.02,.02,.5,6),MAT.gold,0,.58,0,0,0,Math.PI/2);
   const tal2=part(h.torso,new THREE.PlaneGeometry(.26,.6),new THREE.MeshStandardMaterial({color:0xf2d98a,roughness:.85,side:THREE.DoubleSide}),-.34,.3,.3,.1,0,.15);tal2.castShadow=false}
- else if(cls.id==='assassin'){const mask=part(h.headG,SPH(.26,20,14),ornMat,0,.1,.05);mask.scale.set(.94,.72,.96);
+ else if(cls.id==='assassin'){const mask=part(h.headG,SPH(.22,20,14),ornMat,0,.1,.045);mask.scale.set(.92,.72,.95);
   for(const sx of[-1,1])part(h.torso,CONE(.06,.4,8),MAT.darkSteel,sx*.44,.92,-.12,-.5,0,sx*-.6)}
  else if(cls.id==='warrior'){for(let ci=0;ci<5;ci++)
    part(h.headG,CONE(.07,.42-ci*.04,8),MAT.redCloth,0,.55-Math.abs(ci-2)*.05,.2-ci*.13,-.3,0,0)}
  else if(cls.id==='dragon'){for(const sx of[-1,1]){
    part(h.headG,CONE(.08,.72,10),MAT.bone,sx*.32,.58,-.12,-.55,0,sx*-.65);
    part(h.torso,SPH(.2,14,12),MAT.scale,sx*.5,.88,-.14).scale.set(1,.75,1)}}
- else if(cls.id==='paladin'){const halo=part(h.headG,TOR(.3,.035),new THREE.MeshStandardMaterial({color:0xffe9a0,emissive:0xcc9a2e,emissiveIntensity:1.1,roughness:.3,metalness:.6}),0,.72,0,Math.PI/2.25);
+ else if(cls.id==='paladin'){const halo=part(h.headG,TOR(.26,.032),new THREE.MeshStandardMaterial({color:0xffe9a0,emissive:0xcc9a2e,emissiveIntensity:1.1,roughness:.3,metalness:.6}),0,.72,0,Math.PI/2.25);
   halo.castShadow=false}
  else if(cls.id==='swordsman'){for(const sx of[-1,1])
    part(h.headG,new THREE.PlaneGeometry(.1,.62,1,4),ornMat,sx*.14,.08,-.3,.3,0,sx*.22)}
  h.armL.sh.rotation.z=.28;h.armR.sh.rotation.z=-.22;return h}
-function makeDarkKnight(){const h=humanoid({scale:1.28,armor:MAT.darkSteel,trim:MAT.bronze,cloth:new THREE.MeshStandardMaterial({color:0x1c1426,roughness:.95,side:THREE.DoubleSide}),helmet:true,horns:true,gem:0x8a2be2});
+function makeDarkKnight(){const h=humanoid({scale:1.14,armor:MAT.darkSteel,trim:MAT.bronze,cloth:new THREE.MeshStandardMaterial({color:0x1c1426,roughness:.95,side:THREE.DoubleSide}),helmet:true,horns:true,gem:0x8a2be2});
  const sw=sword(1.95,MAT.darkSteel,MAT.bronze);sw.position.set(0,-.55,.03);sw.rotation.x=Math.PI;h.armR.el.add(sw);h.weapon=sw;
  for(const sx of[-1,1])part(h.torso,CONE(.09,.5,10),MAT.bone,sx*.42,.95,-.1,-.5,0,sx*-.5);
  return h}
@@ -1021,7 +1032,7 @@ function makeSpider(){const root=new THREE.Group(),body=new THREE.Group();body.p
  for(let i=0;i<7;i++)part(body,CONE(.05,.34,7),mat,0,.72,-.3-i*.17,-.55);
  return{root,body,legs}}
 
-function makeDemon(){const h=humanoid({scale:1.42,armor:new THREE.MeshStandardMaterial({map:metalTex,color:0x4a2430,roughness:.45,metalness:.8}),
+function makeDemon(){const h=humanoid({scale:1.26,armor:new THREE.MeshStandardMaterial({map:metalTex,color:0x4a2430,roughness:.45,metalness:.8}),
  trim:MAT.bronze,cloth:new THREE.MeshStandardMaterial({color:0x2c0d14,roughness:.95,side:THREE.DoubleSide}),
  helmet:true,horns:true,gem:0xff2a5c,skinTone:'#b87a62'});
  const sw=sword(1.9,MAT.darkSteel,MAT.bronze);sw.position.set(0,-.55,.03);sw.rotation.x=Math.PI;h.armR.el.add(sw);h.weapon=sw;
@@ -1033,7 +1044,7 @@ function makeDemon(){const h=humanoid({scale:1.42,armor:new THREE.MeshStandardMa
  const tail=new THREE.Group();tail.position.set(0,.05,-.3);h.hips.add(tail);
  part(tail,CAP(.07,.6),MAT.black,0,-.2,-.42,.8);part(tail,CONE(.11,.34,8),MAT.bone,0,-.55,-.78,-2.2);
  return h}
-function makeOrc(){const h=humanoid({scale:1.3,armor:MAT.leather,trim:MAT.iron,
+function makeOrc(){const h=humanoid({scale:1.16,armor:MAT.leather,trim:MAT.iron,
  cloth:new THREE.MeshStandardMaterial({color:0x3d4a24,roughness:.95,side:THREE.DoubleSide}),gem:0x7aa83c,skinTone:'#7a9a5c'});
  h.torso.scale.set(1.28,1,1.1);h.armL.sh.position.x=-.6;h.armR.sh.position.x=.6;
  const w=axeWeapon();w.scale.setScalar(1.25);w.position.set(0,-.55,.03);w.rotation.x=Math.PI;h.armR.el.add(w);h.weapon=w;
@@ -1109,7 +1120,7 @@ function makeDragon(){const root=new THREE.Group(),body=new THREE.Group();body.p
   part(seg,CONE(.09,.4,8),MAT.bone,0,.3,-.28,-.45);tailSegs.push(seg);parent=seg}
  part(parent,CONE(.2,.8,10),MAT.bone,0,0,-.75,-Math.PI/2);
  return{root,body,headG,legs,wings,tailSegs,neckSegs,jaw}}
-function makeBoss(){const h=humanoid({scale:2.15,armor:new THREE.MeshStandardMaterial({map:metalTex,color:0x6e2a1e,roughness:.42,metalness:.85}),trim:MAT.bronze,
+function makeBoss(){const h=humanoid({scale:1.92,armor:new THREE.MeshStandardMaterial({map:metalTex,color:0x6e2a1e,roughness:.42,metalness:.85}),trim:MAT.bronze,
  cloth:new THREE.MeshStandardMaterial({color:0x2c0d08,roughness:.95,side:THREE.DoubleSide}),helmet:true,horns:true,gem:0xff5a1e,skinTone:'#c98a68'});
  const sw=sword(2.1,new THREE.MeshStandardMaterial({map:metalTex,color:0xff9a6a,roughness:.28,metalness:.9,emissive:0x8f2a08,emissiveIntensity:.55}),MAT.bronze);
  sw.position.set(0,-.55,.03);sw.rotation.x=Math.PI;h.armR.el.add(sw);h.weapon=sw;
@@ -1209,7 +1220,7 @@ let boomLight=null;
 let shake=0,dtGlobal=.016;
 // ---------- entities ----------
 const player={mesh:makePlayerMesh(curClass,curFemale),pos:V3(0,0,10),ry:Math.PI,hp:72845,maxHp:72845,mp:1925,maxMp:1925,
- speed:7.2,phase:0,atkT:0,atkCd:0,hitT:0,deadT:0,cd:{},moving:false,gold:5896,potions:5};
+ speed:7.2,phase:0,atkT:0,atkCd:0,hitT:0,deadT:0,cd:{},moving:false,gold:5896,potions:5,jumpY:0,jumpV:0,airborne:false,atkStage:0};
 player.mesh.root.position.copy(player.pos);player.mesh.root.rotation.y=player.ry;scene.add(player.mesh.root);
 camera.position.set(player.pos.x,20.5,player.pos.z+17.5);camera.lookAt(player.pos.x,1.3,player.pos.z-3);
 const playerRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.18,40),
@@ -1249,6 +1260,28 @@ const kinds={
  boss:{name:'赤焰魔将 Lv.99',make:makeBoss,hp:260000,speed:3.4,dmg:3400,range:4.2,scale:.86,height:4.35,humanoid:true,boss:true}};
 const monsters=[];
 const buildQueue=[];
+// ----- zone spawn management: safe city / quest route / field zones -----
+const SAFE_ZONE={x:0,z:13,r:13.5};            // 青石古城安全区(广场+南城)
+const QUEST_ROUTE={halfW:5.5,zMin:-27,zMax:13}; // 主线路线走廊:广场->城北BOSS
+const ZONE_CAPS={safe:0,route:1,north:4,east:3,west:3,boss:1,field:6};
+const RESPAWN_DELAY={normal:26,elite:45,boss:60};
+let respawnBudgetT=0;
+function inSafeZone(pos){return Math.hypot(pos.x-SAFE_ZONE.x,pos.z-SAFE_ZONE.z)<SAFE_ZONE.r}
+function inQuestRoute(pos){return Math.abs(pos.x)<QUEST_ROUTE.halfW&&pos.z>QUEST_ROUTE.zMin&&pos.z<QUEST_ROUTE.zMax}
+function zoneOf(pos,boss=false){if(boss)return'boss';if(inSafeZone(pos))return'safe';
+ if(inQuestRoute(pos))return'route';if(pos.z<-12)return'north';return pos.x>=0?'east':'west'}
+function aliveInZone(zone){let n=0;for(const e of monsters)if(!e.dead&&e.zone===zone)n++;return n}
+function inDungeonLike(){return !!(sysState.dungeon||sysState.arena||sysState.siege)}
+function canRespawn(e){ // 区域上限+安全区禁刷+路线降密度+玩家太近不刷脸+全局节流
+ if(e.k.boss)return true;
+ if(inDungeonLike())return true;
+ if(e.zone==='safe')return false;
+ if(aliveInZone(e.zone)>=(ZONE_CAPS[e.zone]??6))return false;
+ if(respawnBudgetT>0)return false;
+ const dHome=e.home.distanceTo(player.pos);
+ if(dHome<15)return false;                       // 不在玩家脸上刷新
+ if(inQuestRoute(e.home)&&inQuestRoute(player.pos))return false; // 主线路线保护
+ return true}
 function ensureMonsterMesh(e){if(e.mesh)return e.mesh;
  const k=e.k,mesh=k.make();e.mesh=mesh;
  mesh.root.scale.multiplyScalar(k.scale||1);
@@ -1269,15 +1302,18 @@ function processBuildQueue(){let built=0;
   if(!e.mesh){ensureMonsterMesh(e);built++}}}
 function spawn(kind,x,z){const k=kinds[kind];
  const e={kind,k,mesh:null,aura:null,auraLight:null,pos:V3(x,0,z),home:V3(x,0,z),ry:rand(0,6.3),hp:k.hp,maxHp:k.hp,phase:rand(0,6),
-  atkT:0,atkCd:rand(.4,1.4),hitT:0,deadT:0,dead:false,respawn:0,state:'idle',wanderT:rand(1,4),target:V3(x,0,z),skillCd:5};
+  atkT:0,atkCd:rand(.4,1.4),hitT:0,deadT:0,dead:false,respawn:0,state:'idle',wanderT:rand(1,4),target:V3(x,0,z),skillCd:5,
+  zone:zoneOf(V3(x,0,z),!!k.boss),provokedT:0,sleep:false,aggroR:k.boss?21:k.elite?12.5:10.5};
  const lbl=document.createElement('div');lbl.className='lbl';
  if(k.boss){lbl.style.zIndex=5;lbl.style.fontSize='13px'}lbl.innerHTML=`<span style="color:${k.boss?'#ff9a7a':'#ffe9b0'}">${k.name}</span><div class="lb"><i></i></div>`;
  document.body.appendChild(lbl);e.lbl=lbl;e.lblBar=lbl.querySelector('i');
  monsters.push(e);return e}
-spawn('wolf',-9,-4);spawn('boar',10,-7);spawn('skeleton',-13,7);spawn('spider',13,8);spawn('knight',0,-16);
-spawn('orc',-17,-14);spawn('bear',17,-15);spawn('demon',-8,-21);spawn('dragon',11,-22);spawn('wolf',6,4);
+spawn('wolf',-11,-4);spawn('boar',12,-7);spawn('skeleton',-17,1);spawn('spider',17,2);spawn('knight',-9,-16);
+spawn('orc',-19,-14);spawn('bear',19,-15);spawn('demon',-11,-21);spawn('dragon',13,-22);spawn('wolf',15,-3);
 const boss=spawn('boss',0,-23);
 let kills=0,bossAwake=false,combo=0,comboT=0;
+const COMBO_STAGES=[{cd:.38,dmg:1,label:'唰'},{cd:.4,dmg:1.14,label:'刷'},{cd:.46,dmg:1.32,label:'锵'},{cd:.6,dmg:1.68,label:'轰'}];
+let comboStage=0,comboWindowT=0,lastComboStage=0;
 function tip(txt,ms=2600){const el=document.getElementById('tip');el.textContent=txt;el.style.opacity=1;
  clearTimeout(tip._t);tip._t=setTimeout(()=>el.style.opacity=0,ms)}
 let dmgSeq=0;
@@ -1322,15 +1358,16 @@ function updateDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t
 function damageMonster(e,amount,crit=false){if(e.dead)return;
  crit=crit||Math.random()<(.08+S.skillTree.crit*.02);
  if(crit&&amount<20000)amount*=1.6;
- e.hp-=amount;e.hitT=.42;e.state='chase';
+ e.hp-=amount;e.hitT=.42;e.state='chase';e.provokedT=9;
  const heavy=crit||amount>26000;
  if(!e.k.boss){const dx=e.pos.x-player.pos.x,dz=e.pos.z-player.pos.z,d=Math.hypot(dx,dz)||1;
   const kb=crit?.95:heavy?.55:.32;e.pos.x+=dx/d*kb;e.pos.z+=dz/d*kb;collide(e.pos,.85)}
  burst(e.pos.clone().setY(e.k.height*.62),crit?36:18,0xffffff,7,4,.32,.7);
  burst(e.pos.clone().setY(e.k.height*.62),crit?28:14,0xffd76a,6,5,.4,.8);
- if(heavy){hitStop=Math.max(hitStop,crit?.06:.04);shake=Math.min(1,shake+(crit?.34:.2));sfx('heavy');if(crit)sfx('crit')}
- else sfx('hit');
- sfx('monsterHit');
+ if(heavy){hitStop=Math.max(hitStop,crit?.06:.04);shake=Math.min(1,shake+(crit?.34:.2));sfx('heavy',e.pos);if(crit){sfx('crit',e.pos);sfx('armorBreak',e.pos)}}
+ else sfx('hit',e.pos);
+ if(lastComboStage===3){hitStop=Math.max(hitStop,.055);shake=Math.min(1,shake+.26)}
+ sfx(e.k.boss?'bossHit':'monsterHit',e.pos);
  if(e.k.boss){const frac=e.hp/e.maxHp;
   if(frac<.66&&bossPhase<1){bossPhase=1;sfx('bossRoar');shake=1;ringFx(e.pos,6,0xff5a1e,.9);
    tip('赤焰魔将怒吼！进入狂暴阶段，攻击更猛',3600)}
@@ -1344,15 +1381,16 @@ function damageMonster(e,amount,crit=false){if(e.dead)return;
  dmgText(e.pos.clone().setY(e.k.height+.4),(crit?'💥暴击 ':'')+Math.round(amount).toLocaleString(),crit?'#ff4a1e':'#ffffff',crit?30:19);
  if(e.k.boss&&!bossAwake){bossAwake=true;sfx('bossRoar');shake=Math.min(1,shake+.5);document.getElementById('bossbar').style.display='block'}
  e.lblBar.style.width=Math.max(0,e.hp/e.maxHp*100)+'%';
- if(e.hp<=0){e.hp=0;e.dead=true;e.deadT=1.6;e.respawn=e.k.boss?30:9;spawnDrop(e);
+ if(e.hp<=0){e.hp=0;e.dead=true;e.deadT=1.6;e.provokedT=0;e.respawn=e.k.boss?RESPAWN_DELAY.boss:e.k.elite?RESPAWN_DELAY.elite:RESPAWN_DELAY.normal;spawnDrop(e);sfx('monsterDie');
   burst(e.pos.clone().setY(1.2),130,0xffc93c,7,9,1.2,1.5);burst(e.pos.clone().setY(1.6),60,0xff5a2e,5,7,1,1.2);
   ringFx(e.pos,4.2,0xffd76a,.8);ringFx(e.pos,2.6,0xffffff,.55,.35);
-  dmgText(e.pos.clone().setY(e.k.height+1.2),'击杀！','#ffe14d',26);shake=Math.min(1,shake+.3);hitStop=Math.max(hitStop,e.k.boss?.14:.05);sfx(e.k.boss?'bossRoar':'kill');
+  dmgText(e.pos.clone().setY(e.k.height+1.2),'击杀！','#ffe14d',26);shake=Math.min(1,shake+.3);hitStop=Math.max(hitStop,e.k.boss?.14:.05);sfx(e.k.boss?'bossRoar':'kill',e.pos);
   if(e.k.boss){tip('赤焰魔将已被斩杀！爆出神装【烈焰魔剑】',5200);document.getElementById('bossbar').style.display='none';
    document.getElementById('questTxt').textContent='主线完成 · 赤焰魔将已斩杀'}
   else{kills++;document.getElementById('questTxt').textContent=kills>=10?'妖兽已清剿 · 前往城北挑战赤焰魔将':`击杀妖兽 (${kills}/10)，再战赤焰魔将`;
    if(kills===10)tip('妖兽清剿完成，城北赤焰魔将苏醒了！',4200)}}onKill(e)}
 function damagePlayer(amount){if(player.deadT>0)return;
+ if(inSafeZone(player.pos)&&!inDungeonLike())return; // 安全区免伤
  if(buffs.shield>0&&buffs.shieldT>0){const absorbed=Math.min(buffs.shield,amount);
   buffs.shield-=absorbed;amount-=absorbed;
   dmgText(player.pos.clone().setY(2.7),'护盾 -'+Math.round(absorbed).toLocaleString(),'#9fd8ff',16);
@@ -1367,13 +1405,16 @@ function animHumanoid(h,e,dt,moving,speedK=1){const t=performance.now()/1000;
  h.root.rotation.x=0;h.root.position.y=0;
  const sw=moving?Math.sin(e.phase)*.78:Math.sin(t*1.7+e.phase)*.05;
  const bob=moving?Math.abs(Math.sin(e.phase))*.11:Math.sin(t*1.9+e.phase)*.025;
- h.hips.position.y=1.02+bob;h.hips.rotation.y=moving?Math.sin(e.phase)*.13:0;
+ h.hips.position.y=.98+bob;h.hips.rotation.y=moving?Math.sin(e.phase)*.15:0;
+ h.hips.rotation.z=moving?Math.sin(e.phase)*.055:0;
  h.legL.hip.rotation.x=sw;h.legR.hip.rotation.x=-sw;
  h.legL.knee.rotation.x=moving?Math.max(0,-Math.sin(e.phase))*.95:.05;
  h.legR.knee.rotation.x=moving?Math.max(0,Math.sin(e.phase))*.95:.05;
  h.torso.rotation.y=moving?Math.sin(e.phase)*-.12:Math.sin(t*1.3+e.phase)*.03;
  h.torso.rotation.z=moving?Math.sin(e.phase)*.045:Math.sin(t*1.5+e.phase)*.012;
- h.torso.rotation.x=moving?.14:.03;
+ h.torso.rotation.x=moving?.19:.03;
+ if(e.airborne){h.legL.hip.rotation.x=-.85;h.legR.hip.rotation.x=.42;h.legL.knee.rotation.x=1.25;h.legR.knee.rotation.x=.55;
+  h.armL.sh.rotation.x=-2.3;h.armR.sh.rotation.x=-.7;h.torso.rotation.x=.08}
  h.headG.rotation.y=Math.sin(t*.7+e.phase)*.08;
  if(e.atkT>0){const k=1-e.atkT/.42,ak=e.atkKind||'sword'; // windup -> slash -> recover
   if(ak==='bow'){ // draw bow: left arm forward, right pulls string then release
@@ -1401,7 +1442,13 @@ function animHumanoid(h,e,dt,moving,speedK=1){const t=performance.now()/1000;
   else{const a=k<.32? -2.35*(k/.32) : -2.35+3.5*Math.min(1,(k-.32)/.34);
    h.armR.sh.rotation.x=a;h.armR.sh.rotation.z=-.25-Math.sin(k*Math.PI)*.85;
    h.armR.el.rotation.x=k<.32?-.9: -.25;h.torso.rotation.y+=Math.sin(k*Math.PI)*-.75;
-   h.armL.sh.rotation.x=.75*Math.sin(k*Math.PI);h.armL.el.rotation.x=-.7}}
+   h.armL.sh.rotation.x=.75*Math.sin(k*Math.PI);h.armL.el.rotation.x=-.7}
+ // combo stage pose modifiers (waist/shoulder power, spin finisher)
+  const stg=e.atkStage||0;
+  if(stg===1){h.torso.rotation.y+=Math.sin(k*Math.PI)*.85;h.armR.sh.rotation.z+=Math.sin(k*Math.PI)*.7}
+  else if(stg===2){h.armR.sh.rotation.x-=Math.sin(k*Math.PI)*.55;h.torso.rotation.x+=Math.sin(k*Math.PI)*.22;h.hips.position.y-=Math.sin(k*Math.PI)*.07}
+  else if(stg===3){h.torso.rotation.y+=Math.sin(k*Math.PI)*2.35;h.hips.rotation.y+=Math.sin(k*Math.PI)*1.1;
+   h.hips.position.y+=Math.sin(k*Math.PI)*.13;h.armL.sh.rotation.x=-1.9*Math.sin(k*Math.PI)}}
  else{h.armR.sh.rotation.x=moving?-sw*.72:Math.sin(t*1.7+e.phase)*.06-.12;
   h.armR.sh.rotation.z=-.22;h.armR.el.rotation.x=-.38;
   h.armL.sh.rotation.x=moving?sw*.72:-Math.sin(t*1.7+e.phase)*.06-.08;
@@ -1475,7 +1522,9 @@ const projectiles=[],summons=[];
 const sysState={dungeon:null,arena:null,siege:null,escort:null,event:null,eventT:180,randomT:75,fishBite:0,homeMode:false};
 
 // ---------- audio: WebAudio synth SFX + combat BGM (mobile unlock on first touch) ----------
-const AU={ctx:null,master:null,sfxGain:null,musGain:null,noiseBuf:null,step:0,nextNote:0,timer:null,lastPlay:{}};
+const AU={ctx:null,master:null,sfxGain:null,musGain:null,noiseBuf:null,step:0,nextNote:0,timer:null,lastPlay:{},_pan:null,_volMul:1};
+function sfxDest(){if(AU._pan==null||!AU.ctx.createStereoPanner)return AU.sfxGain;
+ const pn=AU.ctx.createStereoPanner();pn.pan.value=clamp(AU._pan,-.85,.85);pn.connect(AU.sfxGain);return pn}
 function audioInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   AU.ctx=new Ctx();AU.master=AU.ctx.createGain();AU.master.gain.value=S.audio.vol;AU.master.connect(AU.ctx.destination);
@@ -1491,15 +1540,17 @@ addEventListener('keydown',audioInit);
 function tone(f0,f1,dur,type='sine',vol=.3,when=0,dest){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
  const o=AU.ctx.createOscillator(),g=AU.ctx.createGain();o.type=type;
  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
- g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- o.connect(g);g.connect(dest||AU.sfxGain);o.start(t);o.stop(t+dur+.03)}
+ g.gain.setValueAtTime(vol*(dest?1:AU._volMul),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g);g.connect(dest||sfxDest());o.start(t);o.stop(t+dur+.03)}
 function noiseS(dur,fFrom,fTo,vol=.3,type='bandpass',q=1,when=0){if(!AU.ctx)return;const t=AU.ctx.currentTime+when;
  const src=AU.ctx.createBufferSource();src.buffer=AU.noiseBuf;src.loop=true;
  const f=AU.ctx.createBiquadFilter();f.type=type;f.Q.value=q;
  f.frequency.setValueAtTime(fFrom,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,fTo),t+dur);
- const g=AU.ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- src.connect(f);f.connect(g);g.connect(AU.sfxGain);src.start(t,Math.random());src.stop(t+dur+.03)}
-function sfx(name){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now();
+ const g=AU.ctx.createGain();g.gain.setValueAtTime(vol*AU._volMul,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(sfxDest());src.start(t,Math.random());src.stop(t+dur+.03)}
+function sfx(name,pos){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now();
+ if(pos){const dx=pos.x-player.pos.x,dz=pos.z-player.pos.z,d=Math.hypot(dx,dz);
+  AU._pan=clamp(dx/16,-.85,.85);AU._volMul=clamp(1.18-d/40,.22,1)}
  if(AU.lastPlay[name]&&now-AU.lastPlay[name]<45)return;AU.lastPlay[name]=now;
  const W={axe:()=>{noiseS(.22,900,180,.5,'bandpass',.8);tone(140,55,.18,'triangle',.35)},
   sword:()=>{noiseS(.16,3200,700,.34,'bandpass',2.2);tone(880,320,.12,'triangle',.12)},
@@ -1527,7 +1578,45 @@ function sfx(name){if(!AU.ctx||!S.audio.sfx)return;const now=performance.now();
   case 'pickup':tone(988,1319,.14,'triangle',.2);break;
   case 'levelup':[392,523,659,784,1046].forEach((f,i)=>tone(f,f,.3,'triangle',.2,i*.09));break;
   case 'ui':tone(660,880,.08,'triangle',.14);break;
-  default:tone(440,660,.12,'triangle',.16)}}
+  case 'armorBreak':noiseS(.18,5200,900,.5,'highpass');tone(2093,1046,.22,'square',.18);tone(1568,784,.26,'triangle',.16,.02);noiseS(.12,3000,700,.3,'bandpass',6,.03);break;
+  case 'monsterDie':tone(rand(300,380),55,.42,'sawtooth',.3);noiseS(.4,1100,120,.34,'lowpass');tone(90,38,.4,'sine',.4,.04);break;
+  case 'bossHit':tone(70,40,.3,'sine',.55);noiseS(.22,600,90,.45,'lowpass');tone(196,98,.24,'sawtooth',.18);break;
+  case 'bowDraw':noiseS(.16,700,1500,.16,'bandpass',3);tone(180,320,.16,'triangle',.1);break;
+  case 'arrowHit':noiseS(.08,3400,900,.42,'bandpass',5);tone(1175,587,.1,'triangle',.2);break;
+  case 'dragonRoar':tone(98,52,.65,'sawtooth',.5);tone(147,73,.6,'square',.26,.04);noiseS(.6,900,140,.4,'bandpass',1.2);break;
+  case 'castCharge':tone(392,1568,.3,'sine',.18);tone(587,2349,.26,'triangle',.1,.04);noiseS(.28,1200,4200,.12,'bandpass',4);break;
+  case 'comboUp':tone(784,784,.09,'square',.14);tone(1046,1046,.12,'square',.16,.07);break;
+  case 'land':noiseS(.12,500,120,.3,'lowpass');tone(110,55,.14,'sine',.3);break;
+  default:tone(440,660,.12,'triangle',.16)}
+ AU._pan=null;AU._volMul=1}
+// four-stage combo SFX: 唰 -> 刷 -> 锵 -> 轰, per weapon family, rhythm follows the swing
+function comboSfx(stage){if(!AU.ctx||!S.audio.sfx)return;AU._pan=0;AU._volMul=1;
+ const w=weaponKind(),st=stage;
+ if(w==='bow'){ // 拉弓 -> 破空 -> 命中爆裂
+  noiseS(.1,650,1400,.15,'bandpass',3);tone(170+st*30,300+st*40,.1,'triangle',.1);
+  noiseS(.16+st*.03,3400+st*500,700,.3+st*.07,'bandpass',3.5,.07);
+  if(st===3){noiseS(.4,1600,150,.55,'lowpass',1,.16);tone(140,45,.4,'sine',.5,.16)}
+  else if(st===2)tone(1760,880,.16,'square',.14,.15)}
+ else if(w==='staff'||w==='talisman'){ // 蓄力 -> 电流/符雷 -> 爆发
+  tone(440+st*160,1320+st*300,.2,'sine',.2);noiseS(.2,1400,4600,.14+st*.04,'bandpass',4);
+  if(st>=2){noiseS(.34,5200,300,.45,'highpass',1,.1);tone(1200,90,.32,'sawtooth',.2,.1)}
+  if(st===3){noiseS(.5,1500,140,.6,'lowpass',1,.12);tone(160,42,.5,'sine',.55,.12)}}
+ else if(w==='lance'){ // 龙吼蓄势 -> 突刺破空 -> 龙焰轰
+  if(st===0||st===3){tone(92,50,.45,'sawtooth',.34);noiseS(.4,800,130,.3,'bandpass',1.2)}
+  noiseS(.18+st*.03,2200+st*400,320,.36+st*.06,'bandpass',2,.05);tone(260+st*90,90,.18,'triangle',.24,.05);
+  if(st===2){tone(1760,1175,.22,'square',.15,.08);noiseS(.14,5000,1200,.34,'highpass',1,.08)}
+  if(st===3){noiseS(.55,1700,120,.65,'lowpass',1,.1);tone(120,36,.55,'sine',.65,.1)}}
+ else{ // melee blades: 唰 刷 锵 轰
+  const heavy=(w==='axe'||w==='hammer')?1.35:w==='dagger'?.72:1;
+  if(st===0){noiseS(.13,4200,950,.34*heavy,'bandpass',2.6);tone(990,420,.1,'triangle',.1)}
+  else if(st===1){noiseS(.17,3000,620,.44*heavy,'bandpass',2.2);tone(740,300,.13,'triangle',.14)}
+  else if(st===2){noiseS(.15,2600,700,.4*heavy,'bandpass',2.4);
+   tone(2093,1568,.24,'square',.17,.05);tone(1568,1175,.3,'triangle',.15,.05);
+   noiseS(.16,5400,1100,.4,'highpass',1,.05)} // 锵 metal clash
+  else{noiseS(.2,1800,260,.55*heavy,'bandpass',1.6);
+   noiseS(.5,900,65,.72*heavy,'lowpass',1,.06);tone(130,34,.52,'sine',.68,.06);
+   tone(1568,784,.3,'square',.13,.06)}} // 轰 finisher boom
+ AU._pan=null;AU._volMul=1}
 function bgmTick(){if(!AU.ctx||!S.audio.music)return;
  const near=monsters.some(e=>!e.dead&&e.pos.distanceTo(player.pos)<15);
  const spb=near?.24:.34; // combat faster
@@ -1599,8 +1688,8 @@ const CLASS_SKILLS={
   {key:'heal',name:'圣疗术',icon:'✚',cd:8,mp:210,type:'heal',dmg:.42,range:0,fx:0xfff2c0},
   {key:'dash',name:'圣盾庇护',icon:'🛡',cd:10,mp:190,type:'shield',dmg:.42,range:0,fx:0xffe9a0}]}};
 function classSkills(){return CLASS_SKILLS[curClass.id]||CLASS_SKILLS.swordsman}
-let SKILLS={atk:{cd:.7,mp:0}};
-function syncSkillDefs(){SKILLS={atk:{cd:.7,mp:0}};for(const sk of classSkills().skills)SKILLS[sk.key]={cd:sk.cd,mp:sk.mp};
+let SKILLS={atk:{cd:.38,mp:0}};
+function syncSkillDefs(){SKILLS={atk:{cd:COMBO_STAGES[comboStage].cd,mp:0}};for(const sk of classSkills().skills)SKILLS[sk.key]={cd:sk.cd,mp:sk.mp};
  document.querySelectorAll('.sk').forEach(b=>{const k=b.dataset.sk;if(k==='atk')return;
   const sk=classSkills().skills.find(x=>x.key===k);if(!sk)return;
   b.querySelector('b').textContent=sk.icon;b.querySelector('em').textContent=sk.name})}
@@ -1630,6 +1719,114 @@ function claimMainQuest(){const q=MAIN_QUESTS[S.mainQuest];if(!q)return'主线�
  S.mainQuest++;player.gold+=q.gold;gainXp(q.xp);if(q.item)addItem(q.item);
  tip(`主线【${q.name}】完成 +${q.gold}金币 +${q.xp}经验`,4600);updateQuestHud();saveGame();
  return`完成【${q.name}】，奖励已发放`}
+
+// ----- main-quest auto navigation: A* path, ground guide dots, direction arrow -----
+let navActive=false,navPath=[],navGoal=null,navRepathT=0,navStuckT=0,navLastPos=null;
+const navDotPool=[];
+function questTargetPos(){const q=MAIN_QUESTS[S.mainQuest];if(!q)return null;
+ const nearestField=()=>{let best=null,bd=1e9;
+  for(const e of monsters){if(e.dead||e.k.boss)continue;const d=e.pos.distanceTo(player.pos);
+   if(d<bd){bd=d;best=e}}return best?best.pos.clone():V3(14,0,-8)};
+ switch(q.stat){
+  case 'kills':case 'petCap':return nearestField();
+  case 'boss':return boss.pos.clone();
+  case 'dungeon':return V3(0,0,-17);
+  case 'forge':{let best=V3(-16,0,14),bd=1e9;
+   for(const n of lifeNodes)if(n.kind==='mine'){const d=Math.hypot(n.x-player.pos.x,n.z-player.pos.z);
+    if(d<bd){bd=d;best=V3(n.x,0,n.z)}}return best}
+  case 'pvpWin':return V3(18,0,16);
+  case 'siege':return V3(0,0,29);
+  case 'explore':{let best=null,bd=1e9;
+   for(const [name,x,z] of LANDMARKS){if(S.explore[name])continue;
+    const d=Math.hypot(x-player.pos.x,z-player.pos.z);if(d<bd){bd=d;best=V3(x,0,z)}}
+   return best||V3(0,0,-27)}
+  default:return V3(0,0,-17)}}
+function buildNavPath(from,to){ // grid A* with collider avoidance + monster-density cost
+ const step=3,x0=-42,z0=-39,nx=29,nz=27;
+ const idx=(i,j)=>j*nx+i;
+ const cellPos=(i,j)=>V3(x0+i*step,0,z0+j*step);
+ const nearCell=p=>[clamp(Math.round((p.x-x0)/step),0,nx-1),clamp(Math.round((p.z-z0)/step),0,nz-1)];
+ const [si,sj]=nearCell(from),[gi,gj]=nearCell(to);
+ const blocked=(i,j)=>{if((i===si&&j===sj)||(i===gi&&j===gj))return false;
+  const c=cellPos(i,j);
+  for(const col of colliders)if(Math.hypot(c.x-col.x,c.z-col.z)<col.r+1.15)return true;
+  return false};
+ const cost=(i,j)=>{const c=cellPos(i,j);let w=1;
+  for(const e of monsters){if(e.dead||e.k.boss)continue;
+   const d=Math.hypot(c.x-e.pos.x,c.z-e.pos.z);if(d<7)w+=(7-d)*.55} // avoid monster packs
+  if(inQuestRoute(c))w*=.72; // prefer protected quest corridor
+  return w};
+ const open=new Map(),came=new Map(),gs=new Map();
+ const h=(i,j)=>Math.hypot(i-gi,j-gj);
+ gs.set(idx(si,sj),0);open.set(idx(si,sj),h(si,sj));
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ let found=false,guard=0;
+ while(open.size&&guard++<4000){let cur=null,bf=1e18;
+  for(const [k,f] of open)if(f<bf){bf=f;cur=k}
+  open.delete(cur);const ci=cur%nx,cj=(cur/nx)|0;
+  if(ci===gi&&cj===gj){found=true;break}
+  for(const [di,dj] of dirs){const ni=ci+di,nj=cj+dj;
+   if(ni<0||nj<0||ni>=nx||nj>=nz||blocked(ni,nj))continue;
+   const nk=idx(ni,nj),ng=(gs.get(cur)??1e18)+Math.hypot(di,dj)*cost(ni,nj);
+   if(ng<(gs.get(nk)??1e18)){gs.set(nk,ng);came.set(nk,cur);open.set(nk,ng+h(ni,nj))}}}
+ if(!found)return[to.clone()];
+ const cells=[];let cur=idx(gi,gj);
+ while(cur!=null){cells.push(cellPos(cur%nx,(cur/nx)|0));cur=came.get(cur)}
+ cells.reverse();cells.push(to.clone());
+ // simplify collinear runs
+ const path=[];
+ for(let i=0;i<cells.length;i++){if(i===0||i===cells.length-1){path.push(cells[i]);continue}
+  const a=path[path.length-1],b=cells[i],c=cells[i+1];
+  const cross=(b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x);
+  if(Math.abs(cross)>.01)path.push(b)}
+ return path.filter(pt=>pt.distanceTo(from)>1.2)}
+function ensureNavDots(){if(navDotPool.length)return;
+ for(let i=0;i<44;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.3,.46,20),
+  new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.rotation.x=-Math.PI/2;m.position.y=.09;m.visible=false;scene.add(m);navDotPool.push(m)}}
+function drawNavDots(){ensureNavDots();let n=0;
+ if(navActive){let prev=player.pos.clone();
+  for(const pt of navPath){const d=prev.distanceTo(pt),steps=Math.max(1,Math.floor(d/2.3));
+   for(let i=1;i<=steps&&n<navDotPool.length;i++){
+    const m=navDotPool[n++];m.visible=true;
+    m.position.set(prev.x+(pt.x-prev.x)*i/steps,.09,prev.z+(pt.z-prev.z)*i/steps)}
+   prev=pt}}
+ for(;n<navDotPool.length;n++)navDotPool[n].visible=false}
+function startNav(){const goal=questTargetPos();
+ if(!goal){tip('主线全部完成，自由探索吧');return}
+ navGoal=goal;navPath=buildNavPath(player.pos,goal);navActive=true;navRepathT=0;navStuckT=0;
+ navLastPos=player.pos.clone();drawNavDots();
+ document.getElementById('navArrow').style.display='flex';
+ tip('自动寻路中：沿绿色导航线前往主线目标（摇杆可取消）',3600);sfx('ui')}
+function stopNav(msg){if(!navActive)return;navActive=false;navPath=[];drawNavDots();
+ document.getElementById('navArrow').style.display='none';if(msg)tip(msg,2600)}
+document.getElementById('quest').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();
+ navActive?stopNav('导航已取消'):startNav()});
+function updateNav(dt){ // returns movement vector or null
+ if(!navActive)return null;
+ navRepathT-=dt;
+ const q=MAIN_QUESTS[S.mainQuest];
+ if(navRepathT<=0){navRepathT=1.4;
+  const goal=questTargetPos();
+  if(goal&&(goal.distanceTo(navGoal)>7||!navPath.length)){
+   navGoal=goal;navPath=buildNavPath(player.pos,goal);drawNavDots()}}
+ while(navPath.length&&player.pos.distanceTo(navPath[0])<1.7)navPath.shift();
+ const goalDist=navGoal?player.pos.distanceTo(navGoal):0;
+ if(!navPath.length||goalDist<2.6){const name=q?q.name:'主线';
+  stopNav();ringFx(player.pos,3.2,0x7dffb0,.9);sfx('pickup');
+  tip(`已到达【${name}】任务区域，开始行动吧！`,4200);return null}
+ navStuckT+=dt;
+ if(navStuckT>1.6){const moved=navLastPos?player.pos.distanceTo(navLastPos):9;
+  navStuckT=0;navLastPos=player.pos.clone();
+  if(moved<.5){navPath=buildNavPath(player.pos,navGoal);drawNavDots()}} // re-route around obstacle
+ const wp=navPath[0],dx=wp.x-player.pos.x,dz=wp.z-player.pos.z,d=Math.hypot(dx,dz)||1;
+ drawNavDots();
+ const arrow=document.querySelector('#navArrow i');
+ if(navGoal){const gx=navGoal.x-player.pos.x,gz=navGoal.z-player.pos.z;
+  arrow.style.transform=`rotate(${Math.atan2(gz,gx)}rad)`;
+  document.getElementById('navTxt').textContent=
+   `主线导航 · ${q?q.name:''} · ${Math.round(Math.hypot(gx,gz))}米`}
+ return{x:dx/d,y:dz/d}}
 function claimSideQuest(id){const q=SIDE_QUESTS.find(x=>x.id===id);const base=S.sideBase[id]||0;
  const cur=questProgress(q)-base;if(cur<q.need)return`还没完成：${q.desc} (${cur}/${q.need})`;
  S.sideBase[id]=questProgress(q);player.gold+=q.gold;gainXp(q.xp);saveGame();
@@ -1662,7 +1859,7 @@ function capturePet(){const e=nearestMonster(9);if(!e)return'附近没有可捕�
  if(e.hp/e.maxHp>.35)return`${e.k.name} 血量还高，打到 35% 以下再捕捉`;
  const kind=PET_KINDS[e.kind]?e.kind:'wolf';
  S.pet={kind,level:1,xp:0,evo:0};S.stats.petCap++;
- e.dead=true;e.deadT=.4;e.respawn=9;e.lbl.style.display='none';
+ e.dead=true;e.deadT=.4;e.respawn=RESPAWN_DELAY.normal;e.lbl.style.display='none';
  buildPetMesh();gainXp(1500);checkAch();updateQuestHud();saveGame();
  return`捕捉成功！${PET_KINDS[kind].name} 成为你的宠物，会跟随并自动攻击`}
 function buildPetMesh(){if(petMesh)scene.remove(petMesh.root);petMesh=null;
@@ -1739,7 +1936,7 @@ function digTreasure(){if(player.gold<800)return'寻宝需要 800 金币买藏�
  burst(player.pos.clone().setY(.6),90,0xffd76a,5,8,1);
  return`挖到宝藏：金币 +${gold}${S.mats.gem?'（宝石库存 '+S.mats.gem+'）':''}`}
 // ----- dungeon / arena / siege / escort / events -----
-function reviveAt(e,x,z,hpMul=1){e.dead=false;e.deadT=0;e.hp=e.maxHp*hpMul;e.pos.set(x,0,z);e.home.set(x,0,z);
+function reviveAt(e,x,z,hpMul=1){e.dead=false;e.deadT=0;e.hp=e.maxHp*hpMul;e.pos.set(x,0,z);e.home.set(x,0,z);e.zone=zoneOf(e.home,!!e.k.boss);e.provokedT=10;
  e.state='chase';ensureMonsterMesh(e);e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0);e.lblBar.style.width='100%'}
 function startDungeon(mode){if(sysState.dungeon)return'副本进行中，先打完或退出';
  const mul=mode==='hell'?2.2:mode==='party'?1.5:mode==='elite'?1.8:mode==='timed'?1.3:1;
@@ -1940,7 +2137,7 @@ function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不�
  ensureMapMarkers();
  chestMesh.position.set(m.chest[0],0,m.chest[1]);chestMesh.visible=!S.chests[id];
  caveMesh.position.set(m.cave[0],0,m.cave[1]);caveMesh.visible=true;
- const spots=[[-9,-4],[10,-7],[-13,7],[13,8],[0,-16],[-17,-14],[17,-15],[-8,-21],[11,-22],[6,4]];
+ const spots=[[-11,-4],[12,-7],[-17,1],[17,2],[-9,-16],[-19,-14],[19,-15],[-11,-21],[13,-22],[15,-3]];
  monsters.forEach((e,i)=>{if(e.k.boss){e.pos.set(0,0,-23);e.home.set(0,0,-23);
    e.hp=e.maxHp;e.dead=false;e.deadT=0;bossPhase=0;bossAwake=false;
    e.lbl.innerHTML=`<span style="color:#ff9a7a">${m.bossName}</span><div class="lb"><i></i></div>`;
@@ -1950,10 +2147,10 @@ function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不�
   if(e.kind!==kind){unloadMonsterMesh(e);e.kind=kind;e.k=kinds[kind];
    e.maxHp=e.k.hp;e.lbl.innerHTML=`<span style="color:#ffe9b0">${e.k.name}</span><div class="lb"><i></i></div>`;
    e.lblBar=e.lbl.querySelector('i')}
-  e.hp=e.maxHp;e.dead=false;e.deadT=0;e.state='idle';
-  e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);
+  e.hp=e.maxHp;e.dead=false;e.deadT=0;e.state='idle';e.provokedT=0;
+  e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);e.zone=zoneOf(e.home,!!e.k.boss);
   if(e.mesh){e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0)}});
- player.pos.set(0,0,10);player.ry=Math.PI;collide(player.pos,.75);
+ player.pos.set(0,0,10);player.ry=Math.PI;collide(player.pos,.75);stopNav();
  document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];
  burst(player.pos.clone().setY(1.6),110,0xbfe6ff,5,8,1.1);sfx('teleport');
  if(first){player.gold+=4000;gainXp(5000);tip(`首次到达【${m.name}】探索奖励 +4000金币`,4800)}
@@ -2112,7 +2309,8 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${sysBtn('战斗音乐 开/关','toggleMusic()')}${sysBtn('音效 开/关','toggleSfx()')}
   ${sysBtn('总音量 +','volUp()')}${sysBtn('总音量 -','volDown()')}
   ${sysBtn('音乐音量 +','mvolUp()')}${sysBtn('音乐音量 -','mvolDown()')}
-  ${sysBtn('试听BOSS怒吼','sfx(\'bossRoar\')||\'已播放\'')}${sysBtn('试听雷电','sfx(\'thunder\')||\'已播放\'')}`;
+  ${sysBtn('试听BOSS怒吼','sfx(\'bossRoar\')||\'已播放\'')}${sysBtn('试听雷电','sfx(\'thunder\')||\'已播放\'')}
+  ${sysBtn('试听连招唰刷锵轰','[0,1,2,3].forEach((i)=>setTimeout(()=>comboSfx(i),i*260))||\'连招音效播放中\'')}`;
  return ''}
 function equipTitle(t){S.title=t;saveGame();return'已佩戴称号「'+t+'」，攻击 +4%'}
 function inviteParty(){const r=Object.values(online.remotes)[0];
@@ -2152,7 +2350,7 @@ function updateSystems(dt){
   pr.mesh.position.add(d.normalize().multiplyScalar(pr.speed*dt));
   burst(pr.mesh.position,2,pr.fx,1,1,.35,.3);
   if(dist<.9){scene.remove(pr.mesh);disposeObject(pr.mesh);projectiles.splice(i,1);
-   burst(to,42,pr.fx,5,5,.7);
+   burst(to,42,pr.fx,5,5,.7);sfx(weaponKind()==='bow'?'arrowHit':'hit',to);
    if(pr.splash){for(const e of monsters)if(!e.dead&&e.pos.distanceTo(pr.target?pr.target.pos:to)<pr.splash)
      damageMonster(e,pr.dmg*(Math.random()<.2?1.7:1))}
    else if(pr.target&&!pr.target.dead)damageMonster(pr.target,pr.dmg*(Math.random()<.2?1.7:1));
@@ -2243,19 +2441,24 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
  else if(player.cd[name]>0)return false;
  if(player.mp<sk.mp){tip('蓝量不足');return false}
  player.mp-=sk.mp;
- if(name==='atk')player.atkCd=SKILLS.atk.cd;else player.cd[name]=sk.cd;
+ const stage=name==='atk'?comboStage:0;
+ if(name==='atk'){player.atkCd=COMBO_STAGES[stage].cd;SKILLS.atk.cd=COMBO_STAGES[stage].cd;
+  lastComboStage=stage;comboStage=(stage+1)%4;comboWindowT=1.2;
+  if(stage===3)sfx('comboUp')}
+ else player.cd[name]=sk.cd;
  const cs=classSkills(),def=name==='atk'?cs.atk:cs.skills.find(x=>x.key===name);
  const type=name==='atk'?(def.projectile?'projectile':'melee'):def.type;
  const fwd=V3(Math.sin(player.ry),0,Math.cos(player.ry));
- const baseDmg=name==='atk'?rand(9000,13000)*def.dmg:rand(15000,21000)*def.dmg;
- player.atkT=.42;player.atkKind=weaponKind();
- sfx(name==='atk'?weaponKind():(type==='chain'?'thunder':type==='aoe'?'fire':type==='heal'?'heal':type==='shield'?'shield':type==='teleport'||type==='dash'?'teleport':'swordqi'));
+ const baseDmg=name==='atk'?rand(9000,13000)*def.dmg*COMBO_STAGES[stage].dmg:rand(15000,21000)*def.dmg;
+ player.atkT=.42;player.atkKind=weaponKind();player.atkStage=stage;
+ if(name==='atk')comboSfx(stage);
+ else sfx(type==='chain'?'thunder':type==='aoe'?'fire':type==='heal'?'heal':type==='shield'?'shield':type==='teleport'||type==='dash'?'teleport':curClass.id==='dragon'?'dragonRoar':(curClass.id==='mage'||curClass.id==='taoist')?'castCharge':'swordqi');
  if(type==='melee'||type==='cone'){
   const target=nearestMonster(def.range+1);if(target)faceToward(player,target.pos,1,99);
   setTimeout(()=>{const f2=V3(Math.sin(player.ry),0,Math.cos(player.ry));
    const p=player.pos.clone().add(f2.clone().multiplyScalar(1.7)).setY(1.4);
-   trailFx(p,player.ry,def.fx,type==='cone'?2.1:1.3);crescent(p,player.ry,def.fx,type==='cone'?2:1.2);
-   burst(p,type==='cone'?170:60,def.fx,7,6,.9);
+   trailFx(p,player.ry,def.fx,(type==='cone'?2.1:1.15)+stage*.32);crescent(p,player.ry,def.fx,(type==='cone'?2:1.05)+stage*.3);
+   burst(p,type==='cone'?170:44+stage*22,def.fx,7,6,.9);
    if(name!=='atk')ringFx(player.pos,def.range*.8,def.fx,.6,.14);
    let hit=false;
    for(const e of monsters){if(e.dead)continue;const to=e.pos.clone().sub(player.pos),d=to.length();
@@ -2265,7 +2468,7 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
     damageMonster(target,skillDamage(baseDmg))},150)}
  else if(type==='projectile'||type==='dot'){
   const target=nearestMonster(def.range+3);if(target)faceToward(player,target.pos,1,99);
-  setTimeout(()=>fireProjectile(target,skillDamage(baseDmg),def.fx,def.projectile||24,def.splash||0,type==='dot'),130)}
+  setTimeout(()=>fireProjectile(target,skillDamage(baseDmg),def.fx,(def.projectile||24)+stage*4,def.splash||0,type==='dot'),130)}
  else if(type==='multi'){const targets=monsters.filter(e=>!e.dead&&e.pos.distanceTo(player.pos)<def.range+2)
    .sort((a,b)=>a.pos.distanceTo(player.pos)-b.pos.distanceTo(player.pos)).slice(0,5);
   if(!targets.length){const t=nearestMonster(def.range+3);if(t)targets.push(t)}
@@ -2321,6 +2524,7 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
 const keys={},joyVec={x:0,y:0};
 addEventListener('keydown',e=>{keys[e.code]=true;
  if(e.code==='Space'){e.preventDefault();useSkill('atk')}
+ if(e.code==='KeyF')doJump();
  const map={Digit1:'flame',Digit2:'thunder',Digit3:'aoe',Digit4:'heal',Digit5:'dash'};
  if(map[e.code])useSkill(map[e.code])});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -2340,6 +2544,9 @@ document.querySelectorAll('.sk').forEach(b=>{
  const release=()=>{if(b.dataset.sk==='atk')atkHeld=false};
  b.addEventListener('pointerup',release);b.addEventListener('pointerleave',release);b.addEventListener('pointercancel',release);
  b.addEventListener('contextmenu',e=>e.preventDefault())});
+function doJump(){if(player.airborne||player.deadT>0)return;player.airborne=true;player.jumpV=6.4;
+ burst(player.pos.clone().setY(.3),18,0xd8c9a0,2.4,2,.45,.8);sfx('swordqi')}
+document.getElementById('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();doJump()});
 // bag / role / function / top / bottom slots: every visible button works
 document.querySelectorAll('#bag div').forEach((d,i)=>{d.style.cursor='pointer';
  d.addEventListener('pointerdown',e=>{e.preventDefault();
@@ -2369,10 +2576,17 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 // ---------- AI & loop ----------
 function updateMonster(e,dt){
  const dist0=e.pos.distanceTo(player.pos);
+ if(e.provokedT>0)e.provokedT-=dt;
+ // far monsters sleep: no AI/anim, only respawn clock (dungeon/boss exempt)
+ e.sleep=dist0>48&&!e.k.boss&&!inDungeonLike()&&e.state!=='chase';
+ if(e.sleep){e.lbl.style.display='none';
+  if(e.dead&&e.deadT<=0&&e.respawn>0)e.respawn-=dt;
+  if(dist0>62&&e.mesh&&!e.dead)unloadMonsterMesh(e);
+  return}
  if(!e.mesh){e.lbl.style.display='none';
   if(dist0<Q.anim+16||e.state==='chase')queueMonsterBuild(e);
   return}
- if(dist0>68&&!e.k.boss&&e.state!=='chase'&&!e.dead){
+ if(dist0>62&&!e.k.boss&&e.state!=='chase'&&!e.dead){
   unloadMonsterMesh(e);e.lbl.style.display='none';return}
  const m=e.mesh;
  if(e.dead){e.lbl.style.display='none';
@@ -2381,15 +2595,23 @@ function updateMonster(e,dt){
    else if(e.kind==='spider')animSpider(m,e,dt,false);
    else animQuad(m,e,dt,false)}
   else{m.root.visible=false;e.respawn-=dt;
-   if(e.respawn<=0){e.dead=false;e.hp=e.maxHp;e.pos.copy(e.home);e.state='idle';
+   if(e.respawn<=0&&canRespawn(e)){e.dead=false;e.hp=e.maxHp;e.pos.copy(e.home);e.state='idle';e.provokedT=0;
+    respawnBudgetT=4; // global throttle: at most one field respawn per 4s
     m.root.visible=true;m.root.rotation.set(0,e.ry,0);e.lblBar.style.width='100%';
     burst(e.pos.clone().setY(1.4),50,0xbfe6ff,4,6,.9)}}
  }else{
   e.atkCd-=dt;e.skillCd-=dt;
   const dist=e.pos.distanceTo(player.pos);
-  if(e.k.boss&&dist<24)bossAwake=true;
-  if(player.deadT<=0&&dist<(e.k.boss?30:17))e.state='chase';
-  else if(e.state==='chase'&&dist>34)e.state='return';
+  if(e.k.boss&&dist<22)bossAwake=true;
+  const playerSafe=inSafeZone(player.pos)&&!inDungeonLike();
+  const onRoute=inQuestRoute(player.pos)&&!inDungeonLike();
+  const leashed=e.pos.distanceTo(e.home)>27;
+  if(playerSafe||leashed){if(e.state==='chase')e.state='return'}
+  else if(player.deadT<=0&&!e.dead){
+   // aggro: provoked always; route corridor only point-blank; field normal radius
+   const aggroR=onRoute&&!e.k.boss?4.2:e.aggroR;
+   if(e.provokedT>0||dist<aggroR)e.state='chase';
+   else if(e.state==='chase'&&(dist>30||onRoute||dist>e.aggroR+7))e.state='return'}
   let moving=false;
   if(e.state==='chase'&&player.deadT<=0){faceToward(e,player.pos,dt,e.k.boss?4:7);
    if(dist>e.k.range){e.pos.add(V3(Math.sin(e.ry),0,Math.cos(e.ry)).multiplyScalar(e.k.speed*dt));moving=true}
@@ -2404,7 +2626,8 @@ function updateMonster(e,dt){
    if(e.pos.distanceTo(e.home)>1.2){e.pos.add(V3(Math.sin(e.ry),0,Math.cos(e.ry)).multiplyScalar(e.k.speed*.7*dt));moving=true}
    else{e.state='idle';e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.12*dt)}
   }else{e.wanderT-=dt;
-   if(e.wanderT<=0){e.wanderT=rand(2.5,5.5);e.target.copy(e.home).add(V3(rand(-6,6),0,rand(-6,6)))}
+   if(e.wanderT<=0){e.wanderT=rand(2.5,5.5);e.target.copy(e.home).add(V3(rand(-6,6),0,rand(-6,6)));
+    if(inSafeZone(e.target)||inQuestRoute(e.target))e.target.copy(e.home)}
    if(e.pos.distanceTo(e.target)>1){faceToward(e,e.target,dt,4);
     e.pos.add(V3(Math.sin(e.ry),0,Math.cos(e.ry)).multiplyScalar(e.k.speed*.32*dt));moving=true}}
   if(!e.dead&&player.deadT<=0){const minD=e.k.boss?3.4:e.k.elite?2.7:2.05,dx=e.pos.x-player.pos.x,dz=e.pos.z-player.pos.z,d=Math.hypot(dx,dz);
@@ -2412,6 +2635,10 @@ function updateMonster(e,dt){
   if(!e.dead)for(const o of monsters){if(o===e||o.dead)continue;const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d=Math.hypot(dx,dz),minD=(e.k.boss||o.k.boss)?4.2:2.3;
    if(d>0.001&&d<minD){e.pos.x+=dx/d*(minD-d)*.5;e.pos.z+=dz/d*(minD-d)*.5}}
   collide(e.pos,e.k.boss?1.7:.85);
+  if(!e.k.boss&&!inDungeonLike()&&inSafeZone(e.pos)){let dx=e.pos.x-SAFE_ZONE.x,dz=e.pos.z-SAFE_ZONE.z;
+   let d=Math.hypot(dx,dz);if(d<.01){dx=0;dz=-1;d=1}
+   e.pos.x=SAFE_ZONE.x+dx/d*(SAFE_ZONE.r+.6);e.pos.z=SAFE_ZONE.z+dz/d*(SAFE_ZONE.r+.6);
+   if(e.state==='chase')e.state='return'}
   e.phase+=dt*(moving?e.k.speed*1.55:1);
   if(dist<Q.anim){ // invisible/far monsters skip skeletal animation
    if(e.k.humanoid)animHumanoid(m,e,dt,moving);
@@ -2447,6 +2674,9 @@ function drawMinimap(){mm.clearRect(0,0,236,184);mm.fillStyle='#2a3324';mm.fillR
  const px=x=>118+x*1.85,pz=z=>92+z*1.85;
  for(const e of monsters){if(e.dead)continue;mm.fillStyle=e.k.boss?'#ffd76a':'#ff4a2e';
   mm.beginPath();mm.arc(px(e.pos.x),pz(e.pos.z),e.k.boss?6:4,0,7);mm.fill()}
+ if(navActive){mm.fillStyle='#7dffb0';
+  for(const pt of navPath){mm.beginPath();mm.arc(px(pt.x),pz(pt.z),2.6,0,7);mm.fill()}
+  if(navGoal){mm.fillStyle='#ffe14d';mm.beginPath();mm.arc(px(navGoal.x),pz(navGoal.z),6,0,7);mm.fill()}}
  mm.fillStyle='#5ce88a';mm.beginPath();mm.arc(px(player.pos.x),pz(player.pos.z),5.5,0,7);mm.fill();
  mm.strokeStyle='#fff';mm.lineWidth=2;mm.stroke()}
 let last=performance.now(),flameAcc=0,mmAcc=0,hudAcc=1;
@@ -2465,11 +2695,13 @@ function loop(now){requestAnimationFrame(loop);
     applyQuality(qName==='high'?'mid':'low',false,true);
     tip(`帧率偏低，已自动切到${Q.label}画质保流畅（点左上画质可手动改）`,3600)}}
   else lowFpsT=0}
- perfTick();processBuildQueue();
+ perfTick();processBuildQueue();if(respawnBudgetT>0)respawnBudgetT-=dt;
  // player movement (camera-relative: screen up = -z)
  let mx=joyVec.x,mz=joyVec.y;
  if(keys.KeyA||keys.ArrowLeft)mx-=1;if(keys.KeyD||keys.ArrowRight)mx+=1;
  if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;
+ if(navActive&&Math.hypot(mx,mz)>.3)stopNav('手动移动，导航取消');
+ else if(navActive){const nv=updateNav(dt);if(nv){mx=nv.x;mz=nv.y}}
  const mag=Math.hypot(mx,mz);player.moving=mag>.14&&player.deadT<=0;
  if(player.moving){mx/=Math.max(1,mag);mz/=Math.max(1,mag);
   const want=Math.atan2(mx,mz);let d=want-player.ry;
@@ -2492,7 +2724,10 @@ function loop(now){requestAnimationFrame(loop);
  player.hp=Math.min(player.maxHp,player.hp+dt*90);
  animHumanoid(player.mesh,player,dt,player.moving);
  if(dashT>0){player.mesh.hips.rotation.x=.42;player.mesh.torso.rotation.x=.5}
- player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+(S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
+ if(player.airborne){player.jumpY+=player.jumpV*dt;player.jumpV-=17.5*dt;
+  if(player.jumpY<=0){player.jumpY=0;player.airborne=false;player.jumpV=0;
+   burst(player.pos.clone().setY(.25),26,0xd8c9a0,3,2.4,.5,.9);sfx('land');shake=Math.min(1,shake+.07)}}
+ player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+player.jumpY+(S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
  player.mesh.root.rotation.y=player.ry;
  if(player.deadT>0)player.mesh.root.rotation.x=-clamp(1-player.deadT/2.2,0,1)*Math.PI/2.15;
  for(const e of monsters)updateMonster(e,dt*(e.slowT>0?.45:1));
@@ -2512,6 +2747,7 @@ function loop(now){requestAnimationFrame(loop);
   n.mesh.root.rotation.y=n.ry;
   animHumanoid(n.mesh,{phase:n.phase,atkT:0,hitT:0,deadT:0},dt,mv)}
  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;comboEl.style.opacity=0}}
+ if(comboWindowT>0){comboWindowT-=dt;if(comboWindowT<=0)comboStage=0}
  playerRing.position.set(player.pos.x,.07,player.pos.z);
  playerRing.material.opacity=.6+Math.sin(now/280)*.25;
  playerRing.scale.setScalar(1+Math.sin(now/280)*.06);
@@ -2543,6 +2779,7 @@ function loop(now){requestAnimationFrame(loop);
   hpEl.style.width=(player.hp/player.maxHp*100)+'%';hpTxt.textContent=`${Math.ceil(player.hp).toLocaleString()} / ${player.maxHp.toLocaleString()}`;
   mpEl.style.width=(player.mp/player.maxMp*100)+'%';mpTxt.textContent=`${Math.floor(player.mp)} / ${player.maxMp}`;
   orbHpEl.textContent=(player.hp/10000).toFixed(1)+'W';
+  document.getElementById('safeTag').style.display=inSafeZone(player.pos)&&!inDungeonLike()?'block':'none';
   orbMpEl.textContent=Math.floor(player.mp);
   if(bossAwake&&!boss.dead){bossEl.style.width=(boss.hp/boss.maxHp*100)+'%';
    bossTxt.textContent=`${Math.ceil(boss.hp).toLocaleString()} / ${boss.maxHp.toLocaleString()}`}
@@ -2554,5 +2791,5 @@ function loop(now){requestAnimationFrame(loop);
  renderer.render(scene,camera)}
 requestAnimationFrame(loop);
 drawMinimap();perfTick(true);
-setTimeout(()=>tip(`摇杆移动 · 攻击键挥剑 · 先清 10 只妖兽（${Q.label}画质，左上可切换）`,4200),600);
+setTimeout(()=>tip(`广场是安全区 · 点右上主线自动寻路 · 连点攻击打四段连招唰刷锵轰（${Q.label}画质）`,5200),600);
 </script></body></html>
