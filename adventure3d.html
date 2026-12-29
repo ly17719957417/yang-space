@@ -176,6 +176,31 @@
     #status{width:46vw;padding:8px 10px}#wallet{gap:8px;font-size:12px}
     .controls{display:none} body.touch .controls{display:grid;grid-template-columns:1fr 1fr}
   }
+
+  /* 存档面板 */
+  #savePanel{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(3,14,20,.72)}
+  #savePanel.hidden{display:none}
+  .svCard{width:min(640px,96vw);max-height:92vh;overflow-y:auto;padding:22px;border-radius:20px;
+    background:rgba(10,32,42,.97);border:1px solid var(--line);text-align:left;color:var(--ink)}
+  .svCard h2{font-size:26px;letter-spacing:4px;text-align:center}
+  .svHint{margin:8px 0 14px;font-size:13px;color:var(--dim);text-align:center;line-height:1.6}
+  .svRow{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;
+    border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.05)}
+  .svInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .svInfo b{font-size:16px}.svInfo span{font-size:13px;line-height:1.5}
+  .svInfo small{font-size:12px;color:var(--dim)}
+  .svBtns{display:flex;gap:8px;flex-shrink:0}
+  .svBtn{padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+  .svBtn:active{transform:scale(.95)}
+  .svBtn:disabled{opacity:.35;cursor:default}
+  .svBtn.danger{color:#ff9aa5}
+  .svClose{display:block;margin:6px auto 0}
+  .saveRowBtns{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .saveRowBtns .ghostBtn{margin-top:22px}
+  @media (max-width:640px){.svRow{flex-direction:column;align-items:stretch}
+    .svBtns{justify-content:flex-end}.saveRowBtns .ghostBtn{margin-top:12px}}
 </style>
 </head>
 <body>
@@ -200,6 +225,7 @@
   <div id="sysBtns">
     <button class="sysBtn" id="btnPotion" title="喝药水 (H)">🧪</button>
     <button class="sysBtn" id="btnSound" title="声音">🔊</button>
+    <button class="sysBtn" id="btnSaveHud" title="存档">💾</button>
     <button class="sysBtn" id="btnPause" title="暂停 (Esc)">⏸</button>
   </div>
 </div>
@@ -227,6 +253,10 @@
   <div class="chips"><span class="chip">🌲 幽暗森林</span><span class="chip">🏔️ 雪山之巅</span><span class="chip">🏜️ 烈日沙漠</span>
     <span class="chip">🏛️ 古代遗迹</span><span class="chip">🌆 未来城市</span><span class="chip">🕳️ 深渊地下城</span></div>
   <button class="bigBtn" id="btnStart">开始冒险</button>
+  <div class="saveRowBtns">
+    <button class="bigBtn" id="btnContinue" style="display:none">▶ 继续游戏</button>
+    <button class="ghostBtn" id="btnSavesStart">💾 存档</button>
+  </div>
   <button class="ghostBtn" id="btnInstall" style="display:none">📲 安装成程序（添加到主屏幕）</button>
   <div id="installTip" style="display:none;margin-top:10px;font-size:12.5px;color:var(--dim);line-height:1.6">iPhone：Safari 打开本页 → 点分享按钮 → 添加到主屏幕<br>装好后从桌面图标打开，就是全屏横屏程序</div>
   <div class="qualityRow">画质
@@ -243,6 +273,7 @@
   <div class="kicker">休 息 中</div><h1 class="title" style="font-size:52px">暂停</h1>
   <div class="subtitle" id="pauseStats"></div>
   <button class="bigBtn" id="btnResume">继续冒险</button>
+  <button class="ghostBtn" id="btnSavesPause">💾 存档 / 读取存档</button>
   <button class="ghostBtn" id="btnRestart1">重新开始</button>
   <button class="ghostBtn" onclick="location.href='index.html'">回到洋的空间</button>
 </div>
@@ -265,7 +296,17 @@
     <div class="glass"><div class="v" id="winChest">0/5</div><div class="k">隐藏宝箱</div></div>
   </div>
   <button class="bigBtn" id="btnRestart2">再玩一次</button>
+  <button class="ghostBtn" id="btnSavesWin">💾 存档</button>
   <button class="ghostBtn" onclick="location.href='index.html'">回到洋的空间</button>
+</div>
+
+<div id="savePanel" class="hidden">
+  <div class="svCard">
+    <h2>💾 存档</h2>
+    <div class="svHint" id="saveHint"></div>
+    <div id="saveList"></div>
+    <button class="ghostBtn svClose" id="btnSaveClose">关闭</button>
+  </div>
 </div>
 
 <div id="loading">正在打开星渊大陆…</div>
@@ -918,7 +959,7 @@ function gainXP(n){player.xp+=n;while(player.xp>=player.level*90){player.xp-=pla
     shockRing(player.pos.x,player.pos.y,player.pos.z,0xffd166,5,.8);
     toast('⭐ 升级！Lv.'+player.level,player.level===2?'解锁技能【旋风斩】按 Q / 技能键释放':
       player.level===3?'解锁大招【流星雨】按 R / 大招键释放':'生命上限提升，状态全满');
-    if(player.level>=3)achieve('lv3','初露锋芒','达到 3 级并解锁大招')}}
+    if(player.level>=3)achieve('lv3','初露锋芒','达到 3 级并解锁大招');saveAuto()}}
 function damageEnemy(e,dmg,crit=false,kx=0,kz=0){if(e.dead)return;
   e.hp-=dmg;e.flash=.14;e.aggro=true;e.vx+=kx;e.vz+=kz;sfx.hit();
   burst(e.pos.x,e.pos.y+1.4,e.pos.z,crit?0xffd166:0xff8f6b,crit?22:11,4.5,4,.55);
@@ -938,7 +979,7 @@ function killEnemy(e){e.dead=true;state.kills++;scene.remove(e.g);
   if(e.type==='boss'){state.shake=1;sfx.boom();setTimeout(winGame,1600);return}
   if(state.phase==='fight'&&enemies.every(x=>x.dead)){
     if(state.stage<5){state.phase='collect';beacons[state.stage].cry.visible=true;
-      toast('💎 守护者已击败','触碰发光的水晶，把它带走');sfx.crystal()}
+      toast('💎 守护者已击败','触碰发光的水晶，把它带走');sfx.crystal();saveAuto()}
     updateHUD()}}
 function hurtPlayer(dmg,fromX,fromZ){if(player.dodgeT>0||player.hurtCd>0||state.over)return;
   player.hp-=dmg;player.hurtCd=.55;state.shake=Math.max(state.shake,.32);sfx.hurt();
@@ -1004,7 +1045,7 @@ function openChest(c){c.opened=true;state.chests++;c.lid.rotation.x=-1.15;c.lid.
   toast('🎁 打开隐藏宝箱（'+state.chests+'/5）',msg,3200);
   achieve('chest','寻宝猎人','打开了第一个隐藏宝箱');
   if(state.chests>=5)achieve('chest5','宝箱大师','找齐全部 5 个隐藏宝箱');
-  updateHUD()}
+  updateHUD();saveAuto()}
 
 /* ---------- 任务流程 ---------- */
 function refreshBeacons(){beacons.forEach((b,i)=>{b.g.visible=(i===state.stage);
@@ -1030,7 +1071,7 @@ function collectCrystal(){const s=STAGES[state.stage];player.crystals++;sfx.crys
   if(state.stage===5)toast('💎 五颗水晶集齐！','地下城之门打开了，前往北方讨伐深渊魔龙',4200);
   else toast('💎 获得'+s.name+'水晶（'+player.crystals+'/5）',
     '生命恢复，药水+1。下一站：'+STAGES[state.stage].icon+' '+STAGES[state.stage].name,3600);
-  refreshBeacons();updateHUD()}
+  refreshBeacons();updateHUD();saveAuto()}
 function die(){if(state.over)return;state.over=true;sfx.boom();
   burst(player.pos.x,player.pos.y+1.5,player.pos.z,0xff5468,50,6,7,1.2);
   setTimeout(()=>$('deathScreen').classList.remove('hidden'),900)}
@@ -1041,7 +1082,7 @@ function respawn(){player.hp=player.maxHp;player.en=100;
   clearFoes();$('bossBar').style.display='none';
   if(state.phase==='fight')state.phase='travel';
   state.over=false;$('deathScreen').classList.add('hidden');
-  toast('✨ 星光重生','金币 -30，回到目标附近即可重新挑战');refreshBeacons();updateHUD()}
+  toast('✨ 星光重生','金币 -30，回到目标附近即可重新挑战');refreshBeacons();updateHUD();saveAuto()}
 function winGame(){if(state.over)return;state.over=true;state.playing=false;
   $('bossBar').style.display='none';sfx.level();
   const t=Math.floor(state.time);let best=0;
@@ -1053,7 +1094,8 @@ function winGame(){if(state.over)return;state.over=true;state.playing=false;
   $('winChest').textContent=state.chests+'/5';
   achieve('win','屠龙骑士','讨伐了深渊魔龙扎克');
   $('winScreen').classList.remove('hidden')}
-function togglePause(){if(!state.playing||state.over)return;state.paused=!state.paused;
+function togglePause(){if(!$('savePanel').classList.contains('hidden')){closeSavePanel();return}
+  if(!state.playing||state.over)return;state.paused=!state.paused;
   $('pauseScreen').classList.toggle('hidden',!state.paused);
   if(state.paused){const t=Math.floor(state.time);
     $('pauseStats').textContent='Lv.'+player.level+' · 水晶 '+player.crystals+'/5 · 击杀 '+state.kills+
@@ -1338,18 +1380,159 @@ function loop(){requestAnimationFrame(loop);
     hudT-=dt;if(hudT<=0){hudT=.25;if(state.playing)updateHUD()}}
   updateCamera(rawDt);
   renderer.render(scene,camera)}
+/* ---------- 存档（localStorage：自动存档 + 3 个手动槽位） ---------- */
+const SAVE_PREFIX='xingyuan-save-'; /* 槽位：auto / 1 / 2 / 3 */
+const SAVE_SLOTS=['auto','1','2','3'];
+const svNum=(v,def)=>{const n=+v;return Number.isFinite(n)?n:def};
+function saveSnapshot(){
+  return {v:1,savedAt:Date.now(),
+    state:{time:state.time,stage:state.stage,phase:state.phase,kills:state.kills,
+      chests:state.chests,ach:[...state.ach],dayT:state.dayT,weather:state.weather},
+    player:{x:player.pos.x,z:player.pos.z,yaw:player.yaw,camYaw:camYaw,
+      hp:player.hp,maxHp:player.maxHp,en:player.en,xp:player.xp,level:player.level,
+      coins:player.coins,crystals:player.crystals,potions:player.potions,sword:player.sword,
+      respawnX:player.respawn.x,respawnZ:player.respawn.z},
+    chestsOpened:chests.map(c=>!!c.opened)};
+}
+function saveRead(slot){
+  try{const raw=localStorage.getItem(SAVE_PREFIX+slot);if(!raw)return null;
+    const d=JSON.parse(raw);return (d&&d.player&&d.state)?d:null}catch(e){return null}
+}
+function saveWrite(slot,silent){
+  if(!state.playing||state.over){
+    if(!silent)toast('现在不能存档','开始冒险之后才能保存进度',2200);return false}
+  try{localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(saveSnapshot()))}
+  catch(e){if(!silent)toast('💾 存档失败','浏览器不让存，可能是无痕模式',2600);return false}
+  refreshSaveButtons();
+  if(!silent)toast('💾 已存档',slot==='auto'?'自动存档已更新':'已存到存档 '+slot+'，下次点「继续游戏」接着玩',2200);
+  return true;
+}
+function saveAuto(){if(state.playing&&!state.over)saveWrite('auto',true)}
+function saveSummary(d){
+  const s=STAGES[clamp(d.state.stage|0,0,5)],t=Math.max(0,Math.floor(d.state.time||0));
+  return 'Lv.'+(d.player.level||1)+' · 💎水晶 '+(d.player.crystals||0)+'/5 · '+(s?s.icon+s.name:'')+
+    ' · 🪙'+(d.player.coins||0)+' · 🎁宝箱 '+(d.state.chests||0)+'/5 · 用时 '+
+    Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
+function saveTimeText(ts){if(!ts)return '';const d=new Date(ts),p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function applySave(d){
+  const ps=d.player,ss=d.state;
+  state.time=Math.max(0,svNum(ss.time,0));
+  state.stage=clamp(ss.stage|0,0,5);
+  /* 战斗中的怪物不存档：读档回到赶路阶段，走近目标会重新开打；
+     已经打完、只差拿水晶的进度（collect）保留。 */
+  state.phase=(ss.phase==='collect'&&state.stage<5)?'collect':'travel';
+  state.kills=ss.kills|0;state.chests=ss.chests|0;
+  state.ach=new Set(Array.isArray(ss.ach)?ss.ach:[]);
+  if(typeof ss.dayT==='number')state.dayT=ss.dayT;
+  if(ss.weather)state.weather=ss.weather;
+  player.level=Math.max(1,ps.level|0);player.xp=Math.max(0,svNum(ps.xp,0));
+  player.maxHp=Math.max(100,svNum(ps.maxHp,100));
+  player.hp=clamp(svNum(ps.hp,player.maxHp),1,player.maxHp); /* 至少 1 血，避免读档即死 */
+  player.en=clamp(svNum(ps.en,100),0,100);
+  player.coins=ps.coins|0;player.crystals=clamp(ps.crystals|0,0,5);
+  player.potions=Math.max(0,ps.potions|0);player.sword=Math.max(1,svNum(ps.sword,1));
+  player.pos.set(clamp(svNum(ps.x,0),-121,121),0,clamp(svNum(ps.z,88),-121,121));
+  player.pos.y=heightAt(player.pos.x,player.pos.z);
+  player.vel.set(0,0,0);player.yaw=svNum(ps.yaw,Math.PI);camYaw=svNum(ps.camYaw,0);
+  player.respawn.set(svNum(ps.respawnX,0),0,svNum(ps.respawnZ,88));
+  player.atkT=player.atkCd=player.dodgeT=player.dodgeCd=player.skillCd=player.ultCd=player.hurtCd=0;
+  player.onGround=true;
+  chests.forEach((c,i)=>{const opened=!!(d.chestsOpened&&d.chestsOpened[i]);
+    c.opened=opened;c.lid.rotation.x=opened?-1.15:0;c.lid.position.z=opened?-.55:-.1});
+  clearFoes();
+  for(const mt of meteors)if(mt.m)scene.remove(mt.m);meteors.length=0;
+  for(const sm of slamMarks)scene.remove(sm.m);slamMarks.length=0;
+  $('bossBar').style.display='none';
+  state.over=false;state.paused=false;
+  refreshBeacons();updateHUD();drawMinimap();
+}
+function loadSave(slot){
+  const d=saveRead(slot);
+  if(!d){toast('没有这个存档','先玩一会儿，游戏会自动存档',2200);return}
+  savePanelResume=false;
+  applySave(d);
+  closeSavePanel();
+  startGame(true);
+  toast('📂 已读取存档',saveSummary(d),3400);
+}
+function continueGame(){
+  let slot=saveRead('auto')?'auto':null;
+  if(!slot){let best=0;for(const s of['1','2','3']){const d=saveRead(s);
+    if(d&&(d.savedAt||0)>best){best=d.savedAt||0;slot=s}}}
+  if(slot)loadSave(slot);else openSavePanel();
+}
+function refreshSaveButtons(){
+  const btn=$('btnContinue');
+  if(btn)btn.style.display=SAVE_SLOTS.some(s=>saveRead(s))?'':'none';
+}
+let savePanelResume=false;
+function renderSavePanel(){
+  const wrap=$('saveList');wrap.innerHTML='';
+  const canSave=state.playing&&!state.over;
+  SAVE_SLOTS.forEach(slot=>{
+    const d=saveRead(slot);
+    const row=document.createElement('div');row.className='svRow';
+    const info=document.createElement('div');info.className='svInfo';
+    info.innerHTML='<b>'+(slot==='auto'?'🔄 自动存档':'💾 存档 '+slot)+'</b>'+
+      (d?'<span>'+saveSummary(d)+'</span><small>'+saveTimeText(d.savedAt)+' 保存</small>'
+        :'<span>空的，还没有存档</span>');
+    row.appendChild(info);
+    const btns=document.createElement('div');btns.className='svBtns';
+    const mk=(label,fn,disabled,danger)=>{const b=document.createElement('button');
+      b.textContent=label;b.className='svBtn'+(danger?' danger':'');b.disabled=!!disabled;
+      b.onclick=fn;btns.appendChild(b)};
+    mk('读取',()=>loadSave(slot),!d);
+    if(slot!=='auto')mk('保存',()=>{if(saveWrite(slot))renderSavePanel()},!canSave);
+    mk('删除',()=>{if(confirm('确定删除这个存档吗？删了就找不回来了。')){
+      try{localStorage.removeItem(SAVE_PREFIX+slot)}catch(e){}
+      refreshSaveButtons();renderSavePanel()}},!d,true);
+    row.appendChild(btns);wrap.appendChild(row);
+  });
+  $('saveHint').textContent=canSave
+    ?'点「保存」会覆盖那个槽位原来的进度。自动存档每 15 秒、拿到水晶、开宝箱、升级时自动更新。'
+    :'现在不能保存（还没开始或已经结束）。有存档就点「读取」接着玩，开始冒险后就能手动保存。';
+}
+function openSavePanel(){
+  savePanelResume=state.playing&&!state.paused&&!state.over;
+  if(savePanelResume)state.paused=true;
+  renderSavePanel();
+  $('savePanel').classList.remove('hidden');
+}
+function closeSavePanel(){
+  $('savePanel').classList.add('hidden');
+  if(savePanelResume&&state.playing&&!state.over)state.paused=false;
+  savePanelResume=false;
+}
+$('btnContinue').onclick=continueGame;
+$('btnSavesStart').onclick=openSavePanel;
+$('btnSavesPause').onclick=openSavePanel;
+$('btnSavesWin').onclick=openSavePanel;
+$('btnSaveHud').onclick=openSavePanel;
+$('btnSaveClose').onclick=closeSavePanel;
+$('savePanel').addEventListener('click',e=>{if(e.target.id==='savePanel')closeSavePanel()});
+setInterval(saveAuto,15000);
+addEventListener('pagehide',saveAuto);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveAuto()});
+refreshSaveButtons();
+
 /* ---------- 开始 / 重开 ---------- */
 document.querySelectorAll('.qBtn').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.qBtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   setQuality(b.dataset.q);audio();tone(660,.12,'sine',.07)});
-function startGame(){audio();startBgm();
+function startGame(fromSave){
+  if(fromSave!==true&&!state.playing&&saveRead('auto')&&
+    !confirm('开始新冒险会覆盖自动存档（3 个手动存档不受影响）。\n想接着上次玩，点「继续游戏」。确定开始新的吗？'))return;
+  audio();startBgm();
   $('startScreen').classList.add('hidden');$('winScreen').classList.add('hidden');
   $('pauseScreen').classList.add('hidden');$('deathScreen').classList.add('hidden');
   state.playing=true;state.paused=false;state.over=false;document.body.classList.add('playing');
-  camYaw=0;camera.position.set(player.pos.x,player.pos.y+7,player.pos.z+13);
+  if(fromSave!==true)camYaw=0;
+  camera.position.set(player.pos.x,player.pos.y+7,player.pos.z+13);
   refreshBeacons();updateHUD();drawMinimap();
-  toast('🌟 欢迎来到星渊大陆','跟随金色箭头与光柱，前往幽暗森林拿第一颗水晶',4200);
-  sfx.crystal()}
+  if(fromSave!==true)toast('🌟 欢迎来到星渊大陆','跟随金色箭头与光柱，前往幽暗森林拿第一颗水晶',4200);
+  saveAuto();sfx.crystal()}
 $('btnStart').onclick=startGame;
 $('btnResume').onclick=()=>togglePause();
 $('btnRespawn').onclick=respawn;

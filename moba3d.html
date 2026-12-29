@@ -189,6 +189,31 @@
     #joyBase{width:104px;height:104px}
     .panel{padding:16px}
   }
+
+  /* 存档面板 */
+  #savePanel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(5,18,22,.78)}
+  #savePanel.hidden{display:none!important}
+  .svCard{width:min(640px,96vw);max-height:92vh;overflow-y:auto;padding:22px;border-radius:20px;
+    background:rgba(9,34,38,.97);border:1px solid var(--line);text-align:left;color:var(--ink)}
+  .svCard h2{font-size:26px;letter-spacing:4px;text-align:center;color:var(--gold)}
+  .svHint{margin:8px 0 14px;font-size:13px;color:var(--dim);text-align:center;line-height:1.6}
+  .svRow{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;
+    border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.05)}
+  .svInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .svInfo b{font-size:16px}.svInfo span{font-size:13px;line-height:1.5}
+  .svInfo small{font-size:12px;color:var(--dim)}
+  .svBtns{display:flex;gap:8px;flex-shrink:0}
+  .svBtn{padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+  .svBtn:active{transform:scale(.95)}
+  .svBtn:disabled{opacity:.35;cursor:default}
+  .svBtn.danger{color:#ff9aa5}
+  .svClose{display:block;margin:6px auto 0}
+  .saveRowBtns{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .saveRowBtns .ghostBtn{margin-top:18px}
+  @media (max-width:640px){.svRow{flex-direction:column;align-items:stretch}
+    .svBtns{justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -204,6 +229,7 @@
 </div>
 <div class="hud" id="topBtns">
   <button class="iconBtn" id="muteBtn" title="声音">🔊</button>
+  <button class="iconBtn" id="btnSaveHud" title="存档">💾</button>
   <button class="iconBtn" id="pauseBtn" title="暂停">⏸</button>
 </div>
 <div class="hud" id="feed"></div>
@@ -255,6 +281,10 @@
     推掉任意一路两座塔后攻破敌方水晶获胜。选一位英雄出战：</p>
     <div id="heroCards"></div>
     <button class="bigBtn" id="startBtn">开始战斗</button>
+    <div class="saveRowBtns">
+      <button class="bigBtn" id="btnContinue" style="display:none">▶ 继续游戏</button>
+      <button class="ghostBtn" id="btnSavesStart">💾 存档</button>
+    </div>
     <p class="sub" style="margin-top:14px">
       手机：左摇杆移动 · 右下普攻/技能（按住拖动瞄准，松手释放）· 横屏玩<br>
       电脑：WASD 移动 · J/鼠标左键普攻 · K/L/U 技能 · R 大招 · Shift 闪避 · B 回城 · H 药水
@@ -268,6 +298,7 @@
     <p class="sub">操作：摇杆/WASD 移动，普攻三段连招，技能按住拖动瞄准。<br>
     击杀小兵野怪得金币经验，🛒 强化买装备，血少回城补给。</p>
     <button class="bigBtn" id="resumeBtn">继续战斗</button><br>
+    <button class="ghostBtn" id="btnSavesPause">💾 存档 / 读取存档</button><br>
     <button class="ghostBtn" id="restartBtn1">重新开始</button>
   </div>
 </div>
@@ -277,7 +308,17 @@
     <h1 id="endTitle">胜利</h1>
     <p class="sub" id="endSub"></p>
     <div id="endStats"></div>
-    <button class="bigBtn" id="restartBtn2">再来一局</button>
+    <button class="bigBtn" id="restartBtn2">再来一局</button><br>
+    <button class="ghostBtn" id="btnSavesEnd">💾 存档</button>
+  </div>
+</div>
+
+<div id="savePanel" class="hidden">
+  <div class="svCard">
+    <h2>💾 存档</h2>
+    <div class="svHint" id="saveHint"></div>
+    <div id="saveList"></div>
+    <button class="ghostBtn svClose" id="btnSaveClose">关闭</button>
   </div>
 </div>
 
@@ -1205,7 +1246,7 @@ function gainXp(u,amount){
     spawnParticles(u.group.position.x,1.2,u.group.position.z,42,0xffd76a,
       {speed:2.6,up:5.5,life:0.9,size:2.0});
     shockwave(u.group.position.x,u.group.position.z,0xffd76a,3.2,0.6);
-    if(u.isPlayer){ AudioSys.level(); banner('升级 Lv.'+u.level,'#ffe9a8'); }
+    if(u.isPlayer){ AudioSys.level(); banner('升级 Lv.'+u.level,'#ffe9a8'); saveAuto(); }
     if(u.level===4&&u.isPlayer) feed('🌩️ 大招已解锁！');
   }
 }
@@ -1283,6 +1324,7 @@ function killUnit(src,tgt){
     }else feed('💀 <b>'+tgt.name+'</b> 被击倒');
     if(tgt.isPlayer){ AudioSys.death(); banner('你被击倒','#ff5a4e');
       $('respawn').style.display='grid'; }
+    saveAuto();
   }else if(tgt.kind==='minion'){
     if(killerHero){ const gold=tgt.minionKind==='cannon'?95:tgt.minionKind==='ranged'?52:45;
       killerHero.gold+=gold;
@@ -1304,6 +1346,7 @@ function killUnit(src,tgt){
     banner((tgt.team===1?'敌方':'我方')+'防御塔被摧毁',tgt.team===1?'#8be9ff':'#ff9a8a');
     feed('🗼 '+tgt.name+' 被摧毁，全队 +150金币');
     if(tgt.rangeRing) tgt.rangeRing.visible=false;
+    saveAuto();
   }else if(tgt.kind==='base'){
     AudioSys.boom(); G.shake=1.1;
     endMatch(1-tgt.team);
@@ -2195,6 +2238,7 @@ $('btnShop').addEventListener('click',()=>{
   AudioSys.coin();
   banner(it.icon+' '+it.name,'#ffe9a8');
   feed('🛒 购买 '+it.icon+'<b>'+it.name+'</b>');
+  saveAuto();
 });
 
 /* ================= HUD / 小地图 ================= */
@@ -2309,16 +2353,19 @@ function setupMatch(){
   camera.position.copy(G.camPos);
   $('respawn').style.display='none';
 }
-function startMatch(){
+function startMatch(fromSave){
+  if(fromSave!==true&&G.state==='menu'&&saveRead('auto')&&
+    !confirm('开始新对局会覆盖自动存档（3 个手动存档不受影响）。\n想接着上次打，点「继续游戏」。确定开始新的吗？'))return;
   AudioSys.init();
   if(AudioSys.ctx&&AudioSys.ctx.state==='suspended') AudioSys.ctx.resume();
-  setupMatch();
+  if(fromSave!==true)setupMatch();
   G.state='playing';
   $('startScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden');
   $('pauseScreen').classList.add('hidden');
-  banner('战斗开始','#ffe9a8');
-  feed('🎯 你走中路：补兵升级，4级学大招，推塔破水晶！');
+  banner(fromSave===true?'继续战斗':'战斗开始','#ffe9a8');
+  saveAuto();
+  if(fromSave!==true)feed('🎯 你走中路：补兵升级，4级学大招，推塔破水晶！');
   try{
     const el=document.documentElement;
     if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches){
@@ -2346,12 +2393,229 @@ function endMatch(winner){
   setTimeout(()=>$('endScreen').classList.remove('hidden'),1600);
 }
 function togglePause(force){
+  if(!$('savePanel').classList.contains('hidden')){ closeSavePanel(); return; }
   if(G.state==='playing'&&(force===true||force===undefined)){
     G.state='paused'; $('pauseScreen').classList.remove('hidden');
   }else if(G.state==='paused'&&force!==true){
     G.state='playing'; $('pauseScreen').classList.add('hidden');
   }
 }
+/* ================= 存档（localStorage：自动存档 + 3 个手动槽位） ================= */
+const SAVE_PREFIX='yunque-save-'; /* 槽位：auto / 1 / 2 / 3 */
+const SAVE_SLOTS=['auto','1','2','3'];
+const svNum=(v,def)=>{const n=+v;return Number.isFinite(n)?n:def};
+function saveSnapshot(){
+  return {v:1,savedAt:Date.now(),selectedCls:G.selectedCls,
+    g:{time:G.time,kills:G.kills.slice(),towersDown:G.towersDown.slice(),
+      waveNum:G.waveNum,waveT:G.waveT,firstBlood:G.firstBlood},
+    potionCd:potionCd,
+    heroes:G.heroes.map(h=>({cls:h.cls,team:h.team,name:h.name,lane:h.lane,
+      isPlayer:!!h.isPlayer,level:h.level,xp:h.xp,gold:h.gold,itemIdx:h.itemIdx,
+      hp:h.hp,mp:h.mp,kills:h.kills,deaths:h.deaths,assists:h.assists,
+      alive:h.alive,respawnT:h.respawnT,buffDmgT:h.buffDmgT,buffMpT:h.buffMpT,
+      skillCds:h.skillCds.slice(),
+      x:h.group.position.x,z:h.group.position.z,facing:h.facing})),
+    towers:G.units.filter(u=>u.kind==='tower').map(u=>(
+      {team:u.team,lane:u.lane,order:u.order,hp:u.hp,alive:u.alive})),
+    bases:G.units.filter(u=>u.kind==='base').map(u=>(
+      {team:u.team,hp:u.hp,alive:u.alive})),
+    monsters:CAMPS.map(c=>{const u=c.unit;return u?
+      {hp:u.hp,alive:u.alive,respawnT:u.respawnT}:{hp:c.hp,alive:true,respawnT:0}}),
+    minions:G.units.filter(u=>u.kind==='minion'&&u.alive).slice(0,80).map(u=>(
+      {team:u.team,lane:u.lane,minionKind:u.minionKind,hp:u.hp,maxHp:u.maxHp,
+       x:u.group.position.x,z:u.group.position.z}))};
+}
+function saveRead(slot){
+  try{const raw=localStorage.getItem(SAVE_PREFIX+slot);if(!raw)return null;
+    const d=JSON.parse(raw);
+    return (d&&d.g&&Array.isArray(d.heroes)&&d.heroes.length)?d:null}catch(e){return null}
+}
+function saveCanWrite(){return (G.state==='playing'||G.state==='paused')&&!!G.player}
+function saveWrite(slot,silent){
+  if(!saveCanWrite()){
+    if(!silent)feed('💾 现在不能存档，开始战斗之后才能保存');return false}
+  try{localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(saveSnapshot()))}
+  catch(e){if(!silent)feed('💾 存档失败，浏览器不让存（可能是无痕模式）');return false}
+  refreshSaveButtons();
+  if(!silent){banner('💾 已存档','#ffe9a8');
+    feed(slot==='auto'?'自动存档已更新':'已存到存档 '+slot+'，下次点「继续游戏」接着打')}
+  return true;
+}
+function saveAuto(){if(G.state==='playing')saveWrite('auto',true)}
+function saveSummary(d){
+  const me=d.heroes.find(h=>h.isPlayer)||d.heroes[0]||{};
+  const cls=CLASSES[me.cls];
+  return (cls?cls.face+cls.name:(me.name||'英雄'))+' Lv.'+(me.level||1)+
+    ' · 对局 '+PURE.fmtTime(d.g.time||0)+
+    ' · 击杀 '+((d.g.kills||[])[0]||0)+':'+((d.g.kills||[])[1]||0)+
+    ' · 推塔 '+((d.g.towersDown||[])[0]||0)+':'+((d.g.towersDown||[])[1]||0)+
+    ' · 🪙'+Math.floor(me.gold||0)+' · 装备 '+(me.itemIdx||0)+' 件';
+}
+function saveTimeText(ts){if(!ts)return '';const d=new Date(ts),p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function applySave(d){
+  G.selectedCls=CLASSES[d.selectedCls]?d.selectedCls:'blade';
+  setupMatch(); /* 先按存档英雄重建一局，再把状态逐项盖回去 */
+  G.time=Math.max(0,svNum(d.g.time,0));
+  G.kills=[(d.g.kills||[])[0]|0,(d.g.kills||[])[1]|0];
+  G.towersDown=[(d.g.towersDown||[])[0]|0,(d.g.towersDown||[])[1]|0];
+  G.waveNum=d.g.waveNum|0;
+  G.waveT=PURE.clamp(svNum(d.g.waveT,10),0.5,24);
+  G.firstBlood=!!d.g.firstBlood;
+  G.combo=0;G.multiKill=0;G.shake=0;G.slowT=0;G.cineT=0;
+  potionCd=PURE.clamp(svNum(d.potionCd,0),0,18);
+  /* 英雄：等级/经验/金币/装备/血蓝/战绩/位置/存活与复活倒计时/buff/技能冷却 */
+  d.heroes.forEach((s,i)=>{
+    const h=s.isPlayer?G.player:
+      (G.heroes.find(x=>x.team===s.team&&x.name===s.name)||G.heroes[i]);
+    if(!h)return;
+    h.level=PURE.clamp(s.level|0,1,15);h.xp=Math.max(0,svNum(s.xp,0));
+    h.gold=Math.max(0,svNum(s.gold,0));
+    h.itemIdx=PURE.clamp(s.itemIdx|0,0,ITEMS.length);
+    recalcHero(h);
+    h.mp=PURE.clamp(svNum(s.mp,h.maxMp),0,h.maxMp);
+    h.kills=s.kills|0;h.deaths=s.deaths|0;h.assists=s.assists|0;
+    h.buffDmgT=Math.max(0,svNum(s.buffDmgT,0));
+    h.buffMpT=Math.max(0,svNum(s.buffMpT,0));
+    h.skillCds=[0,1,2,3].map(k=>Math.max(0,svNum((s.skillCds||[])[k],0)));
+    h.group.position.set(PURE.clamp(svNum(s.x,0),-MAP_R,MAP_R),0,
+      PURE.clamp(svNum(s.z,0),-MAP_R,MAP_R));
+    h.facing=svNum(s.facing,h.facing);h.group.rotation.y=h.facing;
+    h.target=null;h.aggro=null;h.stun=0;h.dash=null;h.recallT=0;h.shield=0;
+    h.vx=h.vz=h.vy=0;h.yOff=0;h.anim={type:'idle',t:0,dur:0.4,combo:0,hitDone:true,target:null};
+    if(s.alive===false||!(s.hp>0)){
+      h.alive=false;h.hp=0;h.deadT=0;
+      h.respawnT=Math.max(0.5,svNum(s.respawnT,PURE.respawnTime(h.level)));
+      h.group.visible=true;h.model.body.rotation.x=-Math.PI/2;
+    }else{
+      h.alive=true;h.hp=PURE.clamp(svNum(s.hp,h.maxHp),1,h.maxHp);h.respawnT=0;
+      h.group.visible=true;h.model.body.rotation.x=0;
+    }
+    h.hpShown=-1;
+  });
+  /* 防御塔：血量与倒塌状态 */
+  (d.towers||[]).forEach(s=>{
+    const u=G.units.find(x=>x.kind==='tower'&&x.team===s.team&&
+      x.lane===s.lane&&x.order===s.order);
+    if(!u)return;
+    if(s.alive===false||!(s.hp>0)){
+      u.alive=false;u.hp=0;u.deadT=0;
+      u.group.rotation.z=1.35;u.group.position.y=-3.4;
+      if(u.rangeRing)u.rangeRing.visible=false;
+    }else{
+      u.alive=true;u.hp=PURE.clamp(svNum(s.hp,u.maxHp),1,u.maxHp);
+      u.group.rotation.z=0;u.group.position.y=0;
+      if(u.rangeRing)u.rangeRing.visible=true;
+    }
+    u.hpShown=-1;
+  });
+  /* 水晶：血量（已结束的对局不会存档，这里保底 1 血避免读档即结束） */
+  (d.bases||[]).forEach(s=>{
+    const u=G.units.find(x=>x.kind==='base'&&x.team===s.team);
+    if(!u)return;
+    u.alive=true;u.hp=PURE.clamp(svNum(s.hp,u.maxHp),1,u.maxHp);u.hpShown=-1;
+  });
+  /* 野怪：血量/存活/复活倒计时，位置回营地 */
+  (d.monsters||[]).forEach((s,i)=>{
+    const c=CAMPS[i],u=c&&c.unit;if(!u)return;
+    u.group.position.set(c.x,0,c.z);u.aggro=null;u.target=null;
+    if(s.alive===false||!(s.hp>0)){
+      u.alive=false;u.hp=0;u.deadT=0;
+      u.respawnT=Math.max(0.5,svNum(s.respawnT,48));u.group.visible=false;
+    }else{
+      u.alive=true;u.hp=PURE.clamp(svNum(s.hp,u.maxHp),1,u.maxHp);
+      u.respawnT=0;u.group.visible=true;u.model.body.rotation.x=0;
+    }
+    u.hpShown=-1;
+  });
+  /* 小兵：按存档时的队伍/路线/种类/血量/位置重新生成 */
+  (d.minions||[]).slice(0,80).forEach(s=>{
+    const u=spawnMinion(s.team===1?1:0,PURE.clamp(s.lane|0,0,2),
+      ['melee','ranged','cannon'].includes(s.minionKind)?s.minionKind:'melee');
+    u.maxHp=Math.max(1,svNum(s.maxHp,u.maxHp));
+    u.hp=PURE.clamp(svNum(s.hp,u.maxHp),1,u.maxHp);
+    u.group.position.set(PURE.clamp(svNum(s.x,0),-MAP_R,MAP_R),0,
+      PURE.clamp(svNum(s.z,0),-MAP_R,MAP_R));
+    u.hpShown=-1;
+  });
+  /* 英雄选择卡的高亮同步到存档英雄 */
+  const wrap=$('heroCards');
+  if(wrap)Object.keys(CLASSES).forEach((key,i)=>{
+    if(wrap.children[i])wrap.children[i].classList.toggle('sel',key===G.selectedCls)});
+  refreshSkillButtons();
+  const p=G.player.group.position;
+  G.camPos.set(p.x,27,p.z+16.5);camera.position.copy(G.camPos);
+  $('respawn').style.display=G.player.alive?'none':'grid';
+}
+function loadSave(slot){
+  const d=saveRead(slot);
+  if(!d){feed('💾 没有这个存档，先打一局，游戏会自动存档');return}
+  savePanelResume=false;
+  applySave(d);
+  closeSavePanel();
+  startMatch(true);
+  banner('📂 已读取存档','#ffe9a8');
+  feed(saveSummary(d));
+}
+function continueGame(){
+  let slot=saveRead('auto')?'auto':null;
+  if(!slot){let best=0;for(const s of['1','2','3']){const d=saveRead(s);
+    if(d&&(d.savedAt||0)>best){best=d.savedAt||0;slot=s}}}
+  if(slot)loadSave(slot);else openSavePanel();
+}
+function refreshSaveButtons(){
+  const btn=$('btnContinue');
+  if(btn)btn.style.display=SAVE_SLOTS.some(s=>saveRead(s))?'':'none';
+}
+let savePanelResume=false;
+function renderSavePanel(){
+  const wrap=$('saveList');wrap.innerHTML='';
+  const canSave=saveCanWrite();
+  SAVE_SLOTS.forEach(slot=>{
+    const d=saveRead(slot);
+    const row=document.createElement('div');row.className='svRow';
+    const info=document.createElement('div');info.className='svInfo';
+    info.innerHTML='<b>'+(slot==='auto'?'🔄 自动存档':'💾 存档 '+slot)+'</b>'+
+      (d?'<span>'+saveSummary(d)+'</span><small>'+saveTimeText(d.savedAt)+' 保存</small>'
+        :'<span>空的，还没有存档</span>');
+    row.appendChild(info);
+    const btns=document.createElement('div');btns.className='svBtns';
+    const mk=(label,fn,disabled,danger)=>{const b=document.createElement('button');
+      b.textContent=label;b.className='svBtn'+(danger?' danger':'');b.disabled=!!disabled;
+      b.onclick=fn;btns.appendChild(b)};
+    mk('读取',()=>loadSave(slot),!d);
+    if(slot!=='auto')mk('保存',()=>{if(saveWrite(slot))renderSavePanel()},!canSave);
+    mk('删除',()=>{if(confirm('确定删除这个存档吗？删了就找不回来了。')){
+      try{localStorage.removeItem(SAVE_PREFIX+slot)}catch(e){}
+      refreshSaveButtons();renderSavePanel()}},!d,true);
+    row.appendChild(btns);wrap.appendChild(row);
+  });
+  $('saveHint').textContent=canSave
+    ?'点「保存」会覆盖那个槽位原来的进度。自动存档每 10 秒、升级、买装备、推塔时自动更新。'
+    :'现在不能保存（还没开始或已经结束）。有存档就点「读取」接着打，开始战斗后就能手动保存。';
+}
+function openSavePanel(){
+  savePanelResume=G.state==='playing';
+  if(savePanelResume)G.state='paused';
+  renderSavePanel();
+  $('savePanel').classList.remove('hidden');
+}
+function closeSavePanel(){
+  $('savePanel').classList.add('hidden');
+  if(savePanelResume&&G.state==='paused')G.state='playing';
+  savePanelResume=false;
+}
+$('btnContinue').addEventListener('click',continueGame);
+$('btnSavesStart').addEventListener('click',openSavePanel);
+$('btnSavesPause').addEventListener('click',openSavePanel);
+$('btnSavesEnd').addEventListener('click',openSavePanel);
+$('btnSaveHud').addEventListener('click',openSavePanel);
+$('btnSaveClose').addEventListener('click',closeSavePanel);
+$('savePanel').addEventListener('click',e=>{if(e.target.id==='savePanel')closeSavePanel()});
+setInterval(saveAuto,10000);
+addEventListener('pagehide',saveAuto);
+refreshSaveButtons();
+
 // 英雄选择卡
 {
   const wrap=$('heroCards');
@@ -2381,7 +2645,7 @@ $('muteBtn').addEventListener('click',()=>{
 });
 $('rotateOk').addEventListener('click',()=>$('rotate').classList.add('dismissed'));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&G.state==='playing') togglePause(true);
+  if(document.hidden){ saveAuto(); if(G.state==='playing') togglePause(true); }
 });
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;

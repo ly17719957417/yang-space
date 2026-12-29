@@ -109,6 +109,13 @@ table.stats td:last-child{text-align:right;color:var(--gold2);font-weight:700}
   width:42px;height:42px;font-size:18px;cursor:pointer}
 .iconBtn:active{transform:scale(.93)}
 footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-height:1.9}
+/* 存档面板 */
+.saveSlot{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:12px 0;background:rgba(13,19,25,.65)}
+.saveSlot h3{margin:0 0 5px;font-size:17px;color:var(--gold2)}
+.saveSlot .sum{color:var(--muted);font-size:13.5px;line-height:1.75}
+.saveSlot .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.saveSlot .ops .btn{padding:9px 14px;font-size:14.5px;text-align:center}
+.saveNote{color:var(--muted);font-size:13px;line-height:1.85}
 </style>
 </head>
 <body>
@@ -128,7 +135,9 @@ footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-hei
     <p class="sub">落 子 无 悔 · 弈 境 天 成</p>
     <div class="rule"></div>
     <div class="menu">
-      <button class="btn primary" id="mStart">▶ 开始游戏<small>人人对战：同一台设备，两人轮流落子</small></button>
+      <button class="btn primary" id="mContinue">⏩ 继续游戏<small id="continueHint">读取自动存档，接着上次的棋局下</small></button>
+      <button class="btn" id="mSaves">💾 存档<small>自动存档 + 3 个手动槽位，可读取 / 保存 / 删除</small></button>
+      <button class="btn" id="mStart">▶ 开始游戏<small>人人对战：同一台设备，两人轮流落子</small></button>
       <button class="btn" id="mOnline">🌐 好友联机<small>生成邀请码，好友输入即可实时对战</small></button>
       <button class="btn" id="mAI">🤖 人机对战<small>与电脑 AI 对弈，简单 / 中等 / 困难</small></button>
       <button class="btn" id="mCreate">🏮 创建房间<small>当房主，选黑棋或白棋，发码邀好友</small></button>
@@ -137,7 +146,7 @@ footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-hei
       <button class="btn" id="mStats">🏆 战绩统计<small>查看你的胜负场次</small></button>
       <button class="btn" id="mSettings">⚙️ 游戏设置<small>音效与背景音乐开关</small></button>
     </div>
-    <footer>标准 15×15 棋盘 · 横竖斜连成五子获胜<br>联机为真实在线实时对战，无需注册账号，掉线同码重连恢复</footer>
+    <footer>标准 15×15 棋盘 · 横竖斜连成五子获胜<br>人机 / 人人 / 练习每步自动存档，关掉页面也能继续；联机对局不存档<br>联机为真实在线实时对战，无需注册账号，掉线同码重连恢复</footer>
   </section>
 
   <!-- 对局 -->
@@ -157,6 +166,7 @@ footer{text-align:center;color:#5f6d78;font-size:12.5px;margin-top:34px;line-hei
           <button class="btn" id="btnUndo">↩ 悔棋</button>
           <button class="btn" id="btnRestart">🔄 重新开始</button>
           <button class="btn danger" id="btnResign">🏳 认输</button>
+          <button class="btn" id="btnSave">💾 存档</button>
           <button class="btn" id="btnLeave">🚪 退出房间</button>
         </div>
         <div class="meta" id="metaInfo"></div>
@@ -262,6 +272,60 @@ var GomokuCore={N:N,BLACK:BLACK,WHITE:WHITE,createBoard:createBoard,checkWin:che
 /*CORE_END*/
 if(typeof window!=="undefined")window.GomokuCore=GomokuCore;
 
+/*SAVE_START*/
+/* 存档序列化/恢复（纯逻辑，不碰 DOM/localStorage）。
+   只存本地对局（人机/人人/练习），联机不存档。
+   恢复时按走法逐手重演校验，棋盘与走法对不上就拒绝，避免读出坏棋局。 */
+function gomokuSerializeSave(state,elapsedMs,savedAt){
+  if(!state||state.mode==="online")return null;
+  if(["local","ai","practice"].indexOf(state.mode)<0)return null;
+  return {v:1,game:"gomoku",savedAt:savedAt||Date.now(),mode:state.mode,
+    board:state.board.map(function(r){return r.slice();}),
+    moves:state.moves.map(function(m){return{x:m.x,y:m.y,color:m.color};}),
+    turn:state.turn,over:!!state.over,winner:state.winner||0,
+    winLine:state.winLine?state.winLine.map(function(p){return[p[0],p[1]];}):null,
+    aiColor:state.aiColor===BLACK?BLACK:WHITE,
+    myColor:state.mode==="ai"?(state.aiColor===BLACK?WHITE:BLACK):(state.myColor===WHITE?WHITE:BLACK),
+    difficulty:["easy","medium","hard"].indexOf(state.difficulty)>=0?state.difficulty:"medium",
+    elapsedMs:Math.max(0,Math.round(elapsedMs||0))};
+}
+function gomokuParseSave(raw){
+  var o=raw;
+  if(typeof raw==="string"){try{o=JSON.parse(raw);}catch(e){return null;}}
+  if(!o||typeof o!=="object"||o.v!==1||o.game!=="gomoku")return null;
+  if(["local","ai","practice"].indexOf(o.mode)<0)return null;
+  if(!Array.isArray(o.moves)||o.moves.length>N*N)return null;
+  if(o.over)return null; /* 已结束的对局不作为可继续存档 */
+  var replay={board:createBoard(),moves:[],turn:BLACK,over:false,winner:0,winLine:null};
+  for(var i=0;i<o.moves.length;i++){
+    var m=o.moves[i];
+    if(!m||!Number.isInteger(m.x)||!Number.isInteger(m.y))return null;
+    var expect=i%2===0?BLACK:WHITE;
+    if(m.color!==expect)return null;
+    var r=applyMove(replay,m.color,m.x,m.y);
+    if(!r.ok)return null;
+    if(replay.over)return null; /* 中途已分胜负的走法序列不合法 */
+  }
+  if(o.turn!==replay.turn)return null;
+  if(o.board!=null){
+    if(!Array.isArray(o.board)||o.board.length!==N)return null;
+    for(var y=0;y<N;y++){
+      if(!Array.isArray(o.board[y])||o.board[y].length!==N)return null;
+      for(var x=0;x<N;x++)if(o.board[y][x]!==replay.board[y][x])return null;
+    }
+  }
+  var aiColor=o.aiColor===BLACK?BLACK:WHITE;
+  return {v:1,game:"gomoku",savedAt:+o.savedAt||0,mode:o.mode,
+    board:replay.board,moves:replay.moves,turn:replay.turn,over:false,winner:0,winLine:null,
+    aiColor:aiColor,
+    myColor:o.mode==="ai"?(aiColor===BLACK?WHITE:BLACK):(o.myColor===WHITE?WHITE:BLACK),
+    difficulty:["easy","medium","hard"].indexOf(o.difficulty)>=0?o.difficulty:"medium",
+    elapsedMs:Math.max(0,Math.min(86400000,Math.round(+o.elapsedMs||0)))};
+}
+var GomokuSave={serialize:gomokuSerializeSave,parse:gomokuParseSave};
+/*SAVE_END*/
+if(typeof window!=="undefined")window.GomokuSave=GomokuSave;
+
 /* ---------- 状态 ---------- */
 var $=function(id){return document.getElementById(id);};
 var settings={sound:true,music:false};
@@ -272,13 +336,174 @@ function saveSettings(){try{localStorage.setItem("yijing_settings",JSON.stringif
 function saveStats(){try{localStorage.setItem("yijing_stats",JSON.stringify(stats));}catch(e){}}
 
 var G=null; // 当前对局
+var gameSeq=0;
 function newGame(mode,opts){
   opts=opts||{};
   G={mode:mode,board:createBoard(),moves:[],turn:BLACK,over:false,winner:0,winLine:null,
      aiColor:opts.aiColor||WHITE,difficulty:opts.difficulty||"medium",
      myColor:opts.myColor||BLACK,hostColor:opts.hostColor||BLACK,
-     recorded:false,lastMove:null,aiThinking:false};
+     recorded:false,lastMove:null,aiThinking:false,
+     startedAt:Date.now(),elapsedBase:Math.max(0,opts.elapsedMs||0),id:++gameSeq};
   return G;
+}
+function elapsedMsNow(){
+  if(!G)return 0;
+  return G.elapsedBase+(G.over?0:Math.max(0,Date.now()-G.startedAt));
+}
+function fmtElapsed(ms){
+  var sec=Math.floor(Math.max(0,ms)/1000);
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;
+  function p2(n){return(n<10?"0":"")+n;}
+  return h>0?h+":"+p2(m)+":"+p2(s2):p2(m)+":"+p2(s2);
+}
+
+
+/* ---------- 存档系统：自动存档 + 3 个手动槽位（localStorage） ----------
+   人机/人人/练习每步自动存；联机对局不存档，也不会清掉本地自动存档。
+   战绩（yijing_stats）和设置（yijing_settings）本来就单独存，删存档不影响它们。 */
+var SAVE_SLOTS=[
+  {key:"yijing_save_auto",label:"⏩ 自动存档",auto:true},
+  {key:"yijing_save_slot1",label:"💾 存档 1"},
+  {key:"yijing_save_slot2",label:"💾 存档 2"},
+  {key:"yijing_save_slot3",label:"💾 存档 3"}];
+function isSavableGame(){return !!G&&G.mode!=="online";}
+function clearAutosave(){try{localStorage.removeItem("yijing_save_auto");}catch(e){}}
+function autosaveNow(){
+  if(!isSavableGame())return false; /* 联机/无对局：不动自动存档 */
+  if(G.over){clearAutosave();return false;} /* 下完了就不再提供继续 */
+  if(G.moves.length===0)return false; /* 还没落子：保留上一局自动存档，不覆盖 */
+  try{
+    localStorage.setItem("yijing_save_auto",
+      JSON.stringify(GomokuSave.serialize(G,elapsedMsNow(),Date.now())));
+    return true;
+  }catch(e){return false;}
+}
+function readSaveEntry(slot){
+  var raw=null;
+  try{raw=localStorage.getItem(slot.key);}catch(e){}
+  if(!raw)return{slot:slot,save:null,corrupt:false};
+  var save=GomokuSave.parse(raw);
+  return{slot:slot,save:save,corrupt:!save};
+}
+function saveModeLabel(save){
+  if(save.mode==="ai")return"人机对战 · "+({easy:"简单",medium:"中等",hard:"困难"}[save.difficulty])+
+    " · 你执"+(save.myColor===BLACK?"黑":"白");
+  if(save.mode==="practice")return"练习模式";
+  return"人人对战（同设备）";
+}
+function fmtSaveTime(ts){
+  if(!ts)return"时间未知";
+  var d=new Date(ts);
+  function p2(n){return(n<10?"0":"")+n;}
+  return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+function saveSummary(save){
+  return saveModeLabel(save)+" · 已下 "+save.moves.length+" 手 · 轮到"+
+    (save.turn===BLACK?"黑棋":"白棋")+
+    (save.mode==="ai"?(save.turn===save.aiColor?"（电脑）":"（你）"):"")+
+    "<br>对局用时 "+fmtElapsed(save.elapsedMs)+" · 存于 "+fmtSaveTime(save.savedAt);
+}
+function refreshContinueHint(){
+  var el=$("continueHint");if(!el)return;
+  var e=readSaveEntry(SAVE_SLOTS[0]);
+  if(e.save)el.textContent=saveModeLabel(e.save)+" · 已下 "+e.save.moves.length+" 手 · "+fmtSaveTime(e.save.savedAt);
+  else if(e.corrupt)el.textContent="自动存档已损坏，点「存档」可删除或读手动槽位";
+  else el.textContent="暂无自动存档，下完第一手后会自动保存";
+}
+function applyLoadedSave(save,label){
+  if(G&&G.mode==="online")NET.close();
+  newGame(save.mode,{aiColor:save.aiColor,difficulty:save.difficulty,
+    myColor:save.myColor,elapsedMs:save.elapsedMs});
+  G.board=save.board;G.moves=save.moves;G.turn=save.turn;
+  G.lastMove=save.moves.length?save.moves[save.moves.length-1]:null;
+  closeModal();showScreen("game");refreshUI();
+  if(save.moves.length>0)autosaveNow();else clearAutosave();
+  toast("已读取"+label+"，"+(save.mode==="ai"&&save.turn===save.aiColor?
+    "轮到电脑走":"轮到"+(save.turn===BLACK?"黑棋":"白棋")+"走"));
+  maybeAiMove(); /* 轮到电脑时自动接着下 */
+}
+function saveConfirm(title,body,okText,onOk){
+  openModal("<h2 class='kai'>"+title+"</h2><p style='line-height:1.8;color:var(--muted)'>"+body+"</p>"+
+    "<div class='row' style='margin-top:16px'><button class='btn primary' id='svOk' style='text-align:center'>"+okText+"</button>"+
+    "<button class='btn' id='svNo' style='text-align:center'>取消</button></div>");
+  $("svOk").onclick=function(){onOk();};
+  $("svNo").onclick=function(){openSavePanel();};
+}
+function loadSaveEntry(entry){
+  if(!entry.save){toast("这个存档读不了，可能已损坏");return;}
+  var go=function(){applyLoadedSave(entry.save,entry.slot.auto?"自动存档":entry.slot.label.replace("💾 ",""));};
+  if(G&&!G.over&&G.moves.length>0){
+    saveConfirm("读取存档",
+      (G.mode==="online"?"当前是联机对局，读取存档会退出联机房间。":
+       "当前对局还没下完，读取后会被存档里的棋局覆盖，自动存档也会换成读入的棋局。")+
+      "<br>确定读取「"+entry.slot.label+"」吗？","确定读取",go);
+  }else go();
+}
+function saveToSlot(entry){
+  if(!G){toast("还没开始对局，先开一局再存");return;}
+  if(G.mode==="online"){toast("联机对局不存档，人机/本地对局才能存");return;}
+  if(G.over){toast("这局已经下完了，不能再存档");return;}
+  var doSave=function(){
+    try{
+      localStorage.setItem(entry.slot.key,
+        JSON.stringify(GomokuSave.serialize(G,elapsedMsNow(),Date.now())));
+      toast("已存到"+entry.slot.label.replace("💾 ",""));
+    }catch(e){toast("保存失败，浏览器存储空间可能满了");}
+    openSavePanel();
+  };
+  if(entry.save||entry.corrupt)
+    saveConfirm("覆盖存档","「"+entry.slot.label+"」里已有存档，覆盖后旧的就没了。确定覆盖吗？","覆盖保存",doSave);
+  else doSave();
+}
+function deleteSaveEntry(entry){
+  var warn=entry.slot.auto&&isSavableGame()&&!G.over&&G.moves.length>0?
+    "<br>注意：当前对局还在进行，下一步落子后又会自动存一份。":"";
+  saveConfirm("删除存档","确定删除「"+entry.slot.label+"」吗？删了就恢复不了。"+warn,"删除",function(){
+    try{localStorage.removeItem(entry.slot.key);}catch(e){}
+    toast("已删除"+entry.slot.label.replace("💾 ",""));
+    refreshContinueHint();openSavePanel();
+  });
+}
+function openSavePanel(){
+  var cur;
+  if(!G)cur="当前还没开始对局，可以读取已有存档接着下。";
+  else if(G.mode==="online")cur="当前是联机对局：<b>联机不存档</b>，也不能存到槽位；人机/人人/练习对局每步自动存档。";
+  else if(G.over)cur="当前对局已结束，不能再存档，自动存档已清除。";
+  else cur="当前："+saveModeLabel(GomokuSave.serialize(G,elapsedMsNow(),Date.now()))+
+    " · 已下 "+G.moves.length+" 手，每步已自动存档。";
+  var html="<h2 class='kai'>💾 存档</h2><p class='saveNote'>"+cur+"</p>";
+  SAVE_SLOTS.forEach(function(slot,i){
+    var e=readSaveEntry(slot);
+    html+="<div class='saveSlot'><h3>"+slot.label+"</h3><div class='sum'>"+
+      (e.save?saveSummary(e.save):(e.corrupt?"⚠️ 存档已损坏，读不了，可以删除后重新存。":
+        (slot.auto?"暂无自动存档。开一局人机/人人/练习，落子后自动保存。":"空槽位。")))+"</div>"+
+      "<div class='ops'>"+
+      "<button class='btn primary' data-save-act='load' data-save-i='"+i+"'"+(e.save?"":" disabled")+">读取</button>"+
+      (slot.auto?"":"<button class='btn' data-save-act='save' data-save-i='"+i+"'"+
+        (isSavableGame()&&!G.over?"":" disabled")+">"+(e.save||e.corrupt?"覆盖保存":"保存到这里")+"</button>")+
+      "<button class='btn danger' data-save-act='del' data-save-i='"+i+"'"+(e.save||e.corrupt?"":" disabled")+">删除</button>"+
+      "</div></div>";
+  });
+  html+="<p class='saveNote'>存档保存在这台设备的浏览器里，换设备/清浏览器数据就没了。"+
+    "战绩和音效设置是另外单独保存的，删存档不会删战绩。</p>"+
+    "<div class='row' style='margin-top:12px'><button class='btn' id='saveClose' style='text-align:center'>关闭</button></div>";
+  openModal(html);
+  $("saveClose").onclick=closeModal;
+  $("modalBox").querySelectorAll("[data-save-act]").forEach(function(b){
+    b.onclick=function(){
+      sndClick();
+      var entry=readSaveEntry(SAVE_SLOTS[+b.dataset.saveI]);
+      if(b.dataset.saveAct==="load")loadSaveEntry(entry);
+      else if(b.dataset.saveAct==="save")saveToSlot(entry);
+      else deleteSaveEntry(entry);
+    };
+  });
+}
+function continueGame(){
+  var e=readSaveEntry(SAVE_SLOTS[0]);
+  if(e.save)loadSaveEntry(e);
+  else if(e.corrupt){toast("自动存档已损坏，看看手动槽位");openSavePanel();}
+  else{toast("暂无自动存档，先开一局，落子后会自动存");openSavePanel();}
 }
 
 /* ---------- 音频（WebAudio 合成） ---------- */
@@ -503,6 +728,7 @@ function toast(msg){
 }
 function showScreen(id){
   ["lobby","game"].forEach(function(s){$(s).classList.toggle("on",s===id);});
+  if(id==="lobby")refreshContinueHint();
   if(id==="game")requestAnimationFrame(resizeBoard);
   window.scrollTo(0,0);
 }
@@ -566,10 +792,15 @@ function refreshUI(){
     sb.innerHTML="轮到 <b>"+colorName(G.turn)+"</b> 落子"+
       (G.mode==="online"?(G.turn===G.myColor?"（你）":"（好友）"):"");
   }
-  $("metaInfo").innerHTML="已下 "+G.moves.length+" 手"+
-    (G.mode==="online"?"<br>邀请码 <b style='color:var(--gold2);letter-spacing:.2em'>"+NET.code+"</b>":"")+
-    (G.mode==="practice"?"<br>练习模式不记录胜负":"");
+  $("metaInfo").innerHTML=metaHTML();
   drawBoard();
+}
+function metaHTML(){
+  if(!G)return"";
+  return "已下 "+G.moves.length+" 手 · 用时 "+fmtElapsed(elapsedMsNow())+
+    (G.mode==="online"?"<br>邀请码 <b style='color:var(--gold2);letter-spacing:.2em'>"+NET.code+"</b><br>联机对局不存档":
+     "<br>每步自动存档，退出后点「继续游戏」接着下")+
+    (G.mode==="practice"?"<br>练习模式不记录胜负":"");
 }
 function recordResult(){
   if(!G||!G.over||G.recorded||G.mode==="practice")return;
@@ -584,6 +815,9 @@ function recordResult(){
   saveStats();
 }
 function onGameOver(){
+  G.elapsedBase=elapsedMsNow();G.startedAt=Date.now();
+  autosaveNow(); /* 本地对局结束清自动存档；联机不动本地自动存档 */
+  refreshContinueHint();
   recordResult();refreshUI();
   if(G.winner!==0){sndWin();celebrate();}
   setTimeout(function(){
@@ -603,7 +837,7 @@ function onGameOver(){
 function afterMove(x,y){
   G.lastMove={x:x,y:y};
   anims.push({x:x,y:y,t0:performance.now()});
-  burst(x,y);sndStone();refreshUI();
+  burst(x,y);sndStone();refreshUI();autosaveNow();
   if(G.over){onGameOver();return;}
   maybeAiMove();
 }
@@ -622,8 +856,10 @@ function humanMove(x,y){
 function maybeAiMove(){
   if(!G||G.mode!=="ai"||G.over||G.turn!==G.aiColor)return;
   G.aiThinking=true;refreshUI();
+  var gid=G.id;
   setTimeout(function(){
-    if(!G||G.over){if(G)G.aiThinking=false;return;}
+    if(!G||G.id!==gid)return;
+    if(G.over){G.aiThinking=false;return;}
     var m=aiBestMove(G.board,G.aiColor,G.difficulty);
     G.aiThinking=false;
     var r=applyMove(G,G.aiColor,m.x,m.y);
@@ -664,11 +900,12 @@ function doUndoLocal(){
   }
   G.over=false;G.winner=0;G.winLine=null;G.recorded=false;
   G.lastMove=G.moves.length?G.moves[G.moves.length-1]:null;
+  if(G.moves.length>0)autosaveNow();else clearAutosave();
   refreshUI();toast("已悔棋");
 }
 function doRestartLocal(){
   var keep={mode:G.mode,aiColor:G.aiColor,difficulty:G.difficulty,myColor:G.myColor,hostColor:G.hostColor};
-  newGame(keep.mode,keep);refreshUI();maybeAiMove();toast("新对局开始，黑棋先行");
+  newGame(keep.mode,keep);clearAutosave();refreshUI();maybeAiMove();toast("新对局开始，黑棋先行");
 }
 function requestRestart(){
   if(G.mode==="online"){
@@ -700,8 +937,11 @@ $("btnResign").onclick=function(){
   });
 };
 function leaveToLobby(){
+  var hadLocalSave=isSavableGame()&&!G.over&&G.moves.length>0;
+  autosaveNow();
   if(G&&G.mode==="online")NET.close();
   G=null;showScreen("lobby");
+  if(hadLocalSave)toast("已自动存档，点「继续游戏」可接着下");
 }
 $("btnLeave").onclick=function(){
   sndClick();
@@ -709,6 +949,7 @@ $("btnLeave").onclick=function(){
     confirmModal("退出房间","对局还没结束，退出后好友会看到你离线。确定退出吗？","退出",leaveToLobby);
   else leaveToLobby();
 };
+$("btnSave").onclick=function(){sndClick();openSavePanel();};
 function startLocal(mode,opts){
   newGame(mode,opts);showScreen("game");refreshUI();maybeAiMove();
 }
@@ -879,6 +1120,8 @@ function copyText(text,okMsg){
 
 /* ---------- 大厅按钮与弹窗 ---------- */
 function bindMenu(id,fn){$(id).onclick=function(){audio();sndClick();fn();};}
+bindMenu("mContinue",function(){continueGame();});
+bindMenu("mSaves",function(){openSavePanel();});
 bindMenu("mStart",function(){startLocal("local");toast("黑棋先行，两人轮流点棋盘落子");});
 bindMenu("mPractice",function(){startLocal("practice");toast("练习模式：随便摆，不记胜负");});
 bindMenu("mAI",function(){
@@ -955,6 +1198,17 @@ bindMenu("mSettings",function(){
 syncAudioBtns();
 newGame("local"); // 供棋盘预渲染，回到大厅时不影响
 G=null;
+refreshContinueHint();
+var saveTick=0;
+setInterval(function(){
+  if(!G||!$("game").classList.contains("on"))return;
+  $("metaInfo").innerHTML=metaHTML();
+  if(++saveTick%5===0)autosaveNow(); /* 每5秒把用时也存进去 */
+},1000);
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden")autosaveNow();
+});
+window.addEventListener("beforeunload",function(){autosaveNow();});
 (function(){
   var m=location.search.match(/[?&]room=([A-Za-z0-9]{6})/);
   if(m)joinRoomModal(m[1].toUpperCase());

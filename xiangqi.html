@@ -267,9 +267,167 @@ html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
  font-family:"STKaiti","KaiTi",serif;font-style:normal;font-weight:700;font-size:20px;position:relative}
 .piece-prev i::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid currentColor;opacity:.8}
 @media (prefers-reduced-motion:reduce){.board-outer.skin-scan::after{animation:none!important}}
+/* 存档面板 */
+.save-slot{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:12px 0;background:rgba(6,10,28,.72)}
+.save-slot h3{margin:0 0 5px;font-size:17px;color:var(--neon);letter-spacing:.06em}
+.save-slot .sum{color:var(--dim);font-size:13.5px;line-height:1.75}
+.save-slot .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.save-note{color:var(--dim);font-size:13px;line-height:1.85}
 
+
+/* ===== 最高特效: 多层玻璃金属棋子 + 全息棋盘（CSS 变量驱动, 4 套皮肤同步） =====
+   流畅原则: 动画只动 transform/opacity（合成层）, 渐变/阴影静态绘制;
+   html[data-fx] 由实测帧率自动分档: 2=全开 1=降级 0=静态（见 FX 模块）。 */
+:root{--pr-g1:#fff7d6;--pr-g2:#ffd166;--pr-g3:#b45309;
+      --pb-g1:#ffffff;--pb-g2:#a5f3fc;--pb-g3:#2563eb}
+html[data-piece="crystal"]{--pr-g1:#881337;--pr-g2:#e11d48;--pr-g3:#7f1d1d;
+      --pb-g1:#0c2d4d;--pb-g2:#0284c7;--pb-g3:#082f49}
+html[data-piece="obsidian"]{--pr-g1:#fff3c4;--pr-g2:#f5c542;--pr-g3:#92600a;
+      --pb-g1:#ffffff;--pb-g2:#cbd5e1;--pb-g3:#64748b}
+html[data-piece="aurora"]{--pr-g1:#ffffff;--pr-g2:#f9a8d4;--pr-g3:#d97706;
+      --pb-g1:#ffffff;--pb-g2:#5eead4;--pb-g3:#0369a1}
+/* --- 棋子本体: 玻璃高光 + 斜面反光 + 内发光纹理 + 立体投影 --- */
+.piece{overflow:visible;will-change:auto}
+.piece.r{background:
+ radial-gradient(circle at 30% 20%,rgba(255,255,255,.98) 0 7%,rgba(255,255,255,.5) 17%,transparent 38%),
+ radial-gradient(ellipse 72% 36% at 50% 90%,var(--pr-glow),transparent 72%),
+ repeating-radial-gradient(circle at 50% 50%,transparent 0 6px,rgba(255,255,255,.08) 6px 7px,transparent 7px 13px),
+ linear-gradient(145deg,rgba(255,255,255,.42),transparent 42%,rgba(0,0,0,.30) 80%),
+ radial-gradient(circle at 50% 40%,var(--pr-1),var(--pr-2) 55%,var(--pr-3) 94%);
+ box-shadow:0 15px 24px rgba(0,0,0,.68),0 4px 9px rgba(0,0,0,.55),0 0 24px var(--pr-glow),
+  inset 0 2px 3px rgba(255,255,255,.9),inset 0 -9px 15px var(--pr-in),
+  inset 0 0 0 2px rgba(255,255,255,.30),inset 0 0 20px var(--pr-glow)}
+.piece.b{background:
+ radial-gradient(circle at 30% 20%,rgba(255,255,255,.98) 0 7%,rgba(255,255,255,.5) 17%,transparent 38%),
+ radial-gradient(ellipse 72% 36% at 50% 90%,var(--pb-glow),transparent 72%),
+ repeating-radial-gradient(circle at 50% 50%,transparent 0 6px,rgba(255,255,255,.08) 6px 7px,transparent 7px 13px),
+ linear-gradient(145deg,rgba(255,255,255,.42),transparent 42%,rgba(0,0,0,.30) 80%),
+ radial-gradient(circle at 50% 40%,var(--pb-1),var(--pb-2) 55%,var(--pb-3) 94%);
+ box-shadow:0 15px 24px rgba(0,0,0,.68),0 4px 9px rgba(0,0,0,.55),0 0 24px var(--pb-glow),
+  inset 0 2px 3px rgba(255,255,255,.9),inset 0 -9px 15px var(--pb-in),
+  inset 0 0 0 2px rgba(255,255,255,.30),inset 0 0 20px var(--pb-glow)}
+/* 外能量环: 分段光弧旋转 */
+.piece::before{inset:-8%;border:none;opacity:.75;
+ background:conic-gradient(from 0deg,transparent 0 10%,currentColor 13% 21%,transparent 24% 37%,
+  currentColor 40% 48%,transparent 51% 64%,currentColor 67% 75%,transparent 78% 89%,
+  currentColor 92% 97%,transparent 99%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));
+ filter:drop-shadow(0 0 5px currentColor);animation:ringSpin 10s linear infinite}
+/* 内能量环: 反向旋转 + 金属描边 */
+.piece::after{inset:3.5%;border:1.5px solid currentColor;opacity:.95;
+ background:conic-gradient(from 180deg,transparent 0 16%,rgba(255,255,255,.95) 22%,transparent 30% 58%,
+  currentColor 66%,transparent 76%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));
+ box-shadow:inset 0 0 12px currentColor,0 0 8px currentColor;
+ animation:ringSpinRev 14s linear infinite}
+@keyframes ringSpinRev{to{transform:rotate(-360deg)}}
+/* 汉字描金发光 */
+.piece .glyph{position:relative;z-index:2;pointer-events:none;line-height:1;
+ -webkit-text-stroke:.6px rgba(0,0,0,.35);
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 7px currentColor)}
+.piece.r .glyph{background:linear-gradient(180deg,var(--pr-g1) 8%,var(--pr-g2) 52%,var(--pr-g3) 96%);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+.piece.b .glyph{background:linear-gradient(180deg,var(--pb-g1) 8%,var(--pb-g2) 52%,var(--pb-g3) 96%);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+/* 选中: 抬升 + 双环加速 + 光晕呼吸 */
+.piece.sel{animation:selLift .28s cubic-bezier(.2,1.4,.3,1) forwards,selGlow .9s ease-in-out .28s infinite alternate}
+@keyframes selGlow{from{filter:brightness(1.25)}to{filter:brightness(1.55)}}
+.piece.sel::before{inset:-17%;opacity:1;animation:ringSpin .85s linear infinite;
+ filter:drop-shadow(0 0 10px currentColor)}
+.piece.sel::after{animation:ringSpinRev .65s linear infinite}
+.piece.sel .glyph{filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 13px currentColor)}
+/* 落子: 弹跳落定 */
+.piece.landed{animation:landPop .48s cubic-bezier(.2,1.2,.3,1)}
+@keyframes landPop{0%{transform:translate(-50%,-50%) scale(1.22)}
+ 45%{transform:translate(-50%,-50%) scale(.94)}72%{transform:translate(-50%,-50%) scale(1.06)}
+ 100%{transform:translate(-50%,-50%) scale(1)}}
+/* 将军: 红环狂转 + 强脉冲 */
+.piece.checking{animation:checkPulse .42s ease-in-out infinite alternate}
+@keyframes checkPulse{from{transform:translate(-50%,-50%) scale(1);
+  box-shadow:0 0 0 3px #ff3b30,0 0 20px #ff3b30,0 12px 20px rgba(0,0,0,.6)}
+ to{transform:translate(-50%,-50%) scale(1.09);
+  box-shadow:0 0 0 8px rgba(255,59,48,.85),0 0 58px #ff3b30,0 12px 20px rgba(0,0,0,.6)}}
+.piece.checking::before{inset:-18%;color:#ff3b30;opacity:1;animation:ringSpin .55s linear infinite;
+ filter:drop-shadow(0 0 12px #ff3b30)}
+.piece.checking::after{color:#ff3b30;animation:ringSpinRev .45s linear infinite}
+/* --- 棋盘全息投影层 --- */
+.board-outer{box-shadow:0 30px 64px rgba(0,0,0,.78),0 0 46px var(--b-glow),
+ inset 0 0 34px var(--b-inset),inset 0 1px 0 rgba(255,255,255,.28)}
+.board-outer::before{animation:edgeSpin 6s linear infinite,edgePulse 2.6s ease-in-out infinite}
+/* 悬浮投影底座光晕 */
+.board-outer::after{content:"";position:absolute;left:4%;right:4%;bottom:-20px;height:34px;
+ border-radius:50%;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 50% 50%,var(--b-glow),transparent 68%);
+ animation:baseGlow 3.4s ease-in-out infinite}
+@keyframes baseGlow{0%,100%{opacity:.55;transform:scaleX(.94)}50%{opacity:1;transform:scaleX(1.04)}}
+.board{box-shadow:inset 0 0 44px rgba(0,0,0,.85),inset 0 0 100px var(--b-glow),
+ inset 0 1px 0 rgba(255,255,255,.22)}
+/* 网格光流: 斜向光带扫过棋盘（transform 合成层） */
+.board::before{content:"";position:absolute;top:-32%;left:0;width:42%;height:164%;z-index:1;
+ pointer-events:none;opacity:.13;will-change:transform;
+ background:linear-gradient(90deg,transparent,var(--b-edge1) 46%,rgba(255,255,255,.9) 50%,var(--b-edge2) 54%,transparent);
+ transform:translateX(-130%) skewX(-18deg);animation:holoFlow 7s linear infinite}
+@keyframes holoFlow{0%{transform:translateX(-130%) skewX(-18deg)}
+ 55%,100%{transform:translateX(330%) skewX(-18deg)}}
+.board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow)) drop-shadow(0 0 10px var(--b-line-glow))}
+/* 河界动态波纹 + 渐变发光字 */
+.river::before{content:"";position:absolute;left:-120px;top:50%;width:calc(100% + 120px);height:52%;
+ transform:translateY(-50%);pointer-events:none;opacity:.38;will-change:transform;
+ background:repeating-radial-gradient(ellipse 62px 15px at 31px 50%,
+  transparent 0 19px,var(--b-river-glow) 20px 21.5px,transparent 22.5px 44px);
+ background-size:124px 100%;
+ -webkit-mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent);
+ mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent);
+ animation:riverWave 3.2s linear infinite}
+@keyframes riverWave{from{transform:translate(-124px,-50%)}to{transform:translate(0,-50%)}}
+.river span{background:linear-gradient(180deg,#ffffff,var(--b-river) 55%,var(--b-edge2));
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 10px var(--b-river-glow)) drop-shadow(0 0 26px var(--b-river-glow2))}
+/* 可走点扩散波 / 吃子点旋转虚线环 */
+.dot::after{content:"";position:absolute;inset:-70%;border-radius:50%;
+ border:2px solid rgba(110,231,255,.75);animation:dotPing 1.15s ease-out infinite}
+@keyframes dotPing{0%{transform:scale(.45);opacity:.95}100%{transform:scale(1.25);opacity:0}}
+.dot.cap{border-style:dashed;animation:capSpin 2.6s linear infinite}
+@keyframes capSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.dot.cap::after{inset:-14%;border-color:rgba(255,77,61,.8)}
+/* 上一步标记呼吸 */
+.lastmark{animation:lastPulse 1.5s ease-in-out infinite}
+@keyframes lastPulse{0%,100%{opacity:.75;transform:translate(-50%,-50%) scale(1)}
+ 50%{opacity:1;transform:translate(-50%,-50%) scale(1.07)}}
+/* 皮肤预览同步质感 */
+.piece-prev i{box-shadow:0 8px 14px rgba(0,0,0,.6),inset 0 2px 3px rgba(255,255,255,.85),
+ inset 0 -6px 10px rgba(0,0,0,.45)}
+.piece-prev i::before{content:"";position:absolute;inset:-6px;border-radius:50%;
+ border:1.5px dashed currentColor;opacity:.65;animation:ringSpin 9s linear infinite}
+/* FPS 小字显示 */
+#fps-meter{position:fixed;left:10px;bottom:10px;z-index:65;display:none;pointer-events:none;
+ font-size:12px;font-variant-numeric:tabular-nums;color:var(--neon);
+ background:rgba(5,8,20,.72);border:1px solid var(--line);border-radius:8px;padding:4px 9px;
+ text-shadow:0 0 8px var(--b-line-glow)}
+/* --- 特效分档降级（data-fx 由实测帧率自动切换） --- */
+html[data-fx="1"] .piece::before{animation-duration:18s;opacity:.45}
+html[data-fx="1"] .piece::after{animation:none}
+html[data-fx="1"] .piece.sel::before{animation-duration:.85s;opacity:1}
+html[data-fx="1"] .piece.sel::after{animation:ringSpinRev .65s linear infinite}
+html[data-fx="1"] .piece.checking::before{animation-duration:.55s;opacity:1}
+html[data-fx="1"] .board::before{opacity:.07;animation-duration:13s}
+html[data-fx="1"] .river::before{opacity:.22;animation-duration:6.5s}
+html[data-fx="1"] .board-outer::before{animation:edgePulse 2.6s ease-in-out infinite}
+html[data-fx="0"] .piece::before,html[data-fx="0"] .piece::after,
+html[data-fx="0"] .board::before,html[data-fx="0"] .board::after,
+html[data-fx="0"] .river,html[data-fx="0"] .river::before,
+html[data-fx="0"] .board-outer::before,html[data-fx="0"] .board-outer::after,
+html[data-fx="0"] .dot,html[data-fx="0"] .dot::after,html[data-fx="0"] .lastmark,
+html[data-fx="0"] .piece.sel,html[data-fx="0"] .piece.landed,
+html[data-fx="0"] .piece-prev i::before{animation:none!important}
+html[data-fx="0"] .piece.checking{animation:checkPulse .8s ease-in-out infinite alternate}
+html[data-fx="0"] .board svg.lines{filter:drop-shadow(0 0 3px var(--b-line-glow))}
 @media (prefers-reduced-motion:reduce){
- .piece,.piece::before,.river,.menu button,.btn,.board::after,.board-outer::before{animation:none!important}
+ .piece,.piece::before,.piece::after,.river,.river::before,.menu button,.btn,
+ .board::before,.board::after,.board-outer::before,.board-outer::after,
+ .dot,.dot::after,.lastmark,.piece-prev i::before{animation:none!important}
  .screen.on,.board-outer.boot{animation:none!important}
 }
 </style>
@@ -281,6 +439,8 @@ html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
 
 <section id="scr-home" class="screen on">
   <div class="menu">
+    <button id="m-continue">⏩ 继续游戏<small id="continue-hint">读取自动存档，接着上次的人机对局下</small></button>
+    <button id="m-saves">💾 存档<small>自动存档 + 3 个手动槽位，可读取 / 保存 / 删除 · 联机不存档</small></button>
     <button id="m-ai">⚔️ 开始人机对战<small>四档 AI · 选红选黑 · 计时对局</small></button>
     <button id="m-friend">👥 好友联机<small>创建房间发邀请码，或输码加入</small></button>
     <button id="m-match">🌐 在线匹配<small>随机匹配真人对手，实时对战</small></button>
@@ -329,6 +489,7 @@ html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
         <button class="btn" id="c-pause">暂停</button>
         <button class="btn" id="c-resign">认输</button>
         <button class="btn" id="c-skin">🎨 皮肤</button>
+        <button class="btn" id="c-save">💾 存档</button>
         <button class="btn" id="c-leave">退出</button>
       </div>
       <div class="card"><b>棋谱</b><div class="moves" id="moves"></div></div>
@@ -355,6 +516,7 @@ html[data-piece="aurora"]{--ring-style:dashed;--ring-w:2px;--inner-w:2px;
 </section>
 </div>
 
+<div id="fps-meter">-- FPS</div>
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 <div class="banner" id="banner"></div>
 <div class="toast" id="toast"></div>
@@ -673,6 +835,63 @@ const XQ = (() => {
 })();
 /*XQ-ENGINE-END*/
 if(typeof module!=="undefined"&&module.exports) module.exports=XQ;
+
+/*XQ-SAVE-START*/
+/* 存档序列化/恢复（纯逻辑，不碰 DOM/localStorage）。
+   只存人机对局，联机不存档。恢复时按走法逐手用规则引擎重演校验，
+   棋盘/走法/轮次对不上就拒绝，避免读出坏棋局。 */
+const XqSave=(()=>{
+  const DIFFS=["easy","medium","hard","hell"];
+  function serialize(state,elapsedMs,savedAt){
+    if(!state||state.mode!=="ai")return null;
+    return {v:1,game:"xiangqi",savedAt:savedAt||Date.now(),mode:"ai",
+      board:state.board.slice(),
+      moves:state.moves.map(m=>({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,piece:m.piece,captured:m.captured||""})),
+      turn:state.turn,myColor:state.myColor==="b"?"b":"r",
+      diff:DIFFS.includes(state.diff)?state.diff:"medium",
+      minutes:[0,10,20,30].includes(state.minutes)?state.minutes:10,
+      clocks:{r:state.clocks&&state.clocks.r!=null?Math.max(0,Math.round(state.clocks.r)):null,
+              b:state.clocks&&state.clocks.b!=null?Math.max(0,Math.round(state.clocks.b)):null},
+      paused:!!state.paused,
+      review:(state.review||[]).slice(0,state.moves.length),
+      elapsedMs:Math.max(0,Math.round(elapsedMs||0))};
+  }
+  function parse(raw){
+    let o=raw;
+    if(typeof raw==="string"){try{o=JSON.parse(raw);}catch(e){return null;}}
+    if(!o||typeof o!=="object"||o.v!==1||o.game!=="xiangqi"||o.mode!=="ai")return null;
+    if(!Array.isArray(o.moves)||o.moves.length>600)return null;
+    let board=XQ.initial(),turn="r";
+    const moves=[];
+    for(const m of o.moves){
+      if(!m||![m.fx,m.fy,m.tx,m.ty].every(Number.isInteger))return null;
+      const legal=XQ.legalMoves(board,turn).find(x=>x.fx===m.fx&&x.fy===m.fy&&x.tx===m.tx&&x.ty===m.ty);
+      if(!legal)return null;
+      if(m.piece&&m.piece!==legal.piece)return null;
+      if((m.captured||"")!==legal.captured)return null;
+      moves.push(legal); board=XQ.apply(board,legal); turn=XQ.opp(turn);
+    }
+    if(o.turn!==turn)return null;
+    if(o.board!=null){
+      if(!Array.isArray(o.board)||o.board.length!==90)return null;
+      for(let i=0;i<90;i++)if((o.board[i]||"")!==board[i])return null;
+    }
+    if(XQ.legalMoves(board,turn).length===0)return null; /* 已将死/困毙的对局不可继续 */
+    const minutes=[0,10,20,30].includes(o.minutes)?o.minutes:10;
+    const clk=v=>minutes===0?null:(v==null?minutes*60000:Math.max(0,Math.min(minutes*60000,Math.round(+v)||0)));
+    return {v:1,game:"xiangqi",savedAt:+o.savedAt||0,mode:"ai",board,moves,turn,
+      myColor:o.myColor==="b"?"b":"r",
+      diff:DIFFS.includes(o.diff)?o.diff:"medium",minutes,
+      clocks:{r:clk(o.clocks&&o.clocks.r),b:clk(o.clocks&&o.clocks.b)},
+      paused:!!o.paused,
+      check:XQ.inCheck(board,turn)?turn:null,
+      lastMove:moves.length?moves[moves.length-1]:null,
+      review:Array.isArray(o.review)?o.review.filter(r=>r&&typeof r==="object").slice(0,moves.length):[],
+      elapsedMs:Math.max(0,Math.min(86400000,Math.round(+o.elapsedMs||0)))};
+  }
+  return {serialize,parse};
+})();
+/*XQ-SAVE-END*/
 /* ================= 音频: WebAudio 合成古风 ================= */
 const AudioSys=(()=>{
   let ctx=null,musicGain=null,sfxGain=null,master=null,verb=null,delaySend=null,filter=null;
@@ -875,9 +1094,11 @@ function banner(text){ const b=$("banner"); b.textContent=text; b.classList.remo
   void b.offsetWidth; b.classList.add("show"); }
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
   $(id).classList.add("on"); window.scrollTo(0,0);
+  if(id==="scr-home")refreshContinueHint();
   if(id==="scr-game"){ const o=boardEl.closest(".board-outer");
     o.classList.remove("boot"); void o.offsetWidth; o.classList.add("boot"); }
-  if(id==="scr-game") AudioSys.startMusic(true); else AudioSys.startMusic(false); }
+  if(id==="scr-game") AudioSys.startMusic(true); else AudioSys.startMusic(false);
+  if(typeof FX!=="undefined")FX.setInGame(id==="scr-game"); }
 function modal(html){ $("modal-box").innerHTML=html; $("modal").classList.add("on"); }
 function closeModal(){ $("modal").classList.remove("on"); }
 $("modal").addEventListener("click",e=>{ if(e.target.id==="modal")closeModal(); });
@@ -915,7 +1136,8 @@ function render(animFrom){
     const c=XQ.colorOf(p);
     const sel=G.selected&&G.selected[0]===x&&G.selected[1]===y;
     const kingCheck=G.check===c&&p.toUpperCase()==="K";
-    html+=`<button class="piece ${c}${sel?" sel":""}${kingCheck?" checking":""}" data-x="${x}" data-y="${y}" style="${posStyle(x,y)}" aria-label="${XQ.NAMES[p]}">${XQ.NAMES[p]}</button>`;
+    const landed=animFrom&&G.lastMove&&G.lastMove.tx===x&&G.lastMove.ty===y;
+    html+=`<button class="piece ${c}${sel?" sel":""}${kingCheck?" checking":""}${landed?" landed":""}" data-x="${x}" data-y="${y}" style="${posStyle(x,y)}" aria-label="${XQ.NAMES[p]}"><span class="glyph">${XQ.NAMES[p]}</span></button>`;
   }
   for(const m of G.legalCache){
     html+=`<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`;
@@ -1048,21 +1270,64 @@ const FX=(()=>{
   /* 性能分档: 按设备初判, 再用帧率监测自动升降档 */
   const cores=navigator.hardwareConcurrency||4, mem=navigator.deviceMemory||4;
   let tier=reduced?0:((cores<=4||mem<=3||Math.min(innerWidth,innerHeight)<430)?1:2);
-  const tierMax=reduced?0:tier;
+  const tierMax=reduced?0:2; /* 高刷且流畅可自动升到满档, 掉帧自动降 */
+  document.documentElement.dataset.fx=tier;
   const MAXP=()=>[90,175,270][tier];
   const DPR=()=>[1,1.25,1.5][tier];
   let frameEMA=16,slowFrames=0,fastFrames=0,lastTs=0;
+  function setTier(n){
+    n=Math.max(0,Math.min(tierMax,n));
+    if(n===tier)return;
+    tier=n; document.documentElement.dataset.fx=tier;
+    bgDirty=true; bcCache=null;
+  }
+  /* 高刷模式: 所有游戏动画/粒子都走 rAF 跟随屏幕刷新率（120/144Hz 自动跑满,
+     60Hz 屏最高 60 帧）, 不做 60fps 节流。下面按实测帧间隔自动升降特效档:
+     平均帧间隔 >26ms（约低于 38fps）持续一小段就降档;
+     <17.8ms（稳住约 56fps 以上, 高刷屏通常远低于此）持续约 300 帧就升档。 */
   function noteFrame(ts){
     if(lastTs){ const dt=ts-lastTs;
-      if(dt>0&&dt<200){ frameEMA=frameEMA*0.88+dt*0.12;
-        if(frameEMA>25){ if(++slowFrames>18&&tier>0){tier--;slowFrames=0;frameEMA=16;bgDirty=true;} }
+      if(dt<2)return; /* 粒子 loop 与 FPS 采样同一帧重复回调, 只记一次 */
+      if(dt<250){ frameEMA=frameEMA*0.88+dt*0.12;
+        if(frameEMA>26){ if(++slowFrames>=14&&tier>0){setTier(tier-1);slowFrames=0;fastFrames=0;frameEMA=16;} }
         else slowFrames=0;
-        if(frameEMA<13.5){ if(++fastFrames>240&&tier<tierMax){tier++;fastFrames=0;bgDirty=true;} }
+        if(frameEMA<17.8){ if(++fastFrames>=300&&tier<tierMax){setTier(tier+1);fastFrames=0;} }
         else fastFrames=0;
       }
     }
     lastTs=ts;
   }
+  /* FPS 采样器: rAF 跟随刷新率计数, 每 0.5 秒刷新一次显示;
+     只在对局中（供自动分档）或开启 FPS 显示时运行, 不常驻耗电。 */
+  let fpsShow=false,inGame=false,samplerOn=false;
+  let fpsFrames=0,fpsLast=0,fpsValue=0;
+  function sampler(ts){
+    if(!samplerOn)return;
+    requestAnimationFrame(sampler);
+    if(document.hidden)return;
+    noteFrame(ts);
+    fpsFrames++;
+    if(!fpsLast)fpsLast=ts;
+    if(ts-fpsLast>=500){
+      fpsValue=Math.round(fpsFrames*1000/(ts-fpsLast));
+      fpsFrames=0; fpsLast=ts;
+      if(fpsShow){ const el=$("fps-meter");
+        if(el)el.textContent=fpsValue+" FPS · 特效"+["低","中","高"][tier]+"档"; }
+    }
+  }
+  function syncSampler(){
+    const want=fpsShow||inGame;
+    if(want&&!samplerOn){ samplerOn=true; lastTs=0; fpsLast=0; fpsFrames=0;
+      requestAnimationFrame(sampler); }
+    else if(!want)samplerOn=false;
+  }
+  function setFpsShow(on){
+    fpsShow=!!on;
+    const el=$("fps-meter");
+    if(el)el.style.display=fpsShow?"block":"none";
+    syncSampler();
+  }
+  function setInGame(on){ inGame=!!on; syncSampler(); }
   /* --- 全屏星空: 低帧率 + 无 shadowBlur, 低档静态 --- */
   const bg=$("fx-bg"),bctx=bg.getContext("2d");
   let stars=[],shoot=null,bgDirty=true;
@@ -1082,7 +1347,8 @@ const FX=(()=>{
   function drawBg(ts){
     requestAnimationFrame(drawBg);
     if(document.hidden)return;
-    const interval=tier===0?100000:tier===1?100:66; /* 10-15fps */
+    const interval=tier===0?100000:tier===1?100:66;
+    /* 星空背景故意低频（10-15fps）省电; 棋盘动画/粒子/FPS 采样不节流, 跟随刷新率 */
     if(ts-bgLast<interval&&!bgDirty)return;
     bgLast=ts; bgDirty=false;
     bctx.clearRect(0,0,bg.width,bg.height);
@@ -1334,7 +1600,7 @@ const FX=(()=>{
     /* 被吃棋子放大碎裂的残影 */
     const ghost=document.createElement("button");
     ghost.className="piece ghost captured "+XQ.colorOf(m.captured);
-    ghost.textContent=XQ.NAMES[m.captured];
+    ghost.innerHTML='<span class="glyph">'+XQ.NAMES[m.captured]+"</span>";
     ghost.style.cssText=posStyle(m.tx,m.ty);
     boardEl.appendChild(ghost);
     setTimeout(()=>ghost.remove(),440);
@@ -1356,11 +1622,174 @@ const FX=(()=>{
     }
   }
   window.__fxRefresh=()=>{sizeBg();};
-  return {captureFX,trail,celebrate};
+  return {captureFX,trail,celebrate,setFpsShow,setInGame,
+    fps:()=>fpsValue,tier:()=>tier};
 })();
+
+
+/* ================= 存档系统：自动存档 + 3 个手动槽位（localStorage） =================
+   人机对局每步自动存；联机对局不存档，也不会清掉人机自动存档。
+   战绩 xq-stats / 设置 xq-settings / 皮肤 xq-skin / 昵称 xq-name 本来就单独存，删存档不影响。 */
+const SAVE_SLOTS=[
+  {key:"xq-save-auto",label:"⏩ 自动存档",auto:true},
+  {key:"xq-save-slot1",label:"💾 存档 1"},
+  {key:"xq-save-slot2",label:"💾 存档 2"},
+  {key:"xq-save-slot3",label:"💾 存档 3"}];
+const inGameScreen=()=>$("scr-game").classList.contains("on");
+const isSavableGame=()=>G.mode==="ai";
+function clearAutosave(){try{localStorage.removeItem("xq-save-auto");}catch(e){}}
+function autosaveNow(){
+  if(!isSavableGame())return false; /* 联机/未开局：不动人机自动存档 */
+  if(G.over){clearAutosave();return false;}
+  if(!G.moves.length)return false; /* 还没走棋：保留上一局自动存档 */
+  try{
+    localStorage.setItem("xq-save-auto",JSON.stringify(
+      XqSave.serialize(G,Date.now()-G.startedAt,Date.now())));
+    return true;
+  }catch(e){return false;}
+}
+function readSaveEntry(slot){
+  let raw=null;
+  try{raw=localStorage.getItem(slot.key);}catch(e){}
+  if(!raw)return{slot,save:null,corrupt:false};
+  const save=XqSave.parse(raw);
+  return{slot,save,corrupt:!save};
+}
+const diffLabel=d=>({easy:"简单",medium:"中等",hard:"困难",hell:"地狱"}[d]||d);
+function fmtSaveTime(ts){
+  if(!ts)return"时间未知";
+  const d=new Date(ts),p2=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+function fmtElapsed(ms){
+  const sec=Math.floor(Math.max(0,ms)/1000),p2=n=>String(n).padStart(2,"0");
+  const h=Math.floor(sec/3600);
+  return h>0?`${h}:${p2(Math.floor(sec%3600/60))}:${p2(sec%60)}`
+            :`${p2(Math.floor(sec/60))}:${p2(sec%60)}`;
+}
+function saveSummary(save){
+  const clock=save.minutes===0?"不限时":
+    `红方剩 ${fmtClock(save.clocks.r)} · 黑方剩 ${fmtClock(save.clocks.b)}`;
+  return `人机对战 · ${diffLabel(save.diff)} · 你执${save.myColor==="r"?"红":"黑"} · 已下 ${save.moves.length} 手 · `+
+    `轮到${save.turn===save.myColor?"你":"电脑"}走${save.paused?"（已暂停）":""}`+
+    `<br>${clock} · 对局用时 ${fmtElapsed(save.elapsedMs)} · 存于 ${fmtSaveTime(save.savedAt)}`;
+}
+function refreshContinueHint(){
+  const el=$("continue-hint");if(!el)return;
+  const e=readSaveEntry(SAVE_SLOTS[0]);
+  if(e.save)el.textContent=`人机 ${diffLabel(e.save.diff)} · 你执${e.save.myColor==="r"?"红":"黑"} · 已下 ${e.save.moves.length} 手 · ${fmtSaveTime(e.save.savedAt)}`;
+  else if(e.corrupt)el.textContent="自动存档已损坏，点「存档」可删除或读手动槽位";
+  else el.textContent="暂无自动存档，人机对局走完第一手后会自动保存";
+}
+function applyLoadedSave(save,label){
+  if(inGameScreen()&&G.mode==="online"){
+    sendWS({t:"xq-leave"});sessionStorage.removeItem("xq-room");
+    if(G.online.ws)G.online.ws.close();
+    G.online={ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false};
+  }
+  G._aiToken=(G._aiToken||0)+1; /* 作废上一局还没回来的 AI 计算 */
+  G.mode="ai";G.myColor=save.myColor;G.diff=save.diff;G.minutes=save.minutes;
+  G.board=save.board;G.moves=save.moves;G.turn=save.turn;G.clocks=save.clocks;
+  G.paused=save.paused;G.over=false;G.winner=null;G.reason="";
+  G.selected=null;G.legalCache=[];G.lastMove=save.lastMove;G.check=save.check;
+  G.review=save.review;G.recorded=false;G.oppName="电脑";G._eval=null;
+  G.startedAt=Date.now()-save.elapsedMs;
+  $("room-card").style.display="none";$("chat-card").style.display="none";
+  $("c-pause").textContent=G.paused?"继续":"暂停";
+  barSig="";
+  closeModal();show("scr-game");render();
+  if(save.moves.length)autosaveNow();else clearAutosave();
+  toast(`已读取${label}，${save.paused?"对局已暂停，点「继续」接着下":
+    save.turn===save.myColor?"轮到你走":"轮到电脑走"}`);
+  if(!G.paused)maybeAiMove(); /* 轮到电脑时自动接着下 */
+}
+function saveConfirm(title,body,okText,onOk){
+  modal(`<h2>${title}</h2><p style="line-height:1.85;opacity:.9">${body}</p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+    <button class="btn primary" id="sv-ok">${okText}</button>
+    <button class="btn" id="sv-no">取消</button></div>`);
+  $("sv-ok").onclick=onOk;
+  $("sv-no").onclick=()=>openSavePanel();
+}
+function loadSaveEntry(entry){
+  if(!entry.save){toast("这个存档读不了，可能已损坏");return;}
+  const go=()=>applyLoadedSave(entry.save,entry.slot.auto?"自动存档":entry.slot.label.replace("💾 ",""));
+  if(inGameScreen()&&!G.over&&G.moves.length){
+    saveConfirm("读取存档",
+      (G.mode==="online"?"当前是联机对局，读取存档会退出联机。":
+       "当前人机对局还没下完，读取后会被存档里的棋局覆盖，自动存档也会换成读入的棋局。")+
+      `<br>确定读取「${entry.slot.label}」吗？`,"确定读取",go);
+  }else go();
+}
+function saveToSlot(entry){
+  if(!inGameScreen()){toast("进到人机对局里才能存到槽位");return;}
+  if(G.mode==="online"){toast("联机对局不存档，人机对局才能存");return;}
+  if(G.mode!=="ai"){toast("还没开始人机对局");return;}
+  if(G.over){toast("这局已经下完了，不能再存档");return;}
+  const doSave=()=>{
+    try{
+      localStorage.setItem(entry.slot.key,JSON.stringify(
+        XqSave.serialize(G,Date.now()-G.startedAt,Date.now())));
+      toast("已存到"+entry.slot.label.replace("💾 ",""));
+    }catch(e){toast("保存失败，浏览器存储空间可能满了");}
+    openSavePanel();
+  };
+  if(entry.save||entry.corrupt)
+    saveConfirm("覆盖存档",`「${entry.slot.label}」里已有存档，覆盖后旧的就没了。确定覆盖吗？`,"覆盖保存",doSave);
+  else doSave();
+}
+function deleteSaveEntry(entry){
+  const warn=entry.slot.auto&&inGameScreen()&&isSavableGame()&&!G.over&&G.moves.length?
+    "<br>注意：当前人机对局还在进行，下一步走棋后又会自动存一份。":"";
+  saveConfirm("删除存档",`确定删除「${entry.slot.label}」吗？删了就恢复不了。${warn}`,"删除",()=>{
+    try{localStorage.removeItem(entry.slot.key);}catch(e){}
+    toast("已删除"+entry.slot.label.replace("💾 ",""));
+    refreshContinueHint();openSavePanel();
+  });
+}
+function openSavePanel(){
+  let cur;
+  if(!inGameScreen())cur="当前不在对局中，可以读取已有存档接着下；手动保存要进人机对局后操作。";
+  else if(G.mode==="online")cur="当前是联机对局：<b>联机不存档</b>，也不能存到槽位；人机对局每步自动存档。";
+  else if(G.over)cur="当前对局已结束，不能再存档，自动存档已清除。";
+  else cur=`当前：人机对战 · ${diffLabel(G.diff)} · 你执${G.myColor==="r"?"红":"黑"} · 已下 ${G.moves.length} 手，每步已自动存档。`;
+  let html=`<h2>💾 存档</h2><p class="save-note">${cur}</p>`;
+  SAVE_SLOTS.forEach((slot,i)=>{
+    const e=readSaveEntry(slot);
+    html+=`<div class="save-slot"><h3>${slot.label}</h3><div class="sum">`+
+      (e.save?saveSummary(e.save):e.corrupt?"⚠️ 存档已损坏，读不了，可以删除后重新存。":
+        slot.auto?"暂无自动存档。开一局人机，走完第一手后自动保存。":"空槽位。")+"</div>"+
+      `<div class="ops">
+       <button class="btn primary" data-save-act="load" data-save-i="${i}"${e.save?"":" disabled"}>读取</button>`+
+      (slot.auto?"":`<button class="btn" data-save-act="save" data-save-i="${i}"${
+        inGameScreen()&&isSavableGame()&&!G.over?"":" disabled"}>${e.save||e.corrupt?"覆盖保存":"保存到这里"}</button>`)+
+      `<button class="btn" data-save-act="del" data-save-i="${i}"${e.save||e.corrupt?"":" disabled"}>删除</button>
+       </div></div>`;
+  });
+  html+=`<p class="save-note">存档保存在这台设备的浏览器里，换设备/清浏览器数据就没了。`+
+    `战绩、皮肤、昵称和音量设置是另外单独保存的，删存档不会删它们。</p>
+    <div class="row" style="justify-content:center;margin-top:12px">
+    <button class="btn" onclick="closeModal()">关闭</button></div>`;
+  modal(html);
+  document.querySelectorAll("[data-save-act]").forEach(b=>{
+    b.onclick=()=>{
+      const entry=readSaveEntry(SAVE_SLOTS[+b.dataset.saveI]);
+      if(b.dataset.saveAct==="load")loadSaveEntry(entry);
+      else if(b.dataset.saveAct==="save")saveToSlot(entry);
+      else deleteSaveEntry(entry);
+    };
+  });
+}
+function continueGame(){
+  const e=readSaveEntry(SAVE_SLOTS[0]);
+  if(e.save)loadSaveEntry(e);
+  else if(e.corrupt){toast("自动存档已损坏，看看手动槽位");openSavePanel();}
+  else{toast("暂无自动存档，先开一局人机，走棋后会自动存");openSavePanel();}
+}
 
 /* ================= 对局流程 ================= */
 function resetGame(){
+  G._aiToken=(G._aiToken||0)+1;
   G.board=XQ.initial(); G.turn="r"; G.moves=[]; G.review=[]; G._eval=null; const _f=$("feedback"); if(_f)_f.textContent=""; G.over=false; G.winner=null; G.reason="";
   G.selected=null; G.legalCache=[]; G.lastMove=null; G.check=null; G.paused=false; G.recorded=false;
   G.clocks={r:G.minutes?G.minutes*60000:null,b:G.minutes?G.minutes*60000:null};
@@ -1379,6 +1808,7 @@ function recordResult(){
 }
 function gameOver(winner,reason){
   G.over=true; G.winner=winner; G.reason=reason||"";
+  autosaveNow(); refreshContinueHint(); /* 人机结束清自动存档；联机不动 */
   G.selected=null; G.legalCache=[];
   render(); recordResult();
   const win=winner===G.myColor;
@@ -1405,6 +1835,7 @@ function afterMove(m){
     else AudioSys.sfx.capture();
   } else AudioSys.sfx.move();
   render(true);
+  autosaveNow();
   G._eval=updateEvalBar(); moveFeedback(m,evalBefore,G._eval);
   if(m.captured)FX.captureFX(m); else FX.trail(m);
   const legal=XQ.legalMoves(G.board,G.turn);
@@ -1421,8 +1852,10 @@ function doLocalMove(m){
   return afterMove(m);
 }
 /* 计时器 */
+let clockTickN=0;
 let clockTimer=setInterval(()=>{
   if($("scr-game").classList.contains("on")===false||G.over||G.paused)return;
+  if(++clockTickN%20===0)autosaveNow(); /* 每5秒存一次剩余时间 */
   if(G.mode==="online"&&!G.online.guestJoined)return;
   if(G.clocks[G.turn]!=null){
     G.clocks[G.turn]-=250;
@@ -1552,12 +1985,15 @@ function aiMoveAsync(cb,onProgress){
 }
 function maybeAiMove(){
   if(G.mode!=="ai"||G.over||G.turn===G.myColor)return;
+  const tok=G._aiToken||0;
   $("thinking").classList.add("on");
   $("thinking").innerHTML="电脑思考中<i></i><i></i><i></i>";
   setTimeout(()=>{
+    if(tok!==(G._aiToken||0))return; /* 已读档/重开，旧计算作废 */
     if(G.over||G.paused){ $("thinking").classList.remove("on");
       if(G.paused)setTimeout(maybeAiMove,600); return; }
     aiMoveAsync(m=>{
+      if(tok!==(G._aiToken||0))return;
       $("thinking").classList.remove("on");
       if(m&&m._info&&m._info.depth){
         const f=$("feedback");
@@ -1573,8 +2009,10 @@ function maybeAiMove(){
 $("c-undo").onclick=()=>{
   if(G.mode==="online"){ sendWS({t:"xq-undo-request"}); toast("已发送悔棋请求"); return; }
   if(G.mode!=="ai"||!G.moves.length)return;
+  G._aiToken=(G._aiToken||0)+1;
   const n=G.moves.length>=2?2:1;
   for(let i=0;i<n;i++)G.moves.pop();
+  if(G.review)G.review=G.review.slice(0,G.moves.length);
   G.board=XQ.initial();
   for(const m of G.moves)G.board=XQ.apply(G.board,m);
   G.turn=G.moves.length%2===0?"r":"b";
@@ -1582,11 +2020,12 @@ $("c-undo").onclick=()=>{
   G.lastMove=G.moves[G.moves.length-1]||null;
   G.check=XQ.inCheck(G.board,G.turn)?G.turn:null;
   G.selected=null;G.legalCache=[];render();
+  if(G.moves.length)autosaveNow();else clearAutosave();
   maybeAiMove();
 };
 $("c-restart").onclick=()=>{
   if(G.mode==="online"){ sendWS({t:"xq-restart-request"}); toast("已发送重开请求，等对方同意"); return; }
-  resetGame(); render(); maybeAiMove();
+  resetGame(); clearAutosave(); render(); maybeAiMove();
 };
 $("c-draw").onclick=()=>{
   if(G.mode==="online"){ sendWS({t:"xq-draw-request"}); toast("已发送求和请求"); return; }
@@ -1599,6 +2038,7 @@ $("c-draw").onclick=()=>{
 $("c-pause").onclick=()=>{
   if(G.mode==="online"){toast("联机对局不能暂停");return;}
   G.paused=!G.paused; $("c-pause").textContent=G.paused?"继续":"暂停"; renderStatus();
+  autosaveNow();
   if(!G.paused)maybeAiMove();
 };
 $("c-resign").onclick=()=>{
@@ -1611,10 +2051,16 @@ $("c-resign").onclick=()=>{
     else gameOver(XQ.opp(G.myColor),"认输"); };
 };
 $("c-leave").onclick=()=>{
+  const hadLocalSave=G.mode==="ai"&&!G.over&&G.moves.length>0;
+  autosaveNow();
   if(G.mode==="online"){ sendWS({t:"xq-leave"}); sessionStorage.removeItem("xq-room");
     if(G.online.ws)G.online.ws.close(); G.online={ws:null,code:null,token:null,role:null,connected:false,guestJoined:false,hostOnline:false,guestOnline:false,matching:false}; }
   show("scr-home");
+  if(hadLocalSave)toast("已自动存档，点「继续游戏」可接着下");
 };
+$("c-save").onclick=()=>{AudioSys.ensure();openSavePanel();};
+$("m-continue").onclick=()=>{AudioSys.ensure();continueGame();};
+$("m-saves").onclick=()=>{AudioSys.ensure();openSavePanel();};
 /* ================= 联机 ================= */
 const WS_URL="wss://yang-space-web.go.altare.global/ws";
 let onlineSetup={color:"r",minutes:10};
@@ -1870,6 +2316,8 @@ $("m-settings").onclick=()=>{
     <div class="field"><label>背景音乐音量</label><input type="range" id="set-music" min="0" max="100" value="${st.music*100}"></div>
     <div class="field" style="margin-top:12px"><label>音效音量</label><input type="range" id="set-sfx" min="0" max="100" value="${st.sfx*100}"></div>
     <div class="field" style="margin-top:12px"><label><input type="checkbox" id="set-mute" ${st.mute?"checked":""}> 静音</label></div>
+    <div class="field" style="margin-top:12px"><label><input type="checkbox" id="set-fps" ${st.fpsShow?"checked":""}> 显示帧率 FPS（左下角小字）</label>
+    <small style="opacity:.75;line-height:1.7">动画跟随屏幕刷新率：120/144Hz 屏自动跑满，60Hz 屏最高 60 帧。特效档位按实测帧率自动升降，掉帧自动降、流畅自动升。</small></div>
     <div class="field" style="margin-top:14px"><label>棋盘与棋子皮肤</label>
     <button class="btn" id="set-skin">🎨 打开皮肤工坊（4 套棋盘 · 4 套棋子）</button></div>
     <div class="row" style="justify-content:center;margin-top:16px">
@@ -1877,6 +2325,10 @@ $("m-settings").onclick=()=>{
   $("set-music").oninput=e=>{st.music=e.target.value/100;AudioSys.ensure();AudioSys.applyVol();};
   $("set-sfx").oninput=e=>{st.sfx=e.target.value/100;AudioSys.ensure();AudioSys.applyVol();AudioSys.sfx.move();};
   $("set-mute").onchange=e=>{st.mute=e.target.checked;AudioSys.ensure();AudioSys.applyVol();};
+  $("set-fps").onchange=e=>{st.fpsShow=e.target.checked;
+    try{localStorage.setItem("xq-settings",JSON.stringify(st));}catch(err){}
+    FX.setFpsShow(st.fpsShow);
+    toast(st.fpsShow?"已显示帧率，左下角看 FPS":"已隐藏帧率显示");};
   $("set-skin").onclick=()=>Skin.openPicker();
 };
 $("c-skin").onclick=()=>Skin.openPicker();
@@ -1901,6 +2353,12 @@ $("m-profile").onclick=()=>{
     toast("已填入邀请码，点「加入」开始对战");
     if(!store.nameConfirmed)ensureNickname(()=>{}); }
   syncNameInputs();
+  FX.setFpsShow(!!AudioSys.settings.fpsShow);
+  refreshContinueHint();
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="hidden")autosaveNow();
+  });
+  window.addEventListener("beforeunload",()=>autosaveNow());
   render();
 })();
 </script>
