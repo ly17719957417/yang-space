@@ -1086,7 +1086,7 @@ function handleNetMsg(msg){
 }
 function startPing(){
   stopPing();
-  var beat=function(){ if(NET.ws&&NET.ws.readyState===1)
+  var beat=function(){ if(NET.code&&NET.ws&&NET.ws.readyState===1)
     NET.ws.send(JSON.stringify({t:"ping-app",ts:performance.now()})); };
   beat(); NET.pingTimer=setInterval(beat,5000);
 }

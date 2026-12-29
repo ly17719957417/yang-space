@@ -2162,7 +2162,7 @@ function updateConnInfo(){
 }
 function startPing(){
   stopPing();
-  const beat=()=>{ if(G.online.ws&&G.online.ws.readyState===1)
+  const beat=()=>{ if(G.online.code&&G.online.ws&&G.online.ws.readyState===1)
     G.online.ws.send(JSON.stringify({t:"xq-ping",ts:performance.now()})); };
   beat();
   G.online.pingTimer=setInterval(beat,5000); /* 心跳保NAT+测延迟, 5秒一次足够 */
