@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>热血传奇 · 青石古城 3D</title>
+<title>热血传奇 · 比奇城 3D</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0b0e14;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:none;user-select:none}
 #gl{position:fixed;inset:0}canvas{display:block}.hud{position:fixed;z-index:5}
@@ -18,7 +18,7 @@
 #mapbox{top:calc(8px + env(safe-area-inset-top));right:10px;text-align:center}
 #minimap{width:118px;height:92px;border:2px solid rgba(255,205,100,.65);border-radius:10px;background:#20261c}
 #mapbox div{font-size:11px;color:#ffe9b0;text-shadow:0 1px 3px #000;margin-top:2px}
-#quest{top:calc(122px + env(safe-area-inset-top));right:10px;width:158px;background:rgba(12,10,6,.66);border:1px solid rgba(255,205,100,.45);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5}
+#quest{top:calc(118px + env(safe-area-inset-top));right:10px;width:152px;background:rgba(12,10,6,.66);border:1px solid rgba(255,205,100,.45);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5}
 #quest b{color:#ffd76a}
 #bossbar{top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(460px,52vw);display:none;text-align:center}
 #bossbar b{color:#ffb3a0;text-shadow:0 2px 6px #000;font-size:15px;letter-spacing:2px}#bossbar .bar{width:100%;height:15px}
@@ -32,7 +32,7 @@
 .s1{background:radial-gradient(circle at 38% 30%,#ffd76a,#c33d08 60%,#471103)}.s2{background:radial-gradient(circle at 38% 30%,#b9f3ff,#1769c9 60%,#06264d)}
 .s3{background:radial-gradient(circle at 38% 30%,#ffb35c,#8f1d6e 62%,#2c0622)}.s4{background:radial-gradient(circle at 38% 30%,#c8ffb0,#1d8f4a 60%,#06351a)}
 .s5{background:radial-gradient(circle at 38% 30%,#e6ccff,#5b2bb8 60%,#1c0847)}
-#bag{right:10px;top:calc(196px + env(safe-area-inset-top));display:flex;gap:6px}
+#bag{right:10px;top:calc(204px + env(safe-area-inset-top));display:flex;gap:6px;z-index:6}
 #combo{right:18px;top:34%;text-align:center;color:#ffe14d;font-weight:900;font-size:30px;text-shadow:0 2px 8px #000,0 0 18px rgba(255,150,30,.8);opacity:0;transition:opacity .25s}
 #combo small{display:block;font-size:12px;color:#fff;letter-spacing:3px}
 #classBtn{left:10px;top:calc(128px + env(safe-area-inset-top));background:linear-gradient(160deg,rgba(80,52,10,.92),rgba(24,16,4,.92));border:1px solid #e8b64c;color:#ffe9b0;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
@@ -41,6 +41,17 @@
 #classPanel h2{margin:0 0 4px;color:#ffe9b0;font-size:19px}#classPanel p{margin:0 0 12px;color:#cbb98d;font-size:12px}
 .clsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cls{border:1px solid rgba(255,205,100,.45);background:rgba(255,255,255,.05);color:#fff;border-radius:11px;padding:10px 4px;font-size:14px;font-weight:700}.cls small{display:block;color:#cbb98d;font-size:10px;margin-top:3px;font-weight:400}.cls.on{border-color:#ffd76a;background:rgba(255,180,60,.22)}
 .gender{display:flex;gap:8px;margin:12px 0}.gender button{flex:1;padding:9px;border-radius:10px;border:1px solid rgba(255,205,100,.5);background:rgba(255,255,255,.05);color:#fff;font-weight:700}.gender button.on{background:rgba(255,180,60,.25);border-color:#ffd76a}
+#sysBtn{left:10px;top:calc(170px + env(safe-area-inset-top));background:linear-gradient(160deg,rgba(20,52,80,.94),rgba(6,16,28,.94));border:1px solid #7ac4ff;color:#dff2ff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700}
+#sysPanel{position:fixed;z-index:16;inset:0;display:none;place-items:center;background:rgba(4,5,9,.74);backdrop-filter:blur(5px)}
+#sysPanel .box{width:min(760px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#1c160c,#0d0a06);border:1px solid #c9973f;border-radius:16px;padding:14px;box-shadow:0 18px 60px #000}
+#sysPanel h2{margin:0 0 8px;color:#ffe9b0;font-size:18px}#sysBody p{color:#e8dcc0;font-size:13px;line-height:1.55;margin:6px 0}
+#sysTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.systab{border:1px solid rgba(255,205,100,.5);background:rgba(255,255,255,.06);color:#ffe9b0;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}
+.systab.on{background:rgba(255,180,60,.3);border-color:#ffd76a}
+.sysact{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,205,100,.45);background:rgba(255,255,255,.06);color:#fff;font-size:14px;font-weight:700}
+.sysact small{display:block;color:#cbb98d;font-size:11px;font-weight:400;margin-top:2px}
+.sysact:active{background:rgba(255,180,60,.28)}
+#sysClose{width:100%;padding:11px;border:0;border-radius:11px;background:linear-gradient(90deg,#b81f0d,#e86a1e);color:#fff;font-weight:900;font-size:15px;margin-top:8px}
 #classClose{width:100%;padding:11px;border:0;border-radius:11px;background:linear-gradient(90deg,#b81f0d,#e86a1e);color:#fff;font-weight:900;font-size:15px}
 #bag div{background:rgba(14,11,5,.72);border:1px solid rgba(255,205,100,.55);border-radius:9px;padding:6px 12px;font-size:12px;color:#ffe9b0}
 #bottom{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center}
@@ -56,7 +67,7 @@
 #tip{left:50%;top:22%;transform:translateX(-50%);font-size:15px;color:#ffe9b0;text-shadow:0 2px 8px #000;background:rgba(0,0,0,.35);padding:7px 16px;border-radius:999px;transition:opacity .6s;white-space:nowrap}
 #rotate{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(5,6,10,.88);font-size:19px;text-align:center;line-height:2}
 @media(orientation:portrait){#rotate{display:grid}#topbtns,#quest,#bottom{display:none}}
-@media(max-height:430px){#hero{transform:scale(.86);transform-origin:top left}#skills{grid-template-columns:repeat(3,54px)}.sk{width:54px;height:54px}#atk{width:68px;height:68px}#bag{top:calc(178px + env(safe-area-inset-top));transform:scale(.88);transform-origin:top right}#quest{transform:scale(.88);transform-origin:top right}#joy{width:108px;height:108px}}
+@media(max-height:430px){#hero{transform:scale(.84);transform-origin:top left}#skills{grid-template-columns:repeat(3,52px);gap:7px;right:10px}.sk{width:52px;height:52px;font-size:10px}#atk{width:66px;height:66px}#bag{top:calc(186px + env(safe-area-inset-top));transform:scale(.86);transform-origin:top right}#quest{transform:scale(.86);transform-origin:top right}#joy{width:104px;height:104px;left:14px}#bottom{transform:translateX(-50%) scale(.84);transform-origin:bottom center}#topbtns{transform:translateX(-50%) scale(.86);transform-origin:top center}#minimap{width:104px;height:81px}}
 </style></head><body>
 <div id="gl"></div>
 <a id="back" class="hud" href="index.html">← 返回洋的空间</a>
@@ -68,6 +79,8 @@
 <div id="bossbar" class="hud"><b>赤 焰 魔 将</b><div class="bar" id="bosshp"><i></i><span></span></div></div>
 <div id="bag" class="hud"><div>🎒 背包</div><div>👤 角色</div><div>⚙ 功能</div></div>
 <button id="classBtn" class="hud">⚔ 职业 · 战士 ♂</button>
+<button id="sysBtn" class="hud">🏯 系统 · 任务副本宠物</button>
+<div id="sysPanel"><div class="box"><h2>比奇城 · 玩法系统</h2><div id="sysTabs"></div><div id="sysBody"></div><button id="sysClose">返回游戏</button></div></div>
 <div id="combo" class="hud"></div>
 <div id="classPanel"><div class="box"><h2>选择职业</h2><p>8 种职业 · 男女外观 · 专属武器与技能光效，切换立即生效</p><div class="clsgrid" id="clsGrid"></div><div class="gender"><button id="gM">♂ 男性</button><button id="gF">♀ 女性</button></div><button id="classClose">进入比奇城</button></div></div>
 <div id="joy" class="hud"><div id="knob"></div></div>
@@ -86,21 +99,24 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/environments/RoomEnvironment.js';
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('gl').appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x87a8c4);scene.fog=new THREE.FogExp2(0x9db4c6,.0058);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,320);
-const sun=new THREE.DirectionalLight(0xffd9a3,3.35);sun.position.set(38,54,22);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-58,right:58,top:58,bottom:-58,near:5,far:140});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db8cc);scene.fog=new THREE.FogExp2(0xb8c4c8,.0041);
+try{const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.5}catch(e){}
+const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,340);
+const sun=new THREE.DirectionalLight(0xffcf96,3.7);sun.position.set(38,54,22);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:5,far:140});
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xbcd7ff,0x5c4a33,1.05));
-const fill=new THREE.DirectionalLight(0x9fc4ff,.5);fill.position.set(-30,24,-36);scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xcfe4ff,0x6e5136,1.12));
+const fill=new THREE.DirectionalLight(0x9fc4ff,.55);fill.position.set(-30,24,-36);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffb37a,1.15);rim.position.set(-18,20,-52);scene.add(rim);
 function canvasTex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t}
 function noise(g,w,h,n,cols,a1,a2,s){for(let i=0;i<n;i++){g.globalAlpha=rand(a1,a2);g.fillStyle=cols[i%cols.length];
  g.fillRect(rand(0,w),rand(0,h),rand(1,s),rand(1,s))}g.globalAlpha=1}
 const stoneTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8d8578';g.fillRect(0,0,w,h);
@@ -159,11 +175,11 @@ const boneTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8d0ba';g.fillRect(0,0,w
 const metalTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8b939c';g.fillRect(0,0,w,h);
  for(let i=0;i<650;i++){g.strokeStyle=i%2?'rgba(255,255,255,.16)':'rgba(30,36,44,.2)';const y=rand(0,h);
   g.beginPath();g.moveTo(0,y);g.lineTo(w,y+rand(-4,4));g.stroke()}});
-function M(map,color=0xffffff,rough=.85,metal=0,extra={}){return new THREE.MeshStandardMaterial({map,color,roughness:rough,metalness:metal,bumpMap:map,bumpScale:.5,...extra})}
+function M(map,color=0xffffff,rough=.85,metal=0,extra={}){return new THREE.MeshStandardMaterial({map,color,roughness:rough,metalness:metal,bumpMap:map,bumpScale:.22,...extra})}
 const MAT={stone:M(stoneTex,0xffffff,.95),plaza:M(plazaTex,0xffffff,.92),ground:M(groundTex,0xffffff,.98),
  roof:M(roofTex,0xffffff,.78),wood:M(woodTex,0xffffff,.85),darkWood:M(woodTex,0x8a6a4d,.88),
  plaster:M(plasterTex,0xffffff,.94),bark:M(barkTex,0xffffff,.97),leaf:M(leafTex,0xffffff,.95),
- steel:M(metalTex,0xd7dde6,.3,.92),darkSteel:M(metalTex,0x565e6a,.42,.88),gold:M(metalTex,0xe8b64c,.28,.95),
+ steel:M(metalTex,0xe2e9f2,.2,1),darkSteel:M(metalTex,0x626b78,.34,.95),gold:M(metalTex,0xf2c65c,.18,1),
  bronze:M(metalTex,0xa8793c,.45,.85),iron:M(metalTex,0x3c4149,.55,.8),
  skin:new THREE.MeshStandardMaterial({color:0xe8b48c,roughness:.6}),
  hair:new THREE.MeshStandardMaterial({color:0x1d1712,roughness:.72}),
@@ -185,7 +201,7 @@ const flamePts=[];
 function ground(){
  const sky=part(scene,new THREE.SphereGeometry(260,32,18),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,
   map:canvasTex(64,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
-   gr.addColorStop(0,'#3d6ea8');gr.addColorStop(.42,'#7fa8c8');gr.addColorStop(.68,'#c8d4dc');gr.addColorStop(.82,'#f2d9ae');gr.addColorStop(1,'#e8c898');
+   gr.addColorStop(0,'#2e5c96');gr.addColorStop(.34,'#6d9ec4');gr.addColorStop(.58,'#b8ccd4');gr.addColorStop(.76,'#f2d3a0');gr.addColorStop(.9,'#f7b978');gr.addColorStop(1,'#e89a5c');
    g.fillStyle=gr;g.fillRect(0,0,w,h)})}),0,0,0);sky.castShadow=false;sky.receiveShadow=false;
  for(let i=0;i<26;i++){const cl=new THREE.Group(),a=rand(0,6.3),r=rand(90,190);
   cl.position.set(Math.cos(a)*r,rand(42,78),Math.sin(a)*r);scene.add(cl);
@@ -394,6 +410,72 @@ function buildCity(){ground();
  // warm point lights (few, for lantern glow)
  for(const [x,z] of [[-19,-12],[19,-12],[0,-24],[0,38]]){
   const pl=new THREE.PointLight(0xffa63c,55,26,1.9);pl.position.set(x,4.4,z);scene.add(pl)}
+ enrichCity();
+}
+function enrichCity(){
+ // stone lions flanking palace steps
+ for(const sx of[-1,1]){const g=new THREE.Group();g.position.set(sx*6.5,0,-26.5);scene.add(g);
+  part(g,BOX(1.5,1.1,2.2),MAT.stone,0,.55,0);part(g,BOX(1.25,.35,1.9),MAT.stone,0,1.25,0);
+  const bd=part(g,CAP(.52,.85),MAT.stone,0,1.95,-.1,Math.PI/2);bd.scale.x=.92;
+  part(g,SPH(.58,20,16),MAT.stone,0,2.5,.72);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;part(g,SPH(.2,10,8),MAT.stone,Math.cos(a)*.52,2.5+Math.sin(a)*.52,.55)}
+  part(g,SPH(.3,14,12),MAT.stone,0,2.32,1.12);
+  for(const lx of[-1,1]){part(g,CAP(.17,.55),MAT.stone,lx*.36,1.55,.62);part(g,SPH(.24,12,10),MAT.stone,lx*.36,1.28,1.02)}
+  part(g,SPH(.34,14,12),MAT.stone,0,1.62,-.95);colliders.push({x:sx*6.5,z:-26.5,r:1.5})}
+ // archways on four roads
+ for(const [x,z,ry] of [[0,31,0],[0,-31,0],[31,0,Math.PI/2],[-31,0,Math.PI/2]]){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+  for(const sx of[-1,1]){part(g,CYL(.42,.52,7.6,14),MAT.redCloth,sx*4.6,3.8,0);
+   part(g,BOX(1.3,.8,1.3),MAT.stone,sx*4.6,.4,0);part(g,TOR(.5,.09),MAT.gold,sx*4.6,6.9,0,Math.PI/2)}
+  part(g,BOX(11.5,.75,1.1),MAT.darkWood,0,7.5,0);part(g,BOX(9,.6,.9),MAT.darkWood,0,6.35,0);
+  const rf=part(g,roofGeo(12.5,2.2,1.5),MAT.roof,0,7.95,0);rf.rotation.y=Math.PI/2;
+  part(g,BOX(2.6,1.05,.16),new THREE.MeshStandardMaterial({color:0x2c1c0c,roughness:.7}),0,6.9,.62);
+  part(g,BOX(2.3,.78,.06),MAT.gold,0,6.9,.72);
+  for(const sx of[-1,1]){const ln=part(g,SPH(.34,14,12),new THREE.MeshStandardMaterial({color:0xff5a2e,emissive:0xd83a08,emissiveIntensity:1.5,roughness:.6}),sx*3.4,5.7,0);ln.scale.y=1.2;ln.castShadow=false;
+   flamePts.push(new THREE.Vector3(x+Math.cos(ry)*sx*3.4,5.7,z-Math.sin(ry)*sx*3.4))}}
+ // braziers around plaza + boss arena rune ring & lava cracks
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.4,x=Math.cos(a)*24.5,z=Math.sin(a)*24.5;
+  part(scene,CYL(.32,.2,1.15,12),MAT.bronze,x,.58,z);part(scene,CYL(.62,.38,.42,14),MAT.darkSteel,x,1.32,z);
+  flamePts.push(new THREE.Vector3(x,1.75,z));colliders.push({x,z,r:.8})}
+ const rune=part(scene,TOR(9.5,.14),new THREE.MeshStandardMaterial({color:0xff5a1e,emissive:0xb83a08,emissiveIntensity:1.6,roughness:.5}),0,.09,-23,Math.PI/2);rune.castShadow=false;
+ const rune2=part(scene,TOR(7.6,.08),MAT.gold,0,.09,-23,Math.PI/2);rune2.castShadow=false;
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+  const rk=part(scene,BOX(.55,.1,.34),new THREE.MeshStandardMaterial({color:0xff8a2e,emissive:0xcc4a08,emissiveIntensity:1.3}),Math.cos(a)*8.55,.1,-23+Math.sin(a)*8.55,0,-a);rk.castShadow=false}
+ for(let i=0;i<10;i++){const a=rand(0,6.3),r=rand(4,11);
+  const crack=part(scene,BOX(rand(1.6,3.4),.05,.16),new THREE.MeshStandardMaterial({color:0xff6a1e,emissive:0xdd4408,emissiveIntensity:1.8}),Math.cos(a)*r,.06,-23+Math.sin(a)*r,0,rand(0,3));crack.castShadow=false}
+ // weapon racks, carts, wells, tablets
+ for(const [x,z,ry] of [[-21,20,.7],[21,20,-.7],[-27,-19,1.2],[27,-19,-1.2]]){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+  part(g,BOX(3.2,.18,.5),MAT.darkWood,0,.35,0);part(g,BOX(3.2,.16,.4),MAT.darkWood,0,1.75,-.25);
+  for(const sx of[-1.45,1.45])part(g,CYL(.07,.09,1.9,8),MAT.darkWood,sx,.95,-.12);
+  for(let i=0;i<4;i++){const sw=sword(1.35);sw.position.set(-1.15+i*.75,.42,.12);sw.rotation.z=.18;g.add(sw)}
+  colliders.push({x,z,r:1.9})}
+ for(const [x,z,ry] of [[-24,26,.5],[24,26,-.5]]){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+  part(g,BOX(3.4,.5,2),MAT.wood,0,1.05,0);
+  for(const sx of[-1.25,1.25]){const wh=part(g,TOR(.72,.13),MAT.darkWood,sx,.74,1.05);part(g,CYL(.16,.16,.24,10),MAT.bronze,sx,.74,1.05,Math.PI/2)}
+  for(let i=0;i<5;i++)part(g,SPH(rand(.42,.6),12,10),new THREE.MeshStandardMaterial({color:[0xc9a86a,0x8a6a42,0xa8793c][i%3],roughness:.9}),rand(-1.2,1.2),1.62,rand(-.55,.55));
+  colliders.push({x,z,r:2.2})}
+ for(const [x,z] of [[-26,2],[26,2]]){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  part(g,CYL(1.25,1.4,1.05,18),MAT.stone,0,.52,0);
+  const wat=part(g,new THREE.CircleGeometry(1.05,24),new THREE.MeshStandardMaterial({color:0x2e7ab8,roughness:.12,metalness:.35,emissive:0x0a2e4d,emissiveIntensity:.5}),0,1.02,0,-Math.PI/2);wat.castShadow=false;
+  for(const sx of[-1,1])part(g,CYL(.09,.11,2.6,8),MAT.darkWood,sx*1.15,1.3,0);
+  const rf=part(g,roofGeo(3.2,2.4,1),MAT.roof,0,2.65,0);rf.rotation.y=Math.PI/2;
+  colliders.push({x,z,r:1.7})}
+ for(const [x,z,ry] of [[-11,-26,.35],[11,-26,-.35],[-19,24,.8],[19,24,-.8]]){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+  part(g,BOX(1.5,.55,1),MAT.stone,0,.28,0);part(g,BOX(1.15,2.5,.28),MAT.stone,0,1.75,0);
+  part(g,BOX(.9,2.1,.06),MAT.gold,0,1.75,.17);colliders.push({x,z,r:1})}
+ // extra trees / flowers / lantern strings for density
+ tree(-28,-27,1.2,true);tree(28,-27,1.2,true);tree(-38,10,1.3);tree(38,10,1.3);tree(-9,36,1.1,true);tree(9,36,1.1,true);
+ flowerBed(-18,30,.2);flowerBed(18,30,-.2);flowerBed(-30,-24,.9);flowerBed(30,-24,-.9);
+ lanternString(-21,20,21,20,6.4);lanternString(-27,-19,27,-19,6.8);
+ // sun glow sprite
+ const glowTex=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,2,64,64,64);
+  gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(.35,'rgba(255,200,120,.55)');gr.addColorStop(1,'rgba(255,180,90,0)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h)});
+ const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,fog:false}));
+ sunSpr.position.set(120,88,-150);sunSpr.scale.setScalar(95);scene.add(sunSpr);
 }
 buildCity();
 // ---------- characters ----------
@@ -448,17 +530,28 @@ function humanoid(o={}){const s=o.scale||1,armor=o.armor||MAT.steel,trim=o.trim|
   part(torso,TOR(.31,.04),trim,0,.1,0,Math.PI/2).scale.z=.74;
   const gem=part(torso,SPH(.09,14,12),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.9,roughness:.25}),0,.58,.31);
   gem.scale.z=.5;gem.castShadow=false;
-  for(let i=0;i<3;i++)part(torso,BOX(.44-i*.05,.09,.05),armor,0,.3-i*.13,.25-i*.015,.14)}
+  for(let i=0;i<3;i++)part(torso,BOX(.44-i*.05,.09,.05),armor,0,.3-i*.13,.25-i*.015,.14);
+  for(const sx of[-1,1]){part(torso,TOR(.13,.028),trim,sx*.19,.62,.3); // chest engraving rings
+   part(torso,BOX(.05,.5,.04),trim,sx*.34,.42,.2,0,sx*.5)} // side trim
+  part(torso,BOX(.06,.62,.04),trim,0,.44,.3); // center ridge
+  for(const sx of[-1,1])part(hips,BOX(.17,.22,.13),MAT.leather,sx*.38,.1,.14,0,sx*.4); // belt pouches
+  const scab=part(hips,CYL(.055,.07,.95,10),MAT.darkWood,-.42,-.22,-.12,.5,0,.55); // scabbard
+  part(hips,TOR(.075,.025),trim,-.55,.08,-.24,.5,0,.55)}
  // cape (segmented cloth)
  let cape=null;
  if(o.cape!==false&&!o.skeleton){cape=new THREE.Group();cape.position.set(0,.78,-.3);torso.add(cape);
-  for(let i=0;i<4;i++){const seg=part(cape,new THREE.PlaneGeometry(.78-i*.05,.42,6,1),cloth,0,-.2-i*.4,-.05-i*.07,.16+i*.1);
-   seg.castShadow=true}}
+  for(let i=0;i<4;i++){const seg=part(cape,new THREE.PlaneGeometry(.82-i*.04,.44,8,2),cloth,0,-.2-i*.42,-.05-i*.08,.16+i*.1);
+   seg.castShadow=true;
+   if(i===3)part(cape,BOX(.7,.07,.03),trim,0,-1.86,-.36,.55)}
+  const emblem=part(cape,CYL(.17,.17,.03,24),trim,0,-.52,-.17,Math.PI/2.25);emblem.castShadow=false;
+  part(cape,SPH(.07,12,10),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.9}),0,-.52,-.2).castShadow=false}
  // arms
  function arm(side){const sh=new THREE.Group();sh.position.set(side*.47,.72,0);torso.add(sh);
   if(!o.skeleton){const pau=part(sh,SPH(.27,20,16),armor,side*.05,.05,0);pau.scale.set(1.15,.82,1.05);
+   for(let li=0;li<3;li++){const plate=part(sh,SPH(.27-li*.02,18,12),li%2?trim:armor,side*(.05+li*.035),-.06-li*.13,0);plate.scale.set(1.12,.5,1.02)}
    part(sh,TOR(.26,.045),trim,side*.05,-.1,0,Math.PI/2);
-   part(sh,CONE(.09,.34,10),trim,side*.22,.3,0,0,0,side*-.45)}
+   part(sh,CONE(.09,.34,10),trim,side*.22,.3,0,0,0,side*-.45);
+   const gemS=part(sh,SPH(.055,10,8),new THREE.MeshStandardMaterial({color:o.gem||0xc21707,emissive:o.gem||0xc21707,emissiveIntensity:.8,roughness:.3}),side*.16,.12,.22);gemS.castShadow=false}
   part(sh,CAP(o.skeleton?.065:.125,.3),o.skeleton?MAT.bone:cloth,0,-.3,0);
   const el=new THREE.Group();el.position.y=-.52;sh.add(el);
   part(el,CAP(o.skeleton?.06:.115,.3),o.skeleton?MAT.bone:armor,0,-.26,0);
@@ -481,6 +574,11 @@ function humanoid(o={}){const s=o.scale||1,armor=o.armor||MAT.steel,trim=o.trim|
   if(o.female){for(const sx of[-1,1])part(headG,CAP(.07,.55),hairMat,sx*.24,-.18,-.02,.08,0,sx*.1);
    part(headG,SPH(.07,10,8),MAT.gold,.16,.46,.16)}
   part(headG,TOR(.1,.032),trim,0,.34,-.2,.5);
+  for(const sx of[-1,1]){part(headG,SPH(.07,10,8),MAT.skin,sx*.24,.18,.01).scale.set(.45,1,.7); // ears
+   part(headG,BOX(.11,.025,.03),hairMat,sx*.09,.31,.245,0,0,sx*-.12)} // brows
+  part(headG,CONE(.045,.13,8),MAT.skin,0,.14,.27,Math.PI/2.2); // nose
+  for(let hi=0;hi<5;hi++)part(headG,CAP(.035,.3),hairMat,(hi-2)*.09,.34,-.2,.5,0,(hi-2)*.16); // hair strands
+  if(o.female){part(headG,SPH(.06,10,8),MAT.gold,-.2,.34,.14);part(headG,SPH(.06,10,8),MAT.gold,.2,.34,.14)}
   for(const sx of[-1,1])part(headG,CAP(.055,.3),hairMat,sx*.22,.05,.1,.1,0,sx*.12);
   if(o.helmet){const helm=part(headG,SPH(.3,24,16),armor,0,.3,-.02);helm.scale.set(1,.88,1.02);
    part(headG,TOR(.3,.04),trim,0,.18,0,Math.PI/2);
@@ -535,7 +633,7 @@ const CLASSES=[
  {id:'dragon',name:'龙骑士',desc:'长枪 · 龙系技能',armor:MAT.bronze,trim:MAT.gold,cloth:0x6e1e14,gem:0xff8a2e,weapon:'lance',fx:0xffa63c},
  {id:'paladin',name:'圣骑士',desc:'锤盾 · 防御神圣',armor:MAT.steel,trim:MAT.gold,cloth:0xf0ead8,gem:0xffe9a0,weapon:'hammer',fx:0xffe9a0}];
 let curClass=CLASSES[1],curFemale=false;
-function makePlayerMesh(cls,female){const h=humanoid({scale:1.14,female,armor:cls.armor,trim:cls.trim,
+function makePlayerMesh(cls,female){const h=humanoid({scale:1.24,female,armor:cls.armor,trim:cls.trim,
  cloth:new THREE.MeshStandardMaterial({color:cls.cloth,roughness:.92,side:THREE.DoubleSide}),gem:cls.gem,
  hairColor:female?0x2a1a12:0x1d1712,skinTone:female?'#f2c8a8':'#e8b48c'});
  let w=null;
@@ -592,6 +690,8 @@ function makeWolf(){const q=quadruped({r:.42,len:1.05,bodyY:1.02,headY:.34,legR:
  for(let i=0;i<7;i++)part(q.body,CONE(.11,.42,8),MAT.furGrey,0,.44,.42-i*.17,-.55); // mane ridge
  const tail=new THREE.Group();tail.position.set(0,.18,-.95);q.body.add(tail);
  part(tail,CAP(.11,.55),MAT.furGrey,0,-.2,-.3,.85);part(tail,SPH(.17,14,12),MAT.furGrey,0,-.48,-.62);q.tail=tail;
+ for(let i=0;i<10;i++)part(q.body,CONE(.07,.34,7),MAT.furGrey,rand(-.16,.16),.4,.55-i*.14,-.6,0,rand(-.2,.2));
+ for(const l of q.legs)for(let c=0;c<3;c++)part(l.knee,CONE(.028,.16,6),MAT.bone,(c-1)*.08,-.6,.3,Math.PI/2.3);
  return q}
 function makeBoar(){const q=quadruped({r:.56,len:.95,bodyY:.92,headY:.12,legR:.13,legLen:.72,mat:MAT.furBrown,wide:1.12});
  const h=q.headG;const skull=part(h,SPH(.46,22,18),MAT.furBrown,0,-.05,.08);skull.scale.set(.95,.92,1.12);
@@ -604,6 +704,8 @@ function makeBoar(){const q=quadruped({r:.56,len:.95,bodyY:.92,headY:.12,legR:.1
  for(let i=0;i<9;i++)part(q.body,CONE(.09,.5,7),MAT.furBrown,rand(-.12,.12),.58,.45-i*.14,-.4,0,rand(-.15,.15));
  const tail=new THREE.Group();tail.position.set(0,.25,-.9);q.body.add(tail);
  part(tail,CYL(.035,.05,.55,8),MAT.furBrown,0,-.24,-.08,.35);part(tail,SPH(.11,10,8),MAT.furBrown,0,-.52,-.18);q.tail=tail;
+ for(let i=0;i<12;i++)part(q.body,CONE(.08,.42,7),MAT.furBrown,rand(-.2,.2),.55,.5-i*.11,-.45,0,rand(-.25,.25));
+ part(q.body,TOR(.58,.06),MAT.leather,0,0,.18,0,Math.PI/2).scale.set(1,1,1);
  return q}
 function makeSpider(){const root=new THREE.Group(),body=new THREE.Group();body.position.y=.95;root.add(body);
  const mat=new THREE.MeshStandardMaterial({color:0x2c2130,roughness:.42,metalness:.25});
@@ -624,6 +726,7 @@ function makeSpider(){const root=new THREE.Group(),body=new THREE.Group();body.p
   part(knee,SPH(.13,12,10),mat,0,0,0);
   part(knee,CAP(.06,.95),mat,sx*.3,-.72,0,0,0,sx*-.42);
   part(knee,CONE(.05,.34,8),MAT.black,sx*.55,-1.5,0,Math.PI,0,sx*-.3);
+  part(knee,TOR(.1,.03),new THREE.MeshStandardMaterial({color:0xb81f0d,roughness:.5}),sx*.18,-.4,0,0,0,sx*-.42);
   hip.rotation.y=sx*(.55-i*.36);
   legs.push({hip,knee,side:sx,idx:i})}
  for(let i=0;i<26;i++){const a=rand(0,6.3);part(body,CONE(.025,rand(.22,.4),5),mat,Math.cos(a)*.55,.45+rand(-.2,.3),-.72+Math.sin(a)*.75,rand(-.7,.7),0,rand(-.7,.7))}
@@ -662,6 +765,7 @@ function makeBear(){const q=quadruped({r:.66,len:1.15,bodyY:1.18,headY:.3,legR:.
   for(let c=0;c<3;c++)part(q.legs[sx<0?0:1].knee,CONE(.035,.22,6),MAT.bone,(c-1)*.11,-.62,.34,Math.PI/2.3)}
  for(let i=0;i<8;i++)part(q.body,CONE(.12,.44,8),MAT.furBrown,rand(-.14,.14),.62,.5-i*.16,-.45,0,rand(-.14,.14));
  const tail=new THREE.Group();tail.position.set(0,.3,-1.05);q.body.add(tail);part(tail,SPH(.2,12,10),MAT.furBrown,0,-.08,-.14);q.tail=tail;
+ for(let i=0;i<7;i++){const pl=part(q.body,BOX(.62-i*.04,.09,.3),MAT.darkSteel,0,.68-i*.02,.55-i*.24,-.3);part(pl,BOX(.62-i*.04,.04,.06),MAT.bronze,0,.05,.12)}
  return q}
 function makeDragon(){const root=new THREE.Group(),body=new THREE.Group();body.position.y=1.85;root.add(body);
  const scaleMat=new THREE.MeshStandardMaterial({map:streakTex('#4a2e3a',['#2c1a24','#6e4256','#1e1218','#8a5a6e']),roughness:.5,metalness:.3});
@@ -670,6 +774,7 @@ function makeDragon(){const root=new THREE.Group(),body=new THREE.Group();body.p
  part(body,SPH(.78,24,18),scaleMat,0,.08,.85);part(body,SPH(.68,22,18),scaleMat,0,.04,-.95);
  for(let i=0;i<6;i++){const plate=part(body,TOR(.62-i*.03,.07),belly,0,-.32,1.05-i*.42,Math.PI/2);plate.scale.z=.7}
  for(let i=0;i<9;i++)part(body,CONE(.13,.55,8),MAT.bone,0,.78,1.15-i*.34,-.5);
+ for(let i=0;i<8;i++)for(const sx of[-1,1]){const sc=part(body,SPH(.3,12,10),scaleMat,sx*.52,.42-i*.03,1.05-i*.34);sc.scale.set(.45,.8,1.05)}
  // long neck + head
  const neck=new THREE.Group();neck.position.set(0,.42,1.35);body.add(neck);
  let parent=neck;const neckSegs=[];
@@ -736,10 +841,10 @@ function makeBoss(){const h=humanoid({scale:2.15,armor:new THREE.MeshStandardMat
  for(const sx of[-1,1])part(h.torso,CONE(.1,.6,10),MAT.bone,sx*.5,1,-.12,-.55,0,sx*-.55);
  return h}
 // ---------- particles & effects ----------
-const PMAX=1400,pPos=new Float32Array(PMAX*3),pCol=new Float32Array(PMAX*3),pVel=new Float32Array(PMAX*3),pLife=new Float32Array(PMAX);let pHead=0;
+const PMAX=2400,pPos=new Float32Array(PMAX*3),pCol=new Float32Array(PMAX*3),pVel=new Float32Array(PMAX*3),pLife=new Float32Array(PMAX);let pHead=0;
 const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
 pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
-const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.17,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.2,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
 points.frustumCulled=false;scene.add(points);
 const _c=new THREE.Color();
 function burst(pos,n,color,speed=5,up=4,life=.8,spread=1){_c.set(color);
@@ -764,21 +869,21 @@ function crescent(pos,ry,color,scale=1){const shape=new THREE.Shape();
  m.position.copy(pos);m.rotation.set(-Math.PI/2.6,0,-ry+Math.PI/2);m.scale.setScalar(scale*.4);scene.add(m);
  effects.push({t:0,dur:.34,update(k){m.scale.setScalar(scale*(.4+k*1.05));m.material.opacity=.92*(1-k);
   m.position.x+=Math.sin(ry)*dtGlobal*7;m.position.z+=Math.cos(ry)*dtGlobal*7},done:()=>scene.remove(m)})}
-function trailFx(pos,ry,color,scale=1){for(let i=0;i<3;i++){
+function trailFx(pos,ry,color,scale=1){for(let i=0;i<4;i++){
  const shape=new THREE.Shape();shape.absarc(0,0,2.9-i*.35,-1.05,.95,false);
  shape.absarc(1.05,0,2.45-i*.3,.88,-.95,true);shape.closePath();
  const m=new THREE.Mesh(new THREE.ShapeGeometry(shape,26),
-  new THREE.MeshBasicMaterial({color:i?0xffffff:color,transparent:true,opacity:.75-i*.18,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  new THREE.MeshBasicMaterial({color:i?0xffffff:color,transparent:true,opacity:.8-i*.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
  m.position.copy(pos).y+=i*.14;m.rotation.set(-Math.PI/2.35,0,-ry+Math.PI/2+i*.22);m.scale.setScalar(scale*.35);scene.add(m);
  effects.push({t:-i*.045,dur:.4,update(k){if(k<0)return;m.scale.setScalar(scale*(.35+k*1.25));
-  m.material.opacity=(.75-i*.18)*(1-k);m.rotation.z+=dtGlobal*3.2},done:()=>scene.remove(m)})}}
+  m.material.opacity=(.8-i*.16)*(1-k);m.rotation.z+=dtGlobal*3.2},done:()=>scene.remove(m)})}}
 function lightning(from,to){const pts=[];const segs=14;
  for(let i=0;i<=segs;i++){const k=i/segs,p=from.clone().lerp(to,k);
   if(i&&i<segs){p.x+=rand(-.55,.55)*(1-Math.abs(k-.5));p.z+=rand(-.55,.55)*(1-Math.abs(k-.5));p.y+=rand(-.2,.2)}pts.push(p)}
  const geo=new THREE.BufferGeometry().setFromPoints(pts);
  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xbfe6ff,transparent:true,opacity:1,blending:THREE.AdditiveBlending}));
  scene.add(line);
- const core=new THREE.Mesh(new THREE.CylinderGeometry(.05,.12,from.distanceTo(to),8),
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.09,.2,from.distanceTo(to),10),
   new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
  core.position.copy(from).lerp(to,.5);core.lookAt(to);core.rotateX(Math.PI/2);scene.add(core);
  effects.push({t:0,dur:.28,update(k){line.material.opacity=1-k;core.material.opacity=.85*(1-k)},
@@ -797,7 +902,7 @@ function warningCircle(pos,r,dur,onDone){const m=new THREE.Mesh(new THREE.Circle
  edge.rotation.x=-Math.PI/2;edge.position.set(pos.x,.07,pos.z);scene.add(edge);
  effects.push({t:0,dur,update(k){m.material.opacity=.2+.28*k+Math.sin(k*22)*.07;edge.scale.setScalar(.25+.75*k)},
   done:()=>{scene.remove(m);scene.remove(edge);onDone&&onDone()}})}
-function explosion(pos,r=4.5){burst(pos,150,0xff7a2e,8,9,1,1.6);burst(pos,80,0xffd76a,5.5,7,.8,1.2);
+function explosion(pos,r=4.5){burst(pos,210,0xff7a2e,9,10,1.05,1.7);burst(pos,120,0xffd76a,6.5,8,.85,1.3);burst(pos,60,0xffffff,4,6,.5,1);
  burst(pos,50,0x8a8a8a,3.5,5,1.4,1.8);ringFx(pos,r,0xff8a3d,.7);ringFx(pos,r*.62,0xffe0a0,.5,.3);
  const fl=new THREE.PointLight(0xff8a3d,320,30,1.8);fl.position.copy(pos).y+=2;scene.add(fl);
  effects.push({t:0,dur:.45,update(k){fl.intensity=320*(1-k)},done:()=>scene.remove(fl)});shake=Math.min(1,shake+.55)}
@@ -806,7 +911,7 @@ let shake=0,dtGlobal=.016;
 const player={mesh:makePlayerMesh(curClass,curFemale),pos:V3(0,0,10),ry:Math.PI,hp:72845,maxHp:72845,mp:1925,maxMp:1925,
  speed:7.2,phase:0,atkT:0,atkCd:0,hitT:0,deadT:0,cd:{},moving:false,gold:5896,potions:5};
 player.mesh.root.position.copy(player.pos);player.mesh.root.rotation.y=player.ry;scene.add(player.mesh.root);
-camera.position.set(player.pos.x,20.5,player.pos.z+17.5);camera.lookAt(player.pos.x,1.2,player.pos.z-2);
+camera.position.set(player.pos.x,18.6,player.pos.z+15.8);camera.lookAt(player.pos.x,1.4,player.pos.z-2.4);
 const playerRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.18,40),
  new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
 playerRing.rotation.x=-Math.PI/2;playerRing.position.y=.07;scene.add(playerRing);
@@ -827,25 +932,31 @@ function rebuildPlayer(){scene.remove(player.mesh.root);
  player.mesh=makePlayerMesh(curClass,curFemale);scene.add(player.mesh.root);
  player.mesh.root.position.copy(player.pos);player.mesh.root.rotation.y=player.ry;
  document.getElementById('classBtn').textContent=`⚔ 职业 · ${curClass.name} ${curFemale?'♀':'♂'}`;
- playerLbl.innerHTML=`<span style="color:#ffe9b0">战神天下 · ${curClass.name}</span>`;
+ playerLbl.innerHTML=`<span style="color:#ffe9b0">${S.title?'「'+S.title+'」':''}战神天下 · ${curClass.name}</span>`;syncSkillDefs();
  burst(player.pos.clone().setY(1.6),60,curClass.fx,4,6,.8)}
 document.getElementById('classBtn').onclick=()=>document.getElementById('classPanel').style.display='grid';
 document.getElementById('classClose').onclick=()=>document.getElementById('classPanel').style.display='none';
 const kinds={
- wolf:{name:'巨型野狼 Lv.92',make:makeWolf,hp:26000,speed:5.4,dmg:900,range:2.1,scale:1,height:2.2},
- boar:{name:'狂暴野猪 Lv.93',make:makeBoar,hp:34000,speed:4.4,dmg:1250,range:2.3,scale:1,height:2.1},
+ wolf:{name:'巨型野狼 Lv.92',make:makeWolf,hp:26000,speed:5.4,dmg:900,range:2.1,scale:1.02,height:2.2},
+ boar:{name:'狂暴野猪 Lv.93',make:makeBoar,hp:34000,speed:4.4,dmg:1250,range:2.3,scale:1.12,height:2.1},
  skeleton:{name:'骷髅战士 Lv.94',make:makeSkeleton,hp:30000,speed:3.9,dmg:1400,range:2.5,scale:1,height:2.6,humanoid:true},
  knight:{name:'暗黑骑士 Lv.95',make:makeDarkKnight,hp:52000,speed:4.1,dmg:2100,range:2.9,scale:1,height:3.3,humanoid:true},
- spider:{name:'巨型蜘蛛 Lv.94',make:makeSpider,hp:32000,speed:4.8,dmg:1150,range:2.6,scale:1,height:2.3},
- demon:{name:'【精英】地狱恶魔 Lv.96',make:makeDemon,hp:68000,speed:4.3,dmg:2400,range:3.1,scale:1,height:3.7,humanoid:true,elite:true},
+ spider:{name:'巨型蜘蛛 Lv.94',make:makeSpider,hp:32000,speed:4.8,dmg:1150,range:2.6,scale:1.18,height:2.3},
+ demon:{name:'【精英】地狱恶魔 Lv.96',make:makeDemon,hp:68000,speed:4.3,dmg:2400,range:3.1,scale:1.12,height:3.7,humanoid:true,elite:true},
  orc:{name:'兽人勇士 Lv.94',make:makeOrc,hp:42000,speed:4,dmg:1750,range:2.8,scale:1,height:3.1,humanoid:true},
- bear:{name:'巨熊 Lv.95',make:makeBear,hp:48000,speed:4.2,dmg:1950,range:2.7,scale:1,height:2.7},
- dragon:{name:'【精英】赤鳞巨龙 Lv.97',make:makeDragon,hp:95000,speed:3.6,dmg:2900,range:4.6,scale:1,height:4.6,elite:true},
- boss:{name:'赤焰魔将 Lv.99',make:makeBoss,hp:260000,speed:3.4,dmg:3400,range:4.2,scale:1,height:5.2,humanoid:true,boss:true}};
+ bear:{name:'巨熊 Lv.95',make:makeBear,hp:48000,speed:4.2,dmg:1950,range:2.7,scale:1.15,height:2.7},
+ dragon:{name:'【精英】赤鳞巨龙 Lv.97',make:makeDragon,hp:95000,speed:3.6,dmg:2900,range:4.6,scale:1.18,height:4.6,elite:true},
+ boss:{name:'赤焰魔将 Lv.99',make:makeBoss,hp:260000,speed:3.4,dmg:3400,range:4.2,scale:1.08,height:5.2,humanoid:true,boss:true}};
 const monsters=[];
 function spawn(kind,x,z){const k=kinds[kind],mesh=k.make();
  const e={kind,k,mesh,pos:V3(x,0,z),home:V3(x,0,z),ry:rand(0,6.3),hp:k.hp,maxHp:k.hp,phase:rand(0,6),
   atkT:0,atkCd:rand(.4,1.4),hitT:0,deadT:0,dead:false,respawn:0,state:'idle',wanderT:rand(1,4),target:V3(x,0,z),skillCd:5};
+ mesh.root.scale.multiplyScalar(k.scale||1);
+ if(k.elite||k.boss){const aura=new THREE.Mesh(new THREE.RingGeometry(k.boss?2.5:1.7,k.boss?2.95:2.05,44),
+   new THREE.MeshBasicMaterial({color:k.boss?0xff5a1e:0xc89aff,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  aura.rotation.x=-Math.PI/2;aura.position.y=.08;mesh.root.add(aura);e.aura=aura;
+  const al=new THREE.PointLight(k.boss?0xff6a2e:0x9a5ce8,k.boss?90:45,k.boss?22:15,1.9);
+  al.position.y=2.6;mesh.root.add(al)}
  mesh.root.position.copy(e.pos);scene.add(mesh.root);
  const lbl=document.createElement('div');lbl.className='lbl';
  lbl.innerHTML=`<span style="color:${k.boss?'#ff9a7a':'#ffe9b0'}">${k.name}</span><div class="lb"><i></i></div>`;
@@ -886,7 +997,7 @@ function updateDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t
   if(player.deadT<=0&&d.pos.distanceTo(player.pos)<1.7){
    if(d.name==='金币'){const g=Math.round(rand(800,3200));player.gold+=g;tip(`拾取金币 +${g}（共 ${player.gold.toLocaleString()}）`)}
    else if(d.name==='回血药水'){player.potions++;tip(`拾取回血药水（共 ${player.potions} 瓶，点底部药水使用）`)}
-   else tip(`拾取装备【${d.name}】已放入背包`);
+   else{addItem(d.name);tip(`拾取装备【${d.name}】已放入背包`)}
    burst(d.pos.clone().setY(.8),36,0xffd76a,3.5,5,.7);
    scene.remove(d.mesh);d.lbl.remove();drops.splice(i,1)}
   else if(d.t>60){scene.remove(d.mesh);d.lbl.remove();drops.splice(i,1)}}}
@@ -894,7 +1005,9 @@ function damageMonster(e,amount,crit=false){if(e.dead)return;
  e.hp-=amount;e.hitT=.32;e.state='chase';
  combo++;comboT=2.6;const cEl=document.getElementById('combo');
  cEl.innerHTML=combo+'<small>连 击</small>';cEl.style.opacity=combo>=3?1:0;
- burst(e.pos.clone().setY(e.k.height*.55),crit?36:18,crit?0xffd76a:0xff5a3d,4,4.5,.55);
+ burst(e.pos.clone().setY(e.k.height*.55),crit?52:26,crit?0xffd76a:0xff5a3d,5,5,.6);
+ ringFx(e.pos,crit?2.4:1.5,crit?0xffe14d:0xff8a3d,.4,.5);
+ crescent(e.pos.clone().setY(e.k.height*.6),player.ry,crit?0xffe14d:0xffffff,crit?.9:.6);
  dmgText(e.pos.clone().setY(e.k.height+.4),(crit?'暴击 ':'')+Math.round(amount).toLocaleString(),crit?'#ffe14d':'#ffb35c',crit?25:18);
  if(e.k.boss){bossAwake=true;document.getElementById('bossbar').style.display='block'}
  e.lblBar.style.width=Math.max(0,e.hp/e.maxHp*100)+'%';
@@ -905,8 +1018,12 @@ function damageMonster(e,amount,crit=false){if(e.dead)return;
   if(e.k.boss){tip('赤焰魔将已被斩杀！爆出神装【烈焰魔剑】',5200);document.getElementById('bossbar').style.display='none';
    document.getElementById('questTxt').textContent='主线完成 · 赤焰魔将已斩杀'}
   else{kills++;document.getElementById('questTxt').textContent=kills>=10?'妖兽已清剿 · 前往城北挑战赤焰魔将':`击杀妖兽 (${kills}/10)，再战赤焰魔将`;
-   if(kills===10)tip('妖兽清剿完成，城北赤焰魔将苏醒了！',4200)}}}
+   if(kills===10)tip('妖兽清剿完成，城北赤焰魔将苏醒了！',4200)}}onKill(e)}
 function damagePlayer(amount){if(player.deadT>0)return;
+ if(buffs.shield>0&&buffs.shieldT>0){const absorbed=Math.min(buffs.shield,amount);
+  buffs.shield-=absorbed;amount-=absorbed;
+  dmgText(player.pos.clone().setY(2.7),'护盾 -'+Math.round(absorbed).toLocaleString(),'#9fd8ff',16);
+  if(amount<=0)return}
  if(dashT>0){dmgText(player.pos.clone().setY(2.7),'闪避！','#9fd8ff',19);return}player.hp-=amount;player.hitT=.3;
  burst(player.pos.clone().setY(1.4),16,0xff3a22,3.5,4,.5);
  dmgText(player.pos.clone().setY(2.6),'-'+Math.round(amount).toLocaleString(),'#ff7a6a',17);
@@ -961,50 +1078,640 @@ function animSpider(q,e,dt,moving){const t=performance.now()/1000;
  q.legs.forEach(l=>{const off=(l.idx%2?Math.PI:0)+(l.side>0?0:Math.PI);
   l.hip.rotation.z=moving?Math.sin(e.phase*2.4+off)*.3:Math.sin(t*1.6+l.idx)*.04;
   l.knee.rotation.z=moving?Math.sin(e.phase*2.4+off+1)*.28:0})}
+// ---------- MMORPG systems (v7): quests/dungeon/pet/equip/social/guild/trade/life/home/events ----------
+const SAVE_KEY='chuanqi-save-v7';
+const DEF_SAVE=()=>({lvl:98,xp:0,gold:5896,potions:5,inv:{},mats:{iron:12,herb:8,fish:3,gem:2,wood:6},
+ equip:{weapon:{name:'玄铁长剑',plus:3,gems:1,atk:5896},armor:{name:'天魔神甲',plus:2,gems:0,atk:1936},
+  ring:{name:'烈焰戒指',plus:1,gems:0,atk:820},boots:{name:'疾风靴',plus:1,gems:0,atk:460},
+  amulet:{name:'龙纹玉佩',plus:0,gems:0,atk:610},helm:{name:'玄铁头盔',plus:1,gems:0,atk:540}},
+ stats:{kills:0,boss:0,dungeon:0,forge:0,petCap:0,fish:0,mine:0,herb:0,alchemy:0,treasure:0,escort:0,pvpWin:0,siege:0,explore:0,craft:0},
+ kindKills:{},mainQuest:0,sideBase:{},pet:null,friends:[],party:[],guild:null,
+ life:{fish:1,mine:1,herb:1,alchemy:1,forge:1},lifeXp:{fish:0,mine:0,herb:0,alchemy:0,forge:0},
+ home:{level:1,furniture:[],plant:0},ach:{},title:'',collect:{},daily:{date:'',claimed:false,points:0},
+ season:{points:0,claimed:[]},mount:{owned:false,active:false,fly:false},
+ pvp:{wins:0,losses:0,rating:1200},auction:[],explore:{},name:'战神天下'});
+let S=DEF_SAVE();
+try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=DEF_SAVE(),o=JSON.parse(raw);
+ S={...d,...o,stats:{...d.stats,...o.stats},mats:{...d.mats,...o.mats},equip:{...d.equip,...o.equip},
+  life:{...d.life,...o.life},lifeXp:{...d.lifeXp,...o.lifeXp},home:{...d.home,...o.home},
+  daily:{...d.daily,...o.daily},season:{...d.season,...o.season},mount:{...d.mount,...o.mount},pvp:{...d.pvp,...o.pvp}}}}catch(e){}
+let saveT=0;
+function saveGame(){try{S.gold=player.gold;S.potions=player.potions;localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+player.gold=S.gold;player.potions=S.potions;
+function addItem(name,n=1){S.inv[name]=(S.inv[name]||0)+n;saveGame()}
+function gainXp(n){S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
+ const need=S.lvl*2200;if(S.xp>=need){S.xp-=need;S.lvl++;player.maxHp+=2600;player.hp=player.maxHp;player.mp=player.maxMp;
+  tip(`升级！Lv.${S.lvl} 血量上限提升`,4200);burst(player.pos.clone().setY(1.6),120,0xffd76a,5,9,1.2)}
+ saveGame()}
+function equipPower(){let p=0;for(const k in S.equip){const e=S.equip[k];p+=e.atk*(1+e.plus*.16+e.gems*.22)}return Math.round(p)}
+function dmgMul(){return 1+(equipPower()-9000)/42000+(S.pet?.06+S.pet.level*.008:0)+(S.title?.04:0)+(buffs.atkT>0?.35:0)}
+const buffs={atkT:0,shield:0,shieldT:0,speedT:0};
+const projectiles=[],summons=[];
+const sysState={dungeon:null,arena:null,siege:null,escort:null,event:null,eventT:180,randomT:75,fishBite:0,homeMode:false};
+// ----- class skill sets: each class own atk + 5 skills -----
+const CLASS_SKILLS={
+ warrior:{atk:{name:'重斧横扫',range:4.6,arc:-.2,dmg:1.25,fx:0xff7a2e},skills:[
+  {key:'flame',name:'烈焰旋风',icon:'🌀',cd:4,mp:110,type:'aoe',dmg:2.1,range:5.5,fx:0xff7a2e},
+  {key:'thunder',name:'崩山击',icon:'⛰',cd:5,mp:140,type:'melee',dmg:2.8,range:4.8,fx:0xffb35c},
+  {key:'aoe',name:'狂怒爆发',icon:'💢',cd:14,mp:220,type:'buff',dmg:0,range:0,fx:0xff3a22},
+  {key:'heal',name:'血气回复',icon:'🩸',cd:10,mp:160,type:'heal',dmg:.26,range:0,fx:0xff7a9a},
+  {key:'dash',name:'野蛮冲撞',icon:'🐂',cd:4.5,mp:70,type:'dash',dmg:1.2,range:5,fx:0xffd76a}]},
+ swordsman:{atk:{name:'疾风连斩',range:4.4,arc:-.1,dmg:1.05,fx:0x9fd8ff},skills:[
+  {key:'flame',name:'烈火剑法',icon:'🔥',cd:3.2,mp:120,type:'melee',dmg:2.2,range:5.2,fx:0xff8a2e},
+  {key:'thunder',name:'雷电剑气',icon:'⚡',cd:4.5,mp:170,type:'chain',dmg:2.0,range:16,fx:0x7ac4ff},
+  {key:'aoe',name:'万剑归宗',icon:'☄',cd:9,mp:320,type:'aoe',dmg:2.6,range:7.5,fx:0xffc93c},
+  {key:'heal',name:'剑心明镜',icon:'🪞',cd:9,mp:180,type:'heal',dmg:.3,range:0,fx:0xbfe6ff},
+  {key:'dash',name:'疾风步',icon:'💨',cd:3.6,mp:60,type:'dash',dmg:.7,range:4,fx:0xbfe6ff}]},
+ assassin:{atk:{name:'双刀连刺',range:3.9,arc:.25,dmg:.92,fx:0xc89aff},skills:[
+  {key:'flame',name:'影袭背刺',icon:'🗡',cd:3.4,mp:110,type:'teleport',dmg:2.7,range:11,fx:0xc89aff},
+  {key:'thunder',name:'剧毒匕首',icon:'☠',cd:5,mp:130,type:'dot',dmg:1.5,range:9,fx:0x7dff6a},
+  {key:'aoe',name:'刀扇乱舞',icon:'🌪',cd:8,mp:260,type:'aoe',dmg:2.2,range:5.8,fx:0xb85ce8},
+  {key:'heal',name:'暗影遁形',icon:'🌑',cd:11,mp:170,type:'buff',dmg:0,range:0,fx:0x8a6aff},
+  {key:'dash',name:'幻影突进',icon:'👣',cd:3,mp:55,type:'dash',dmg:1.0,range:5,fx:0xc89aff}]},
+ mage:{atk:{name:'火球术',range:15,arc:1,dmg:1.0,fx:0xff8a3d,projectile:22},skills:[
+  {key:'flame',name:'烈焰风暴',icon:'🔥',cd:5,mp:240,type:'aoe',dmg:2.5,range:6.5,fx:0xff6a1e},
+  {key:'thunder',name:'连锁闪电',icon:'⚡',cd:4.2,mp:210,type:'chain',dmg:2.1,range:17,fx:0x7ac4ff},
+  {key:'aoe',name:'极寒冰封',icon:'❄',cd:10,mp:340,type:'aoe',dmg:2.4,range:7,fx:0x9fe8ff,slow:true},
+  {key:'heal',name:'魔法护盾',icon:'🛡',cd:12,mp:220,type:'shield',dmg:.35,range:0,fx:0x7ac4ff},
+  {key:'dash',name:'闪现',icon:'✨',cd:4,mp:90,type:'dash',dmg:.5,range:6,fx:0xbfe6ff}]},
+ archer:{atk:{name:'穿云箭',range:17,arc:1,dmg:1.02,fx:0x9fe88a,projectile:30},skills:[
+  {key:'flame',name:'爆裂箭',icon:'💥',cd:4,mp:140,type:'projectile',dmg:2.3,range:17,fx:0xff8a3d,splash:3.4},
+  {key:'thunder',name:'多重射击',icon:'🏹',cd:5.5,mp:190,type:'multi',dmg:1.5,range:16,fx:0x9fe88a},
+  {key:'aoe',name:'箭雨',icon:'🌧',cd:9,mp:300,type:'aoe',dmg:2.5,range:7.5,fx:0xc8ffb0},
+  {key:'heal',name:'猎手专注',icon:'🎯',cd:11,mp:150,type:'buff',dmg:0,range:0,fx:0xffe14d},
+  {key:'dash',name:'后跳射击',icon:'↩',cd:4,mp:70,type:'dash',dmg:1.1,range:6,fx:0x9fe88a}]},
+ taoist:{atk:{name:'灵魂火符',range:13,arc:1,dmg:.95,fx:0xffd76a,projectile:20},skills:[
+  {key:'flame',name:'符雷术',icon:'🧧',cd:3.8,mp:150,type:'chain',dmg:2.0,range:15,fx:0xffd76a},
+  {key:'thunder',name:'施毒术',icon:'🧪',cd:5,mp:140,type:'dot',dmg:1.7,range:12,fx:0x7dff6a},
+  {key:'aoe',name:'召唤神兽',icon:'🐺',cd:16,mp:320,type:'summon',dmg:0,range:0,fx:0xffc93c},
+  {key:'heal',name:'群体治愈',icon:'✚',cd:7,mp:200,type:'heal',dmg:.38,range:0,fx:0x7dffb0},
+  {key:'dash',name:'神圣战甲',icon:'🔱',cd:10,mp:180,type:'shield',dmg:.3,range:0,fx:0xffe9a0}]},
+ dragon:{atk:{name:'龙枪突刺',range:5.2,arc:.15,dmg:1.12,fx:0xffa63c},skills:[
+  {key:'flame',name:'龙焰吐息',icon:'🐲',cd:5,mp:220,type:'cone',dmg:2.4,range:8,fx:0xff6a1e},
+  {key:'thunder',name:'雷龙破',icon:'⚡',cd:4.6,mp:190,type:'melee',dmg:2.6,range:5.6,fx:0xffd76a},
+  {key:'aoe',name:'幼龙助战',icon:'🐉',cd:16,mp:340,type:'summon',dmg:0,range:0,fx:0xff8a2e},
+  {key:'heal',name:'龙血沸腾',icon:'❤',cd:10,mp:190,type:'heal',dmg:.3,range:0,fx:0xff7a6a},
+  {key:'dash',name:'龙翼冲锋',icon:'🪽',cd:4.2,mp:80,type:'dash',dmg:1.3,range:6,fx:0xffa63c}]},
+ paladin:{atk:{name:'圣锤重击',range:4.5,arc:-.05,dmg:1.08,fx:0xffe9a0},skills:[
+  {key:'flame',name:'神圣冲击',icon:'☀',cd:4.4,mp:170,type:'melee',dmg:2.3,range:5.4,fx:0xffe9a0},
+  {key:'thunder',name:'审判之光',icon:'⚖',cd:5.2,mp:210,type:'chain',dmg:2.1,range:15,fx:0xfff2c0},
+  {key:'aoe',name:'圣光领域',icon:'🌟',cd:11,mp:330,type:'aoe',dmg:2.2,range:7,fx:0xffe9a0,healSelf:.12},
+  {key:'heal',name:'圣疗术',icon:'✚',cd:8,mp:210,type:'heal',dmg:.42,range:0,fx:0xfff2c0},
+  {key:'dash',name:'圣盾庇护',icon:'🛡',cd:10,mp:190,type:'shield',dmg:.42,range:0,fx:0xffe9a0}]}};
+function classSkills(){return CLASS_SKILLS[curClass.id]||CLASS_SKILLS.swordsman}
+let SKILLS={atk:{cd:.7,mp:0}};
+function syncSkillDefs(){SKILLS={atk:{cd:.7,mp:0}};for(const sk of classSkills().skills)SKILLS[sk.key]={cd:sk.cd,mp:sk.mp};
+ document.querySelectorAll('.sk').forEach(b=>{const k=b.dataset.sk;if(k==='atk')return;
+  const sk=classSkills().skills.find(x=>x.key===k);if(!sk)return;
+  b.querySelector('b').textContent=sk.icon;b.querySelector('em').textContent=sk.name})}
+syncSkillDefs();
+// ----- quests -----
+const MAIN_QUESTS=[
+ {name:'清剿妖兽',desc:'击杀任意妖兽 10 只',stat:'kills',need:10,xp:6000,gold:3000},
+ {name:'初试副本',desc:'通关任意副本 1 次',stat:'dungeon',need:1,xp:9000,gold:5000,item:'副本宝箱'},
+ {name:'收服伙伴',desc:'捕捉宠物 1 只（怪残血时在宠物面板捕捉）',stat:'petCap',need:1,xp:8000,gold:4000},
+ {name:'神兵初成',desc:'装备打造/强化 3 次',stat:'forge',need:3,xp:10000,gold:6000},
+ {name:'斩杀魔将',desc:'击杀赤焰魔将 1 次',stat:'boss',need:1,xp:18000,gold:12000,item:'烈焰魔剑'},
+ {name:'竞技扬名',desc:'竞技场获胜 2 次',stat:'pvpWin',need:2,xp:14000,gold:9000},
+ {name:'守城之战',desc:'完成帮派攻城守卫 1 次',stat:'siege',need:1,xp:20000,gold:15000},
+ {name:'探索比奇',desc:'发现地标 5 处',stat:'explore',need:5,xp:16000,gold:10000}];
+const SIDE_QUESTS=[
+ {id:'wolf',name:'狼患',desc:'击杀巨型野狼 3 只',kind:'wolf',need:3,xp:3500,gold:1800},
+ {id:'herb',name:'采药',desc:'采集草药 3 次',stat:'herb',need:3,xp:3000,gold:1500},
+ {id:'fish',name:'垂钓',desc:'钓鱼 3 次',stat:'fish',need:3,xp:3000,gold:1600},
+ {id:'mine',name:'挖矿',desc:'采矿 3 次',stat:'mine',need:3,xp:3200,gold:2000},
+ {id:'escort',name:'护送商队',desc:'完成护送 1 次',stat:'escort',need:1,xp:7000,gold:6000},
+ {id:'treasure',name:'寻宝',desc:'挖宝 1 次',stat:'treasure',need:1,xp:6500,gold:5500}];
+function questProgress(q){return q.kind?(S.kindKills[q.kind]||0):(S.stats[q.stat]||0)}
+function updateQuestHud(){const q=MAIN_QUESTS[S.mainQuest];
+ document.getElementById('questTxt').textContent=q?`${q.name}：${q.desc} (${Math.min(questProgress(q),q.need)}/${q.need})`:'主线全部完成 · 自由探索比奇城'}
+function claimMainQuest(){const q=MAIN_QUESTS[S.mainQuest];if(!q)return'主线已全部完成';
+ if(questProgress(q)<q.need)return`还没完成：${q.desc} (${questProgress(q)}/${q.need})`;
+ S.mainQuest++;player.gold+=q.gold;gainXp(q.xp);if(q.item)addItem(q.item);
+ tip(`主线【${q.name}】完成 +${q.gold}金币 +${q.xp}经验`,4600);updateQuestHud();saveGame();
+ return`完成【${q.name}】，奖励已发放`}
+function claimSideQuest(id){const q=SIDE_QUESTS.find(x=>x.id===id);const base=S.sideBase[id]||0;
+ const cur=questProgress(q)-base;if(cur<q.need)return`还没完成：${q.desc} (${cur}/${q.need})`;
+ S.sideBase[id]=questProgress(q);player.gold+=q.gold;gainXp(q.xp);saveGame();
+ return`支线【${q.name}】完成 +${q.gold}金币 +${q.xp}经验（可重复接）`}
+// ----- achievements / titles / collection -----
+const ACHS=[{id:'k10',name:'初露锋芒',stat:'kills',need:10,title:'妖兽猎手'},
+ {id:'k50',name:'百战之躯',stat:'kills',need:50,title:'百战勇士'},
+ {id:'boss1',name:'屠魔者',stat:'boss',need:1,title:'屠魔者'},
+ {id:'dun3',name:'副本征服者',stat:'dungeon',need:3,title:'副本征服者'},
+ {id:'rich',name:'富甲一方',stat:'goldEarned',need:50000,title:'富甲一方'},
+ {id:'life',name:'生活大师',stat:'craft',need:20,title:'生活大师'}];
+function checkAch(){for(const a of ACHS){if(!S.ach[a.id]&&(S.stats[a.stat]||0)>=a.need){
+ S.ach[a.id]=1;S.collect[a.title]=1;tip(`成就【${a.name}】达成，获得称号「${a.title}」`,4600);saveGame()}}}
+function onKill(e){S.stats.kills++;S.kindKills[e.kind]=(S.kindKills[e.kind]||0)+1;
+ if(e.k.boss)S.stats.boss++;S.collect[e.k.name]=1;
+ gainXp(e.k.boss?5200:e.k.elite?2600:1100);
+ if(S.pet){S.pet.xp+=e.k.boss?260:70;petLevelCheck()}
+ if(S.guild)S.guild.contrib+=e.k.boss?60:8;
+ if(sysState.dungeon)sysState.dungeon.kills++;
+ if(sysState.siege)sysState.siege.kills++;
+ if(sysState.arena&&e===sysState.arena.foe)arenaWin();
+ checkAch();updateQuestHud();saveGame()}
+// ----- pet -----
+let petMesh=null,petAtkCd=0;
+const PET_KINDS={wolf:{name:'啸月狼',make:()=>makeWolf(),scale:.72},boar:{name:'烈焰猪',make:()=>makeBoar(),scale:.7},
+ spider:{name:'毒蛛后',make:()=>makeSpider(),scale:.66},bear:{name:'铁甲熊',make:()=>makeBear(),scale:.68},
+ dragon:{name:'幼龙',make:()=>makeDragon(),scale:.42},skeleton:{name:'骷髅侍卫',make:()=>makeSkeleton(),scale:.8}};
+function capturePet(){const e=nearestMonster(9);if(!e)return'附近没有可捕捉的怪物';
+ if(e.k.boss||e.k.elite)return'精英/BOSS 不能捕捉，先打普通怪';
+ if(e.hp/e.maxHp>.35)return`${e.k.name} 血量还高，打到 35% 以下再捕捉`;
+ const kind=PET_KINDS[e.kind]?e.kind:'wolf';
+ S.pet={kind,level:1,xp:0,evo:0};S.stats.petCap++;
+ e.dead=true;e.deadT=.4;e.respawn=9;e.lbl.style.display='none';
+ buildPetMesh();gainXp(1500);checkAch();updateQuestHud();saveGame();
+ return`捕捉成功！${PET_KINDS[kind].name} 成为你的宠物，会跟随并自动攻击`}
+function buildPetMesh(){if(petMesh)scene.remove(petMesh.root);petMesh=null;
+ if(!S.pet)return;petMesh=PET_KINDS[S.pet.kind].make();
+ petMesh.root.scale.multiplyScalar(PET_KINDS[S.pet.kind].scale*(1+S.pet.evo*.22));
+ petMesh.root.position.copy(player.pos).add(V3(-2,0,2));scene.add(petMesh.root)}
+function petLevelCheck(){if(!S.pet)return;const need=S.pet.level*420;
+ if(S.pet.xp>=need){S.pet.xp-=need;S.pet.level++;tip(`宠物升到 Lv.${S.pet.level}`,3600);
+  if(S.pet.level>=10&&S.pet.evo<2){S.pet.evo=2;buildPetMesh();tip('宠物进化为完全体！',4600)}
+  else if(S.pet.level>=5&&S.pet.evo<1){S.pet.evo=1;buildPetMesh();tip('宠物进化为成长期！',4600)}}}
+function feedPet(){if(!S.pet)return'还没有宠物，先捕捉一只';
+ if(S.mats.fish>0)S.mats.fish--;else if(S.mats.herb>0)S.mats.herb--;else return'没有鱼/草药，先去钓鱼采药';
+ S.pet.xp+=220;petLevelCheck();saveGame();return`喂食成功，宠物经验 +220（Lv.${S.pet.level}）`}
+buildPetMesh();
+// ----- equipment forge -----
+const GEAR_POOL=[['weapon','烈焰魔剑',7200],['weapon','龙纹剑',6600],['armor','天魔神甲',2600],
+ ['ring','虹魔手镯',1300],['boots','疾风靴',760],['amulet','龙纹玉佩',980],['helm','玄铁头盔',860]];
+function forgeGear(){if(player.gold<2500||S.mats.iron<3)return'打造需要 2500 金币 + 3 铁矿';
+ player.gold-=2500;S.mats.iron-=3;const g=GEAR_POOL[Math.random()*GEAR_POOL.length|0];
+ const atk=Math.round(g[2]*rand(.92,1.22));
+ if(!S.equip[g[0]]||atk>S.equip[g[0]].atk*(1+S.equip[g[0]].plus*.16)){
+  S.equip[g[0]]={name:g[1],plus:0,gems:0,atk};S.stats.forge++;S.lifeXp.forge+=30;lifeLevel('forge');
+  updateQuestHud();saveGame();return`打造出【${g[1]}】攻击 ${atk}，已自动穿戴（战力 ${equipPower()}）`}
+ addItem(g[1]);S.stats.forge++;saveGame();return`打造出【${g[1]}】，不如现装备，已放入背包可出售`}
+function enhanceGear(slot){const e=S.equip[slot];if(!e)return'该部位没有装备';
+ const cost=1200+e.plus*900;if(player.gold<cost||S.mats.iron<2)return`强化需要 ${cost} 金币 + 2 铁矿`;
+ player.gold-=cost;S.mats.iron-=2;const rate=Math.max(.35,.92-e.plus*.07);
+ if(Math.random()<rate){e.plus++;S.stats.forge++;updateQuestHud();saveGame();
+  return`【${e.name}】强化成功 +${e.plus}（战力 ${equipPower()}）`}
+ saveGame();return`【${e.name}】强化失败，材料已消耗（成功率 ${Math.round(rate*100)}%）`}
+function socketGem(slot){const e=S.equip[slot];if(S.mats.gem<1)return'没有宝石，挖矿/副本可得';
+ if(e.gems>=3)return'该装备已镶满 3 颗宝石';S.mats.gem--;e.gems++;S.stats.forge++;saveGame();
+ return`【${e.name}】镶嵌宝石成功（${e.gems}/3，战力 ${equipPower()}）`}
+// ----- life skills & nodes -----
+function lifeLevel(k){const need=S.life[k]*160;if(S.lifeXp[k]>=need){S.lifeXp[k]-=need;S.life[k]++;
+ tip(`生活技能升级：${k} Lv.${S.life[k]}`,3600)}}
+const lifeNodes=[];
+function addNode(kind,x,z,make){const g=make();g.position.set(x,0,z);scene.add(g);
+ lifeNodes.push({kind,x,z,mesh:g,ready:true,t:0});return g}
+addNode('mine',-29,22,()=>{const g=new THREE.Group();
+ for(let i=0;i<5;i++){const r=part(g,new THREE.DodecahedronGeometry(rand(.5,1),0),MAT.stone,rand(-1,1),rand(.3,.8),rand(-1,1));r.rotation.set(rand(0,3),rand(0,3),0)}
+ for(let i=0;i<4;i++)part(g,SPH(.16,10,8),new THREE.MeshStandardMaterial({color:0xffc93c,emissive:0x8a5a00,emissiveIntensity:.8}),rand(-.8,.8),rand(.6,1.1),rand(-.8,.8));return g});
+addNode('mine',29,-24,()=>{const g=new THREE.Group();
+ for(let i=0;i<5;i++)part(g,new THREE.DodecahedronGeometry(rand(.5,1),0),MAT.darkSteel,rand(-1,1),rand(.3,.8),rand(-1,1));return g});
+addNode('herb',-18,28,()=>{const g=new THREE.Group();
+ for(let i=0;i<9;i++)part(g,CONE(.16,.8,7),new THREE.MeshStandardMaterial({color:0x5ce88a,emissive:0x1d6e3a,emissiveIntensity:.5,roughness:.8}),rand(-1.1,1.1),.4,rand(-1.1,1.1));return g});
+addNode('herb',20,29,()=>{const g=new THREE.Group();
+ for(let i=0;i<9;i++)part(g,CONE(.16,.8,7),new THREE.MeshStandardMaterial({color:0x9fe88a,roughness:.8}),rand(-1.1,1.1),.4,rand(-1.1,1.1));return g});
+function nearNode(kind){let best=null,bd=7;for(const n of lifeNodes){if(n.kind!==kind||!n.ready)continue;
+ const d=Math.hypot(n.x-player.pos.x,n.z-player.pos.z);if(d<bd){bd=d;best=n}}return best}
+function gatherLife(kind){const n=nearNode(kind);
+ if(!n)return kind==='mine'?'去城西/城东北矿脉旁采矿（走近发光矿石）':'去城南花坛旁采药（走近绿色药草）';
+ n.ready=false;n.t=25;n.mesh.visible=false;
+ if(kind==='mine'){const iron=2+Math.round(Math.random()*S.life.mine);S.mats.iron+=iron;
+  const gem=Math.random()<.3;if(gem)S.mats.gem++;S.stats.mine++;S.lifeXp.mine+=34;lifeLevel('mine');
+  gainXp(500);updateQuestHud();saveGame();return`采矿成功：铁矿 +${iron}${gem?'，宝石 +1':''}`}
+ const herb=2+Math.round(Math.random()*S.life.herb);S.mats.herb+=herb;S.stats.herb++;
+ S.lifeXp.herb+=30;lifeLevel('herb');gainXp(450);updateQuestHud();saveGame();
+ return`采药成功：草药 +${herb}`}
+function goFish(){if(Math.hypot(player.pos.x,player.pos.z-19)>9)return'去城南喷泉边钓鱼（走近喷泉）';
+ if(!sysState.fishBite){sysState.fishBite=performance.now()+rand(1400,3200);
+  return'抛竿了…等浮漂动了再点一次「钓鱼」收竿'}
+ if(performance.now()<sysState.fishBite)return'还没咬钩，再等等…';
+ sysState.fishBite=0;const n=1+(Math.random()<.4?1:0);S.mats.fish+=n;S.stats.fish++;
+ S.lifeXp.fish+=36;lifeLevel('fish');gainXp(480);updateQuestHud();saveGame();
+ burst(V3(player.pos.x,1,player.pos.z-2),30,0x9fd8ff,3,5,.7);
+ return`钓到鱼 +${n}（可喂宠物/出售）`}
+function alchemy(){if(S.mats.herb<3)return'炼药需要 3 草药';
+ S.mats.herb-=3;player.potions+=2;S.stats.alchemy++;S.stats.craft++;S.lifeXp.alchemy+=38;lifeLevel('alchemy');
+ gainXp(520);checkAch();saveGame();return'炼药成功：回血药水 +2'}
+function digTreasure(){if(player.gold<800)return'寻宝需要 800 金币买藏宝图';
+ player.gold-=800;const gold=Math.round(rand(2200,6800));player.gold+=gold;
+ S.stats.treasure++;if(Math.random()<.5)S.mats.gem++;gainXp(900);updateQuestHud();saveGame();
+ burst(player.pos.clone().setY(.6),90,0xffd76a,5,8,1);
+ return`挖到宝藏：金币 +${gold}${S.mats.gem?'（宝石库存 '+S.mats.gem+'）':''}`}
+// ----- dungeon / arena / siege / escort / events -----
+function reviveAt(e,x,z,hpMul=1){e.dead=false;e.deadT=0;e.hp=e.maxHp*hpMul;e.pos.set(x,0,z);e.home.set(x,0,z);
+ e.state='chase';e.mesh.root.visible=true;e.mesh.root.rotation.set(0,e.ry,0);e.lblBar.style.width='100%'}
+function startDungeon(mode){if(sysState.dungeon)return'副本进行中，先打完或退出';
+ const mul=mode==='hell'?2.2:mode==='party'?1.5:1;
+ sysState.dungeon={mode,wave:1,kills:0,need:5,mul,t:0};
+ player.pos.set(0,0,-13);player.ry=Math.PI;
+ const foes=monsters.filter(m=>!m.k.boss).slice(0,5);
+ foes.forEach((e,i)=>reviveAt(e,-8+i*4,-20-(i%2)*4,mul));
+ tip(`进入${mode==='hell'?'地狱':mode==='party'?'组队':'单人'}副本：第 1 波，击杀 5 只`,4600);
+ return'副本开始：清完第 1 波出 BOSS，通关有宝箱奖励'}
+function exitDungeon(){if(!sysState.dungeon)return'不在副本中';sysState.dungeon=null;
+ player.pos.set(0,0,10);return'已退出副本，回到广场'}
+function dungeonWaveCheck(){const d=sysState.dungeon;if(!d)return;
+ if(d.wave===1&&d.kills>=d.need){d.wave=2;d.kills=0;d.need=1;
+  reviveAt(boss,0,-24,d.mul);bossAwake=true;document.getElementById('bossbar').style.display='block';
+  tip('副本 BOSS 赤焰魔将出现！',4200)}
+ else if(d.wave===2&&d.kills>=1){const gold=Math.round(9000*d.mul),xp=Math.round(14000*d.mul);
+  player.gold+=gold;S.stats.dungeon++;S.mats.gem+=d.mode==='hell'?3:1;addItem('副本宝箱');
+  gainXp(xp);sysState.dungeon=null;checkAch();updateQuestHud();saveGame();
+  tip(`副本通关！+${gold}金币 +${xp}经验 +宝石 +副本宝箱`,5600)}}
+function startArena(){if(sysState.arena)return'竞技场进行中';
+ const foe=monsters.find(m=>m.kind==='knight')||monsters[4];
+ sysState.arena={foe,t:0};player.pos.set(-4,0,19);reviveAt(foe,4,19,1.35);
+ tip('竞技场开始：击败暗黑骑士（AI 对手；联机后可与真人 PVP）',4600);
+ return'竞技场开始，击败对手提升段位分'}
+function arenaWin(){S.pvp.wins++;S.stats.pvpWin++;S.pvp.rating+=28;sysState.arena=null;
+ player.gold+=4500;gainXp(7000);checkAch();updateQuestHud();saveGame();
+ tip(`竞技场胜利！段位分 ${S.pvp.rating}，+4500金币`,5000)}
+function createGuild(){if(S.guild)return`已在帮派【${S.guild.name}】Lv.${S.guild.level}，贡献 ${S.guild.contrib}`;
+ if(player.gold<10000)return'创建帮派需要 10000 金币';
+ player.gold-=10000;S.guild={name:'战神殿',level:1,contrib:0,members:1};saveGame();
+ return'帮派【战神殿】创建成功，可捐献升级、参加攻城守卫'}
+function guildDonate(){if(!S.guild)return'先创建帮派';
+ if(player.gold<2000)return'捐献需要 2000 金币';player.gold-=2000;S.guild.contrib+=100;
+ if(S.guild.contrib>=S.guild.level*500){S.guild.contrib-=S.guild.level*500;S.guild.level++;
+  tip(`帮派升到 Lv.${S.guild.level}`,4200)}saveGame();
+ return`捐献成功，帮派 Lv.${S.guild.level} 贡献 ${S.guild.contrib}`}
+function startSiege(){if(!S.guild)return'先创建帮派再攻城';
+ if(sysState.siege)return'攻城战进行中';
+ sysState.siege={kills:0,need:8,t:0};player.pos.set(0,0,34);
+ monsters.filter(m=>!m.k.boss).slice(0,8).forEach((e,i)=>reviveAt(e,-14+i*4,40,1.25));
+ tip('攻城守卫开始：守住南门，击杀 8 只攻城妖兽',5000);
+ return'攻城战开始，守住南门！'}
+function siegeCheck(){const s=sysState.siege;if(!s||s.kills<s.need)return;
+ sysState.siege=null;S.stats.siege++;S.guild.contrib+=300;player.gold+=14000;gainXp(16000);
+ checkAch();updateQuestHud();saveGame();tip('攻城守卫胜利！+14000金币，帮派贡献 +300',5600)}
+let escortMesh=null;
+function startEscort(){if(sysState.escort)return'护送进行中，跟紧商队';
+ if(!escortMesh){escortMesh=new THREE.Group();scene.add(escortMesh);
+  part(escortMesh,BOX(3.2,.55,2),MAT.wood,0,1.05,0);
+  for(const sx of[-1.2,1.2])part(escortMesh,TOR(.7,.13),MAT.darkWood,sx,.72,1.02);
+  part(escortMesh,BOX(2.6,1.1,1.7),MAT.redCloth,0,1.95,0);
+  part(escortMesh,CYL(.06,.08,2.6,8),MAT.darkWood,1.7,1.8,0);
+  part(escortMesh,SPH(.3,12,10),new THREE.MeshStandardMaterial({color:0xff5a2e,emissive:0xd83a08,emissiveIntensity:1.4}),1.7,3.2,0)}
+ escortMesh.visible=true;escortMesh.position.set(-30,0,30);
+ sysState.escort={x:-30,z:30,tx:30,tz:30,hp:100,t:0,ambush:0};
+ player.pos.set(-27,0,30);tip('护送商队：跟紧马车，防山贼偷袭，送到城东',5000);
+ return'护送开始，跟紧商队到城东'}
+function startWorldEvent(kind){const names={invasion:'妖兽入侵',treasure:'宝藏雨',double:'双倍经验'};
+ sysState.event={kind,t:150};S.season.points+=30;
+ if(kind==='invasion')monsters.filter(m=>!m.k.boss).slice(0,6).forEach((e,i)=>reviveAt(e,-12+i*5,-2,1.3));
+ if(kind==='treasure')for(let i=0;i<6;i++)spawnDrop(monsters[i%monsters.length]);
+ tip(`世界活动【${names[kind]}】开启 150 秒`,5200);saveGame();
+ return`世界活动【${names[kind]}】已开启`}
+// ----- trade / auction -----
+const MARKET={iron:180,herb:140,fish:220,gem:2600,wood:90};
+function marketPrice(k){return Math.round(MARKET[k]*(1+Math.sin(Date.now()/240000+k.length)*.28))}
+function sellMat(k){if(S.mats[k]<=0)return'没有可出售的该材料';
+ const n=S.mats[k],p=marketPrice(k)*n;S.mats[k]=0;player.gold+=p;S.stats.goldEarned=(S.stats.goldEarned||0)+p;
+ checkAch();saveGame();return`出售 ${k} x${n}，+${p}金币（市价波动中）`}
+function buyMat(k){const p=marketPrice(k)*5;if(player.gold<p)return`购买 5 个需要 ${p} 金币`;
+ player.gold-=p;S.mats[k]+=5;saveGame();return`购买 ${k} x5，-${p}金币`}
+function auctionList(){if(!S.auction.length)S.auction=[
+ {name:'烈焰魔剑',price:42000,bid:0,ends:Date.now()+600000},
+ {name:'天魔神甲',price:26000,bid:0,ends:Date.now()+900000},
+ {name:'幼龙宠物蛋',price:58000,bid:0,ends:Date.now()+1200000}];
+ return S.auction}
+function auctionBid(i){const a=auctionList()[i];if(!a)return'拍品不存在';
+ const next=Math.round((a.bid||a.price)*1.1);
+ if(player.gold<next)return`出价需要 ${next} 金币`;
+ player.gold-=next;a.bid=next;a.mine=true;saveGame();
+ return`对【${a.name}】出价 ${next}，系统竞拍者可能加价，结束时最高者得`}
+// ----- home / mount / explore / daily / season -----
+function homeAction(act){if(act==='enter'){sysState.homeMode=true;player.pos.set(24,0,24);
+   return`进入家园 Lv.${S.home.level}，家具 ${S.home.furniture.length} 件，可休息/种植/添置`}
+  if(act==='rest'){player.hp=player.maxHp;player.mp=player.maxMp;buffs.atkT=120;
+   return'在家园休息：血蓝回满，攻击提升 35%（120 秒）'}
+  if(act==='plant'){if(S.home.plant>0)return'作物还在生长，稍后再收获';
+   S.home.plant=60;return'种下灵草，60 秒后可收获草药'}
+  if(act==='harvest'){if(S.home.plant>0)return`作物还需 ${Math.ceil(S.home.plant)} 秒`;
+   S.mats.herb+=6;S.home.plant=-1;saveGame();return'收获灵草：草药 +6'}
+  if(act==='buy'){const items=['红木床','炼丹炉','武器架','温泉池','聚灵阵'];
+   const it=items[S.home.furniture.length%items.length];
+   if(player.gold<6000)return'添置家具需要 6000 金币';
+   player.gold-=6000;S.home.furniture.push(it);
+   if(S.home.furniture.length%3===0)S.home.level++;saveGame();
+   return`添置【${it}】，家园 Lv.${S.home.level}`}return''}
+let mountMesh=null;
+function mountAction(act){if(act==='buy'){if(S.mount.owned)return'已拥有坐骑';
+   if(player.gold<30000)return'购买赤焰战马需要 30000 金币';
+   player.gold-=30000;S.mount.owned=true;saveGame();return'获得坐骑【赤焰战马】，可骑乘/飞行'}
+  if(!S.mount.owned)return'先购买坐骑';
+  if(act==='ride'){S.mount.active=!S.mount.active;
+   if(S.mount.active&&!mountMesh){mountMesh=makeDragon();mountMesh.root.scale.multiplyScalar(.62);scene.add(mountMesh.root)}
+   if(mountMesh)mountMesh.root.visible=S.mount.active;
+   saveGame();return S.mount.active?'骑乘赤焰战马，移速大幅提升':'已下马'}
+  if(act==='fly'){if(!S.mount.active)return'先骑乘再飞行';
+   S.mount.fly=!S.mount.fly;saveGame();return S.mount.fly?'起飞！飞行中移速更快':'已降落'}return''}
+const LANDMARKS=[['青石广场',0,10],['城北宫殿',0,-27],['南门城楼',0,40],['喷泉花园',0,19],
+ ['西市商铺',-16,14],['东市商铺',16,14],['石狮镇守',6.5,-26.5],['矿脉营地',-29,22]];
+function exploreCheck(){for(const [name,x,z] of LANDMARKS){
+ if(!S.explore[name]&&Math.hypot(player.pos.x-x,player.pos.z-z)<7){
+  S.explore[name]=1;S.stats.explore++;S.collect[name]=1;gainXp(1800);player.gold+=1200;
+  tip(`发现地标【${name}】+1200金币`,4200);updateQuestHud();saveGame()}}}
+function dailyClaim(){const today=new Date().toDateString();
+ if(S.daily.date!==today){S.daily={date:today,claimed:false,points:S.daily.points}}
+ if(S.daily.claimed)return'今日签到奖励已领取，明天再来';
+ S.daily.claimed=true;player.gold+=8000;player.potions+=3;S.mats.gem+=1;saveGame();
+ return'每日签到：+8000金币 +3药水 +1宝石'}
+const SEASON_TIERS=[[100,6000],[300,14000],[600,30000],[1000,60000]];
+function seasonClaim(){for(let i=0;i<SEASON_TIERS.length;i++){const [need,gold]=SEASON_TIERS[i];
+  if(S.season.points>=need&&!S.season.claimed.includes(i)){S.season.claimed.push(i);
+   player.gold+=gold;saveGame();return`赛季奖励 ${need} 分档：+${gold}金币`}}
+ return`赛季积分 ${S.season.points}，下一档奖励还没解锁`}
+// ----- NPC interaction -----
+const NPC_SERVICES=['商人：出售材料','铁匠：打造强化','药剂师：炼药回血','守卫：主线任务','传送师：随机传送','神秘旅人：随机事件'];
+function npcInteract(i){if(i===0)return sellMat('iron')+'；'+sellMat('herb');
+ if(i===1)return forgeGear();if(i===2)return alchemy();
+ if(i===3)return claimMainQuest();
+ if(i===4){player.pos.set(rand(-14,14),0,rand(-10,16));return'传送师把你送到了随机地点'}
+ const r=Math.random();
+ if(r<.4)return digTreasure();if(r<.7)return startWorldEvent('treasure');
+ player.gold+=5000;saveGame();return'神秘旅人赠你 5000 金币，说城北有宝'}
+// ----- online (real players via server cq- protocol) -----
+const online={ws:null,connected:false,id:null,remotes:{},partyInvite:null};
+function connectOnline(code='BIQI'){if(online.connected)return'已联机，房间 '+code;
+ try{const ws=new WebSocket('wss://yang-space-web.go.altare.global/ws');online.ws=ws;
+  ws.onopen=()=>{ws.send(JSON.stringify({t:'cq-join',code,name:S.name,cls:curClass.id,female:curFemale,
+   x:player.pos.x,z:player.pos.z,ry:player.ry,hp:player.hp}))};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}handleOnline(m)};
+  ws.onclose=()=>{online.connected=false;tip('联机已断开，单机继续',3600)};
+  ws.onerror=()=>tip('联机服务器未响应（需服务器同步新版后可用），单机继续',4600);
+  return'正在连接联机服务器，房间 '+code+'（真人玩家会显示在城里）'}
+ catch(e){return'联机连接失败，单机继续'}}
+function handleOnline(m){if(m.t==='cq-joined'){online.connected=true;online.id=m.id;
+  tip(`联机成功，房间 ${m.code}，在线 ${m.players.length} 人`,4600);
+  for(const p of m.players)if(p.id!==m.id)addRemote(p)}
+ else if(m.t==='cq-player')addRemote(m.player);
+ else if(m.t==='cq-pos'){const r=online.remotes[m.id];if(r){r.tx=m.x;r.tz=m.z;r.try_=m.ry;r.hp=m.hp;r.moving=m.moving}}
+ else if(m.t==='cq-leave'){const r=online.remotes[m.id];
+  if(r){scene.remove(r.mesh.root);r.lbl.remove();delete online.remotes[m.id]}}
+ else if(m.t==='cq-chat')tip(`${m.name}：${m.text}`,4200);
+ else if(m.t==='cq-party'){online.partyInvite=m;tip(`${m.name} 邀请你组队，在社交面板接受`,5200)}
+ else if(m.t==='cq-party-accept'){if(!S.party.includes(m.name))S.party.push(m.name);
+  tip(`${m.name} 已加入队伍，组队攻击 +10%`,4600);saveGame()}
+ else if(m.t==='cq-hit'){damagePlayer(m.dmg);tip(`${m.name} 在竞技场击中了你`,3600)}
+ else if(m.t==='cq-error')tip('联机：'+m.reason,4200)}
+function addRemote(p){if(online.remotes[p.id])return;
+ const cls=CLASSES.find(c=>c.id===p.cls)||CLASSES[1];
+ const mesh=makePlayerMesh(cls,!!p.female);mesh.root.position.set(p.x||0,0,p.z||10);scene.add(mesh.root);
+ const lbl=document.createElement('div');lbl.className='lbl';
+ lbl.innerHTML=`<span style="color:#9fe8ff">${p.name} · ${cls.name}</span>`;document.body.appendChild(lbl);
+ online.remotes[p.id]={...p,mesh,lbl,tx:p.x||0,tz:p.z||10,try_:p.ry||0,phase:0,moving:false}}
+function onlineSend(o){if(online.ws&&online.connected)try{online.ws.send(JSON.stringify(o))}catch(e){}}
+let onlineT=0;
+// ----- system panel UI -----
+const SYS_TABS=[['quest','任务'],['dungeon','副本'],['pet','宠物'],['equip','装备'],['social','好友组队'],
+ ['pvp','竞技场'],['guild','帮派攻城'],['trade','交易拍卖'],['life','生活职业'],['home','家园'],
+ ['world','世界活动'],['more','坐骑成就'],['npc','NPC互动']];
+let sysTab='quest';
+function sysBtn(label,fn,desc=''){return `<button class="sysact" data-fn="${fn}">${label}${desc?`<small>${desc}</small>`:''}</button>`}
+function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
+ if(sysTab==='quest')return `<p>主线：${q?`【${q.name}】${q.desc} (${Math.min(questProgress(q),q.need)}/${q.need}) 奖励 ${q.gold}金币`:'全部完成'}</p>
+  ${sysBtn('领取主线奖励','claimMainQuest()')}
+  ${SIDE_QUESTS.map(x=>sysBtn(`支线【${x.name}】${x.desc}`,'claimSideQuest(\''+x.id+'\')',`奖励 ${x.gold}金币，可重复`)).join('')}`;
+ if(sysTab==='dungeon')return `<p>${sysState.dungeon?`副本进行中：第 ${sysState.dungeon.wave} 波 (${sysState.dungeon.kills}/${sysState.dungeon.need})`:'单人/组队/地狱三档，组队档建议联机组队后进入，奖励更高'}</p>
+  ${sysBtn('单人副本','startDungeon(\'solo\')')}${sysBtn('组队副本','startDungeon(\'party\')','怪物更强，奖励1.5倍')}
+  ${sysBtn('地狱副本','startDungeon(\'hell\')','奖励2.2倍')}${sysBtn('退出副本','exitDungeon()')}`;
+ if(sysTab==='pet')return `<p>${S.pet?`宠物【${PET_KINDS[S.pet.kind].name}】Lv.${S.pet.level} 进化${S.pet.evo}阶 经验 ${S.pet.xp}`:'还没有宠物：把普通怪打到残血后捕捉'}</p>
+  ${sysBtn('捕捉附近残血怪','capturePet()')}${sysBtn('喂食宠物','feedPet()','消耗鱼/草药涨经验进化')}`;
+ if(sysTab==='equip')return `<p>战力 ${equipPower()} · 金币 ${player.gold.toLocaleString()} · 铁矿 ${S.mats.iron} · 宝石 ${S.mats.gem}</p>
+  ${Object.entries(S.equip).map(([k,e])=>`<p>${k}：【${e.name}】+${e.plus} 宝石${e.gems}/3 攻击${e.atk}</p>
+   ${sysBtn('强化 '+e.name,'enhanceGear(\''+k+'\')')}${sysBtn('镶嵌宝石','socketGem(\''+k+'\')')}`).join('')}
+  ${sysBtn('打造新装备','forgeGear()','2500金币+3铁矿')}`;
+ if(sysTab==='social')return `<p>联机状态：${online.connected?'已联机（真人玩家同步中）':'未联机'} · 队伍：${S.party.join('、')||'无'} · 好友：${S.friends.join('、')||'无'}</p>
+  <p>在线玩家：${Object.values(online.remotes).map(r=>r.name).join('、')||'暂无（连接后显示真人）'}</p>
+  ${sysBtn('连接联机房间 BIQI','connectOnline()','真人同步位置/职业/组队/PVP')}
+  ${sysBtn('邀请在线玩家组队','inviteParty()')}${sysBtn('接受组队邀请','acceptParty()')}
+  ${sysBtn('添加在线玩家为好友','addFriend()')}${sysBtn('发送世界喊话','worldChat()')}`;
+ if(sysTab==='pvp')return `<p>段位分 ${S.pvp.rating} · 胜 ${S.pvp.wins} 负 ${S.pvp.losses}。单机为AI对手，联机后攻击可命中真人玩家</p>
+  ${sysBtn('进入竞技场','startArena()')}${sysBtn('联机PVP攻击','pvpHit()','命中附近真人玩家，服务器校验距离')}`;
+ if(sysTab==='guild')return `<p>${S.guild?`帮派【${S.guild.name}】Lv.${S.guild.level} 贡献 ${S.guild.contrib}`:'未创建帮派'}</p>
+  ${sysBtn('创建帮派','createGuild()','10000金币')}${sysBtn('捐献升级','guildDonate()')}
+  ${sysBtn('攻城守卫战','startSiege()','守南门杀8只')}`;
+ if(sysTab==='trade')return `<p>市价：铁矿${marketPrice('iron')} 草药${marketPrice('herb')} 鱼${marketPrice('fish')} 宝石${marketPrice('gem')}（随时间波动）</p>
+  ${['iron','herb','fish','gem'].map(k=>sysBtn(`出售全部 ${k}（库存${S.mats[k]}）`,'sellMat(\''+k+'\')')+sysBtn(`购买 ${k} x5`,'buyMat(\''+k+'\')')).join('')}
+  <p>拍卖行：${auctionList().map((a,i)=>`【${a.name}】当前价 ${a.bid||a.price}`).join('；')}</p>
+  ${auctionList().map((a,i)=>sysBtn('竞拍 '+a.name,'auctionBid('+i+')')).join('')}`;
+ if(sysTab==='life')return `<p>钓鱼Lv.${S.life.fish} 采矿Lv.${S.life.mine} 采药Lv.${S.life.herb} 炼药Lv.${S.life.alchemy} 锻造Lv.${S.life.forge}</p>
+  <p>库存：铁矿${S.mats.iron} 草药${S.mats.herb} 鱼${S.mats.fish} 宝石${S.mats.gem}</p>
+  ${sysBtn('钓鱼（喷泉边）','goFish()')}${sysBtn('采矿（矿脉旁）','gatherLife(\'mine\')')}
+  ${sysBtn('采药（花坛旁）','gatherLife(\'herb\')')}${sysBtn('炼药','alchemy()','3草药=2药水')}
+  ${sysBtn('锻造装备','forgeGear()')}${sysBtn('寻宝挖宝','digTreasure()','800金币藏宝图')}`;
+ if(sysTab==='home')return `<p>家园 Lv.${S.home.level} 家具：${S.home.furniture.join('、')||'无'}</p>
+  ${sysBtn('进入家园','homeAction(\'enter\')')}${sysBtn('休息回满+攻击提升','homeAction(\'rest\')')}
+  ${sysBtn('种植灵草','homeAction(\'plant\')')}${sysBtn('收获灵草','homeAction(\'harvest\')')}
+  ${sysBtn('添置家具','homeAction(\'buy\')','6000金币')}`;
+ if(sysTab==='world')return `<p>${sysState.event?'活动进行中，剩余 '+Math.ceil(sysState.event.t)+' 秒':'暂无活动，可手动开启或等自动刷新'}</p>
+  ${sysBtn('妖兽入侵','startWorldEvent(\'invasion\')')}${sysBtn('宝藏雨','startWorldEvent(\'treasure\')')}
+  ${sysBtn('护送商队','startEscort()')}${sysBtn('每日签到','dailyClaim()')}${sysBtn('领取赛季奖励','seasonClaim()')}
+  <p>赛季积分 ${S.season.points} · 每日积分 ${S.daily.points}</p>`;
+ if(sysTab==='more')return `<p>称号：${S.title||'未佩戴'} · 收藏 ${Object.keys(S.collect).length} 件 · 地标 ${S.stats.explore}/${LANDMARKS.length}</p>
+  <p>成就：${ACHS.map(a=>`${S.ach[a.id]?'✅':'⬜'}${a.name}`).join(' ')}</p>
+  ${sysBtn('购买坐骑','mountAction(\'buy\')','30000金币')}${sysBtn('骑乘/下马','mountAction(\'ride\')')}
+  ${sysBtn('飞行/降落','mountAction(\'fly\')')}
+  ${Object.keys(S.collect).filter(t=>ACHS.some(a=>a.title===t)).map(t=>sysBtn('佩戴称号「'+t+'」','equipTitle(\''+t+'\')')).join('')}`;
+ if(sysTab==='npc')return NPC_SERVICES.map((n,i)=>sysBtn(n,'npcInteract('+i+')')).join('');
+ return ''}
+function equipTitle(t){S.title=t;saveGame();return'已佩戴称号「'+t+'」，攻击 +4%'}
+function inviteParty(){const r=Object.values(online.remotes)[0];
+ if(!r)return'没有在线真人玩家，先联机并等朋友进来';
+ onlineSend({t:'cq-party',to:r.id});return'已向 '+r.name+' 发送组队邀请'}
+function acceptParty(){if(!online.partyInvite)return'没有待接受的组队邀请';
+ onlineSend({t:'cq-party-accept',to:online.partyInvite.from});
+ if(!S.party.includes(online.partyInvite.name))S.party.push(online.partyInvite.name);
+ const n=online.partyInvite.name;online.partyInvite=null;saveGame();return'已与 '+n+' 组队'}
+function addFriend(){const r=Object.values(online.remotes)[0];
+ if(!r)return'没有在线真人玩家可加好友';
+ if(!S.friends.includes(r.name))S.friends.push(r.name);saveGame();return'已添加好友 '+r.name}
+function worldChat(){onlineSend({t:'cq-chat',text:'比奇城集合打BOSS！'});
+ return online.connected?'已发送世界喊话':'未联机，喊话未发送（先连接联机）'}
+function pvpHit(){const r=Object.values(online.remotes)[0];
+ if(!r)return'附近没有真人玩家，单机请打竞技场AI对手';
+ onlineSend({t:'cq-hit',to:r.id,dmg:Math.round(rand(6000,10000)*dmgMul())});
+ player.atkT=.42;return'已向 '+r.name+' 发起PVP攻击（服务器校验距离）'}
+function openSys(tab){sysTab=tab||sysTab;const p=document.getElementById('sysPanel');
+ p.style.display='grid';renderSys()}
+function renderSys(){document.getElementById('sysTabs').innerHTML=
+  SYS_TABS.map(([k,n])=>`<button class="systab${k===sysTab?' on':''}" data-tab="${k}">${n}</button>`).join('');
+ document.getElementById('sysBody').innerHTML=sysContent();
+ document.querySelectorAll('.systab').forEach(b=>b.onclick=()=>{sysTab=b.dataset.tab;renderSys()});
+ document.querySelectorAll('.sysact').forEach(b=>b.onclick=()=>{
+  let r='';try{r=eval(b.dataset.fn)}catch(e){r='操作失败：'+e.message}
+  if(r)tip(String(r),4600);renderSys()})}
+document.getElementById('sysClose').onclick=()=>document.getElementById('sysPanel').style.display='none';
+document.getElementById('sysBtn').onclick=()=>openSys('quest');
+// ----- per-frame systems update -----
+function updateSystems(dt){
+ if(buffs.atkT>0)buffs.atkT-=dt;if(buffs.shieldT>0)buffs.shieldT-=dt;if(buffs.speedT>0)buffs.speedT-=dt;
+ for(let i=projectiles.length-1;i>=0;i--){const pr=projectiles[i];
+  const to=pr.target&&!pr.target.dead?pr.target.pos.clone().setY(pr.target.k.height*.6):pr.dest;
+  const d=to.clone().sub(pr.mesh.position),dist=d.length();
+  pr.mesh.position.add(d.normalize().multiplyScalar(pr.speed*dt));
+  burst(pr.mesh.position,2,pr.fx,1,1,.35,.3);
+  if(dist<.9){scene.remove(pr.mesh);projectiles.splice(i,1);
+   burst(to,42,pr.fx,5,5,.7);
+   if(pr.splash){for(const e of monsters)if(!e.dead&&e.pos.distanceTo(pr.target?pr.target.pos:to)<pr.splash)
+     damageMonster(e,pr.dmg*(Math.random()<.2?1.7:1))}
+   else if(pr.target&&!pr.target.dead)damageMonster(pr.target,pr.dmg*(Math.random()<.2?1.7:1));
+   if(pr.dot&&pr.target)pr.target.dot={t:4,dps:pr.dmg*.32}}}
+ for(const e of monsters){if(e.dot&&!e.dead){e.dot.t-=dt;e.dot.acc=(e.dot.acc||0)+dt;
+   if(e.dot.acc>=1){e.dot.acc=0;damageMonster(e,e.dot.dps);burst(e.pos.clone().setY(1.4),14,0x7dff6a,2.5,3,.5)}
+   if(e.dot.t<=0)e.dot=null}
+  if(e.slowT>0){e.slowT-=dt}}
+ for(let i=summons.length-1;i>=0;i--){const sm=summons[i];sm.t-=dt;sm.cd-=dt;
+  const tgt=nearestMonster(18);
+  if(tgt){const d=sm.mesh.root.position.distanceTo(tgt.pos);
+   sm.mesh.root.rotation.y=Math.atan2(tgt.pos.x-sm.mesh.root.position.x,tgt.pos.z-sm.mesh.root.position.z);
+   if(d>2.4){sm.mesh.root.position.x+=Math.sin(sm.mesh.root.rotation.y)*6*dt;
+    sm.mesh.root.position.z+=Math.cos(sm.mesh.root.rotation.y)*6*dt;sm.phase+=dt*9}
+   if(d<3&&sm.cd<=0){sm.cd=1.1;damageMonster(tgt,rand(7000,11000))}}
+  if(sm.mesh.legs)animQuad(sm.mesh,{phase:sm.phase,atkT:0,hitT:0,deadT:0},dt,true);
+  if(sm.t<=0){scene.remove(sm.mesh.root);summons.splice(i,1)}}
+ if(petMesh&&S.pet){petAtkCd-=dt;
+  const tgt=nearestMonster(15),pp=petMesh.root.position;
+  const anchor=tgt&&pp.distanceTo(tgt.pos)<9?tgt.pos:player.pos.clone().add(V3(-2.2,0,2.2));
+  const d=pp.distanceTo(anchor);
+  if(d>1.6){const ry=Math.atan2(anchor.x-pp.x,anchor.z-pp.z);petMesh.root.rotation.y=ry;
+   pp.x+=Math.sin(ry)*Math.min(d,7.5*dt);pp.z+=Math.cos(ry)*Math.min(d,7.5*dt);
+   petMesh._phase=(petMesh._phase||0)+dt*9}
+  if(tgt&&pp.distanceTo(tgt.pos)<2.8&&petAtkCd<=0){petAtkCd=1.25;
+   damageMonster(tgt,(5200+S.pet.level*650+S.pet.evo*2600)*rand(.85,1.2))}
+  if(petMesh.legs)animQuad(petMesh,{phase:petMesh._phase||0,atkT:0,hitT:0,deadT:0},dt,d>1.6);
+  else if(petMesh.armL)animHumanoid(petMesh,{phase:petMesh._phase||0,atkT:0,hitT:0,deadT:0},dt,d>1.6)}
+ if(mountMesh&&S.mount.active){mountMesh.root.position.set(player.pos.x,S.mount.fly?2.6:0,player.pos.z);
+  mountMesh.root.rotation.y=player.ry;
+  if(mountMesh.wings)mountMesh.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.2+Math.sin(performance.now()/160)*.4))}
+ for(const n of lifeNodes)if(!n.ready){n.t-=dt;if(n.t<=0){n.ready=true;n.mesh.visible=true}}
+ if(S.home.plant>0)S.home.plant-=dt;
+ dungeonWaveCheck();siegeCheck();
+ if(sysState.escort){const es=sysState.escort;es.t+=dt;es.ambush-=dt;
+  const dx=es.tx-es.x,dz=es.tz-es.z,d=Math.hypot(dx,dz);
+  if(d<2){sysState.escort=null;escortMesh.visible=false;S.stats.escort++;
+   player.gold+=9000;gainXp(9000);updateQuestHud();saveGame();
+   tip('护送商队到达！+9000金币 +9000经验',5200)}
+  else{es.x+=dx/d*2.1*dt;es.z+=dz/d*2.1*dt;escortMesh.position.set(es.x,0,es.z);
+   escortMesh.rotation.y=Math.atan2(dx,dz);
+   if(es.ambush<=0){es.ambush=14;const foe=monsters.find(m=>!m.k.boss&&m.dead)||monsters[0];
+    reviveAt(foe,es.x+rand(-5,5),es.z+rand(-5,5),1);tip('山贼偷袭商队！保护马车',3600)}
+   if(Math.hypot(player.pos.x-es.x,player.pos.z-es.z)>22){es.hp-=dt*2.2;
+    if(es.hp<=0){sysState.escort=null;escortMesh.visible=false;tip('商队被山贼劫了，护送失败',4600)}}}}
+ if(sysState.event){sysState.event.t-=dt;
+  if(sysState.event.kind==='double')gainXp(dt*260);
+  if(sysState.event.t<=0){sysState.event=null;tip('世界活动结束',3200)}}
+ sysState.eventT-=dt;if(sysState.eventT<=0){sysState.eventT=300;
+  startWorldEvent(['invasion','treasure','double'][Math.random()*3|0])}
+ sysState.randomT-=dt;if(sysState.randomT<=0){sysState.randomT=rand(70,130);
+  const r=Math.random();
+  if(r<.35){const foe=monsters.find(m=>!m.k.boss&&m.dead);if(foe){reviveAt(foe,player.pos.x+rand(-7,7),player.pos.z+rand(-7,7),1.1);tip('随机事件：妖兽伏击！',3800)}}
+  else if(r<.65){player.gold+=3600;tip('随机事件：路边宝箱 +3600金币',3800);saveGame()}
+  else tip('随机事件：神秘商人路过，去NPC面板看看',3800)}
+ exploreCheck();
+ for(const id in online.remotes){const r=online.remotes[id];
+  r.mesh.root.position.x+=(r.tx-r.mesh.root.position.x)*Math.min(1,dt*7);
+  r.mesh.root.position.z+=(r.tz-r.mesh.root.position.z)*Math.min(1,dt*7);
+  r.mesh.root.rotation.y=r.try_;r.phase+=dt*(r.moving?9:1);
+  animHumanoid(r.mesh,{phase:r.phase,atkT:0,hitT:0,deadT:0},dt,!!r.moving);
+  const v=r.mesh.root.position.clone().setY(3.2).project(camera);
+  r.lbl.style.left=((v.x*.5+.5)*innerWidth)+'px';r.lbl.style.top=((-v.y*.5+.5)*innerHeight)+'px'}
+ onlineT-=dt;if(online.connected&&onlineT<=0){onlineT=.15;
+  onlineSend({t:'cq-pos',x:+player.pos.x.toFixed(2),z:+player.pos.z.toFixed(2),
+   ry:+player.ry.toFixed(2),hp:Math.round(player.hp),moving:player.moving,cls:curClass.id})}
+ saveT-=dt;if(saveT<=0){saveT=4;saveGame()}
+}
+updateQuestHud();
+
 // ---------- skills ----------
-const SKILLS={atk:{cd:.7,mp:0},flame:{cd:3.2,mp:120},thunder:{cd:4.5,mp:180},aoe:{cd:9,mp:320},heal:{cd:8,mp:200},dash:{cd:3.6,mp:60}};
 let dashT=0;
 function nearestMonster(maxD=99){let best=null,bd=maxD;
  for(const e of monsters){if(e.dead)continue;const d=e.pos.distanceTo(player.pos);if(d<bd){bd=d;best=e}}return best}
+function fireProjectile(target,dmg,fx,speed=22,splash=0,dot=false){
+ const mesh=new THREE.Mesh(SPH(.24,14,12),new THREE.MeshBasicMaterial({color:fx,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+ mesh.position.copy(player.pos).setY(1.65);scene.add(mesh);
+ const dest=target?target.pos.clone().setY(1.2):player.pos.clone().add(V3(Math.sin(player.ry),0,Math.cos(player.ry)).multiplyScalar(13)).setY(1.2);
+ projectiles.push({mesh,target,dest,dmg,fx,speed,splash,dot})}
+function skillDamage(base){return base*dmgMul()*(S.party.length?1.1:1)*(sysState.event&&sysState.event.kind==='double'?1.15:1)}
 function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
  if(name==='atk'){if(player.atkCd>0)return false}
  else if(player.cd[name]>0)return false;
  if(player.mp<sk.mp){tip('蓝量不足');return false}
  player.mp-=sk.mp;
  if(name==='atk')player.atkCd=SKILLS.atk.cd;else player.cd[name]=sk.cd;
+ const cs=classSkills(),def=name==='atk'?cs.atk:cs.skills.find(x=>x.key===name);
+ const type=name==='atk'?(def.projectile?'projectile':'melee'):def.type;
  const fwd=V3(Math.sin(player.ry),0,Math.cos(player.ry));
- if(name==='atk'||name==='flame'){player.atkT=.42;
-  const target=nearestMonster(name==='flame'?5.2:4.2);
-  if(target)faceToward(player,target.pos,1,99);
+ const baseDmg=name==='atk'?rand(9000,13000)*def.dmg:rand(15000,21000)*def.dmg;
+ player.atkT=.42;
+ if(type==='melee'||type==='cone'){
+  const target=nearestMonster(def.range+1);if(target)faceToward(player,target.pos,1,99);
   setTimeout(()=>{const f2=V3(Math.sin(player.ry),0,Math.cos(player.ry));
-   const p=player.pos.clone().add(f2.clone().multiplyScalar(1.6)).setY(1.35);
-   trailFx(p,player.ry,name==='flame'?0xff7a2e:curClass.fx,name==='flame'?1.7:1.15);
-   crescent(p,player.ry,name==='flame'?0xff8a2e:curClass.fx,name==='flame'?1.6:1.05);
-   burst(p,name==='flame'?110:36,name==='flame'?0xff7a2e:curClass.fx,6,5,.8);
-   let hitAny=false;
-   for(const e of monsters){if(e.dead)continue;
-    const to=e.pos.clone().sub(player.pos),d=to.length();
-    if(d<(name==='flame'?6:5)&&to.normalize().dot(f2)>-.1){hitAny=true;
-     const crit=Math.random()<.22;
-     damageMonster(e,(name==='flame'?rand(18000,26000):rand(9000,13000))*(crit?1.8:1),crit)}}
-   if(!hitAny&&target&&!target.dead&&target.pos.distanceTo(player.pos)<6.5){
-    const crit=Math.random()<.22;
-    damageMonster(target,(name==='flame'?rand(18000,26000):rand(9000,13000))*(crit?1.8:1),crit)}
-  },150)}
- else if(name==='thunder'){player.atkT=.42;const target=nearestMonster(17);
+   const p=player.pos.clone().add(f2.clone().multiplyScalar(1.7)).setY(1.4);
+   trailFx(p,player.ry,def.fx,type==='cone'?2.1:1.3);crescent(p,player.ry,def.fx,type==='cone'?2:1.2);
+   burst(p,type==='cone'?170:60,def.fx,7,6,.9);
+   if(name!=='atk')ringFx(player.pos,def.range*.8,def.fx,.6,.14);
+   let hit=false;
+   for(const e of monsters){if(e.dead)continue;const to=e.pos.clone().sub(player.pos),d=to.length();
+    if(d<def.range+1.2&&to.normalize().dot(f2)>(def.arc??.0)){hit=true;
+     damageMonster(e,skillDamage(baseDmg)*(Math.random()<.22?1.8:1),Math.random()<.22)}}
+   if(!hit&&target&&!target.dead&&target.pos.distanceTo(player.pos)<def.range+2)
+    damageMonster(target,skillDamage(baseDmg))},150)}
+ else if(type==='projectile'||type==='dot'){
+  const target=nearestMonster(def.range+3);if(target)faceToward(player,target.pos,1,99);
+  setTimeout(()=>fireProjectile(target,skillDamage(baseDmg),def.fx,def.projectile||24,def.splash||0,type==='dot'),130)}
+ else if(type==='multi'){const targets=monsters.filter(e=>!e.dead&&e.pos.distanceTo(player.pos)<def.range+2)
+   .sort((a,b)=>a.pos.distanceTo(player.pos)-b.pos.distanceTo(player.pos)).slice(0,5);
+  if(!targets.length){const t=nearestMonster(def.range+3);if(t)targets.push(t)}
+  targets.forEach((t,i)=>setTimeout(()=>fireProjectile(t,skillDamage(baseDmg),def.fx,30),i*90))}
+ else if(type==='chain'){const target=nearestMonster(def.range+2);
   const to=target?target.pos.clone().setY(target.k.height*.7):player.pos.clone().add(fwd.multiplyScalar(9)).setY(1);
-  setTimeout(()=>{lightning(to.clone().setY(26),to);explosion(to.clone().setY(.4),3.2);
-   if(target&&!target.dead){const crit=Math.random()<.25;damageMonster(target,rand(20000,28000)*(crit?1.6:1),crit)}},190)}
- else if(name==='aoe'){player.atkT=.42;const center=player.pos.clone();
-  warningCircle(center,7.5,.65,()=>{explosion(center.clone().setY(.5),7.5);
-   for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=rand(2,7);
+  setTimeout(()=>{lightning(to.clone().setY(26),to);explosion(to.clone().setY(.4),3.4);
+   let cur=target,hitSet=new Set(),dmg=skillDamage(baseDmg);
+   for(let hop=0;hop<4&&cur&&!cur.dead;hop++){hitSet.add(cur);damageMonster(cur,dmg);dmg*=.72;
+    let next=null,bd=8;for(const e of monsters){if(e.dead||hitSet.has(e))continue;
+     const d=e.pos.distanceTo(cur.pos);if(d<bd){bd=d;next=e}}
+    if(next)lightning(cur.pos.clone().setY(2),next.pos.clone().setY(1.6));cur=next}},190)}
+ else if(type==='aoe'){const center=(nearestMonster(13)?.pos||player.pos).clone();
+  warningCircle(center,def.range,.6,()=>{explosion(center.clone().setY(.5),def.range);
+   for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=rand(1.5,def.range*.9);
     const p=center.clone().add(V3(Math.cos(a)*r,0,Math.sin(a)*r));
-    burst(p.setY(.4),16,0xffc93c,3,10,.8,.5);crescent(p.clone().setY(1.6),a,0xffe0a0,.75)}
-   for(const e of monsters)if(!e.dead&&e.pos.distanceTo(center)<8.2){const crit=Math.random()<.2;damageMonster(e,rand(22000,30000)*(crit?1.6:1),crit)}})}
- else if(name==='heal'){const heal=Math.round(player.maxHp*.32);player.hp=Math.min(player.maxHp,player.hp+heal);
-  ringFx(player.pos,3.2,0x5ce88a,.9);burst(player.pos.clone().setY(.5),80,0x7dffb0,2.2,6,1.1,1.1);
-  dmgText(player.pos.clone().setY(2.8),'+'+heal.toLocaleString(),'#7dffb0',21)}
- else if(name==='dash'){dashT=.32;burst(player.pos.clone().setY(1),36,0xbfe6ff,3,3,.55)}
+    burst(p.setY(.4),16,def.fx,3,10,.8,.5);crescent(p.clone().setY(1.6),a,def.fx,.75)}
+   for(const e of monsters)if(!e.dead&&e.pos.distanceTo(center)<def.range+1){
+    damageMonster(e,skillDamage(baseDmg)*(Math.random()<.2?1.6:1));
+    if(def.slow)e.slowT=3}
+   if(def.healSelf){const h=Math.round(player.maxHp*def.healSelf);
+    player.hp=Math.min(player.maxHp,player.hp+h);dmgText(player.pos.clone().setY(2.8),'+'+h.toLocaleString(),'#7dffb0',20)}})}
+ else if(type==='teleport'){const target=nearestMonster(def.range);
+  if(target){burst(player.pos.clone().setY(1.2),50,def.fx,4,5,.7);
+   player.pos.set(target.pos.x-Math.sin(player.ry)*2.2,0,target.pos.z-Math.cos(player.ry)*2.2);
+   faceToward(player,target.pos,1,99);collide(player.pos,.75);
+   setTimeout(()=>{trailFx(target.pos.clone().setY(1.4),player.ry,def.fx,1.5);
+    if(!target.dead)damageMonster(target,skillDamage(baseDmg),true)},140)}
+  else tip('附近没有目标')}
+ else if(type==='heal'){const heal=Math.round(player.maxHp*def.dmg);
+  player.hp=Math.min(player.maxHp,player.hp+heal);
+  ringFx(player.pos,3.4,def.fx,.9);burst(player.pos.clone().setY(.5),90,def.fx,2.4,6,1.1,1.1);
+  dmgText(player.pos.clone().setY(2.9),'+'+heal.toLocaleString(),'#7dffb0',22)}
+ else if(type==='shield'){buffs.shield=Math.round(player.maxHp*def.dmg);buffs.shieldT=14;
+  ringFx(player.pos,2.6,def.fx,.9,.4);burst(player.pos.clone().setY(1.2),70,def.fx,3,5,.9);
+  tip(`护盾 +${buffs.shield.toLocaleString()}（14秒）`,3200)}
+ else if(type==='buff'){buffs.atkT=12;buffs.speedT=12;
+  burst(player.pos.clone().setY(1.4),90,def.fx,4,7,1);ringFx(player.pos,3,def.fx,.8);
+  tip('爆发状态：攻击 +35%（12秒）',3400)}
+ else if(type==='summon'){const isDragon=curClass.id==='dragon';
+  const mesh=isDragon?makeDragon():makeWolf();
+  mesh.root.scale.multiplyScalar(isDragon?.5:.95);
+  mesh.root.position.copy(player.pos).add(V3(2.4,0,2.4));scene.add(mesh.root);
+  summons.push({mesh,t:24,cd:0,phase:0});
+  burst(mesh.root.position.clone().setY(1.4),90,def.fx,5,7,1);
+  tip(isDragon?'幼龙助战 24 秒':'神兽助战 24 秒',3600)}
+ else if(type==='dash'){dashT=.34;burst(player.pos.clone().setY(1),44,def.fx,3,3,.55);
+  const target=nearestMonster(def.range+1.5);
+  if(target)setTimeout(()=>{if(!target.dead&&target.pos.distanceTo(player.pos)<def.range+2.5)
+   damageMonster(target,skillDamage(baseDmg))},180)}
  return true}
 // ---------- input ----------
 const keys={},joyVec={x:0,y:0};
@@ -1032,12 +1739,12 @@ document.querySelectorAll('.sk').forEach(b=>{
 // bag / role / function / top / bottom slots: every visible button works
 document.querySelectorAll('#bag div').forEach((d,i)=>{d.style.cursor='pointer';
  d.addEventListener('pointerdown',e=>{e.preventDefault();
-  if(i===0)tip(`背包：金币 ${player.gold.toLocaleString()} · 回血药水 ${player.potions} 瓶 · 已击杀 ${kills} 只`,3600);
+  if(i===0)openSys('equip');
   else if(i===1)document.getElementById('classPanel').style.display='grid';
-  else tip('功能：左上切换职业 · 按住攻击键连打 · 疾风步可闪避',3600)})});
+  else openSys('quest')})});
 document.querySelectorAll('#topbtns div').forEach((d,i)=>{d.style.cursor='pointer';
  d.addEventListener('pointerdown',e=>{e.preventDefault();
-  tip(['开服活动：清剿10只妖兽挑战赤焰魔将','福利大厅：击杀怪物掉金币装备药水','每日任务：击杀妖兽 ('+kills+'/10)','商城：金币 '+player.gold.toLocaleString()+'，打怪掉落更划算'][i],3600)})});
+  openSys(['world','world','quest','trade'][i])})});
 document.querySelectorAll('#bottom .slot').forEach((d,i)=>{d.style.cursor='pointer';
  d.addEventListener('pointerdown',e=>{e.preventDefault();
   if(i===3){if(player.potions>0&&player.hp<player.maxHp){player.potions--;
@@ -1093,6 +1800,7 @@ function updateMonster(e,dt){const m=e.mesh;
  if(e.atkT>0)e.atkT-=dt;if(e.hitT>0)e.hitT-=dt;
  m.root.position.set(e.pos.x,m.root.position.y,e.pos.z);m.root.rotation.y=e.ry;
  if(e.dead&&e.deadT>0&&(e.k.humanoid))m.root.rotation.x=-clamp(1-e.deadT/1.4,0,1)*Math.PI/2.15;
+ if(e.aura){e.aura.rotation.z+=dt*1.6;e.aura.material.opacity=.55+Math.sin(performance.now()/300)*.25}
  // label projection
  if(!e.dead){const v=e.pos.clone().setY(e.k.height+.75).project(camera);
   const behind=v.z>1;e.lbl.style.display=behind?'none':'block';
@@ -1122,7 +1830,7 @@ function loop(now){drawMinimap();requestAnimationFrame(loop);let dt=Math.min(.05
   const want=Math.atan2(mx,mz);let d=want-player.ry;
   while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
   player.ry+=clamp(d,-13*dt,13*dt);
-  const sp=player.speed*(dashT>0?2.7:1);
+  const sp=player.speed*(dashT>0?2.7:1)*(S.mount.active?(S.mount.fly?2.3:1.8):1)*(buffs.speedT>0?1.18:1);
   player.pos.x+=mx*sp*dt;player.pos.z+=mz*sp*dt;player.phase+=dt*sp*1.45;
   if(dashT>0)burst(player.pos.clone().setY(.9),3,0xbfe6ff,1,1.5,.4,.6)}
  if(dashT>0)dashT-=dt;
@@ -1139,10 +1847,11 @@ function loop(now){drawMinimap();requestAnimationFrame(loop);let dt=Math.min(.05
  player.hp=Math.min(player.maxHp,player.hp+dt*90);
  animHumanoid(player.mesh,player,dt,player.moving);
  if(dashT>0){player.mesh.hips.rotation.x=.42;player.mesh.torso.rotation.x=.5}
- player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y,player.pos.z);
+ player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+(S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
  player.mesh.root.rotation.y=player.ry;
  if(player.deadT>0)player.mesh.root.rotation.x=-clamp(1-player.deadT/2.2,0,1)*Math.PI/2.15;
- for(const e of monsters)updateMonster(e,dt);
+ for(const e of monsters)updateMonster(e,dt*(e.slowT>0?.45:1));
+ updateSystems(dt);
  // NPC idle / stroll
  for(const n of npcs){n.t-=dt;let mv=false;
   if(n.wander){if(n.t<=0){n.t=rand(3,7);n.target.copy(n.home).add(V3(rand(-4,4),0,rand(-4,4)))}
@@ -1167,12 +1876,13 @@ function loop(now){drawMinimap();requestAnimationFrame(loop);let dt=Math.min(.05
   if(k>=1){fx.done&&fx.done();effects.splice(i,1)}else fx.update(k)}
  // camera follow (angled MMORPG view)
  shake=Math.max(0,shake-dt*2.4);
- const camTarget=player.pos.clone().add(V3(0,20.5,17.5));
+ const camTarget=player.pos.clone().add(V3(0,18.6,15.8));
  camera.position.lerp(camTarget,1-Math.pow(.0018,dt));
  if(shake>0)camera.position.add(V3(rand(-1,1)*shake*.35,rand(-1,1)*shake*.25,rand(-1,1)*shake*.35));
- camera.lookAt(player.pos.x,1.2,player.pos.z-2);
+ camera.lookAt(player.pos.x,1.4,player.pos.z-2.4);
  sun.position.set(player.pos.x+38,54,player.pos.z+22);sun.target.position.copy(player.pos);sun.target.updateMatrixWorld();
  // HUD
+ document.querySelector('#hero small').textContent=`Lv.${S.lvl} · 战力 ${(892650+equipPower()).toLocaleString()}`;
  hpEl.style.width=(player.hp/player.maxHp*100)+'%';hpTxt.textContent=`${Math.ceil(player.hp).toLocaleString()} / ${player.maxHp.toLocaleString()}`;
  mpEl.style.width=(player.mp/player.maxMp*100)+'%';mpTxt.textContent=`${Math.floor(player.mp)} / ${player.maxMp}`;
  document.getElementById('orbHp').textContent=(player.hp/10000).toFixed(1)+'W';

@@ -155,6 +155,7 @@ class Room:
 
 ROOMS = {}
 XQ_ROOMS = {}
+CQ_ROOMS = {}  # 传奇世界联机房间 code -> {id: conn}
 XQ_MATCH_QUEUE = []  # 随机匹配等待队列：[{conn, name, minutes, since}]
 LOCK = threading.Lock()
 
@@ -1074,6 +1075,119 @@ def handle_xq_msg(conn, msg):
         send_json(conn, {"t": "xq-reject", "reason": "未知消息"})
 
 
+
+# ---------------- 传奇世界联机（cq-） ----------------
+CQ_CLASSES = {"warrior", "swordsman", "assassin", "mage", "archer",
+              "taoist", "dragon", "paladin"}
+
+
+def cq_broadcast(code, obj, exclude=None):
+    for c in list(CQ_ROOMS.get(code, {}).values()):
+        if c is not exclude:
+            send_json(c, obj, prio=1)
+
+
+def cq_leave(conn, notify=True):
+    code, cid = conn.cq_code, conn.cq_id
+    if not code:
+        return
+    room = CQ_ROOMS.get(code, {})
+    room.pop(cid, None)
+    if not room:
+        CQ_ROOMS.pop(code, None)
+    conn.cq_code = None
+    conn.cq_id = None
+    if notify:
+        cq_broadcast(code, {"t": "cq-leave", "id": cid})
+
+
+def _cq_num(v, lo, hi, default=0.0):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return default
+    return max(lo, min(hi, float(v)))
+
+
+def handle_cq_msg(conn, msg):
+    t = msg.get("t")
+    if t == "cq-join":
+        code = str(msg.get("code") or "BIQI").strip().upper()[:12] or "BIQI"
+        name = str(msg.get("name") or "无名侠客").strip()[:16] or "无名侠客"
+        cls = msg.get("cls") if msg.get("cls") in CQ_CLASSES else "swordsman"
+        cq_leave(conn, notify=False)
+        room = CQ_ROOMS.setdefault(code, {})
+        if len(room) >= 24:
+            send_json(conn, {"t": "cq-error", "reason": "房间人数已满"})
+            return
+        cid = secrets.token_hex(6)
+        conn.cq_code, conn.cq_id = code, cid
+        conn.cq_name, conn.cq_cls = name, cls
+        conn.cq_pos = (_cq_num(msg.get("x"), -60, 60),
+                       _cq_num(msg.get("z"), -60, 60))
+        room[cid] = conn
+        players = [{"id": c.cq_id, "name": c.cq_name, "cls": c.cq_cls,
+                    "female": bool(getattr(c, "cq_female", False)),
+                    "x": c.cq_pos[0], "z": c.cq_pos[1]}
+                   for c in room.values()]
+        conn.cq_female = bool(msg.get("female"))
+        send_json(conn, {"t": "cq-joined", "id": cid, "code": code,
+                         "players": players})
+        cq_broadcast(code, {"t": "cq-player", "player": {
+            "id": cid, "name": name, "cls": cls,
+            "female": conn.cq_female,
+            "x": conn.cq_pos[0], "z": conn.cq_pos[1]}}, exclude=conn)
+        return
+    if not conn.cq_code:
+        send_json(conn, {"t": "cq-error", "reason": "还没加入联机房间"})
+        return
+    code = conn.cq_code
+    room = CQ_ROOMS.get(code, {})
+    if t == "cq-pos":
+        now = time.time()
+        if now - conn.cq_last_pos < 0.08:  # 限速，防刷屏
+            return
+        conn.cq_last_pos = now
+        x = _cq_num(msg.get("x"), -60, 60, conn.cq_pos[0])
+        z = _cq_num(msg.get("z"), -60, 60, conn.cq_pos[1])
+        # 防瞬移作弊：单次位移上限
+        dx, dz = x - conn.cq_pos[0], z - conn.cq_pos[1]
+        dist = (dx * dx + dz * dz) ** 0.5
+        if dist > 14:
+            x = conn.cq_pos[0] + dx / dist * 14
+            z = conn.cq_pos[1] + dz / dist * 14
+        conn.cq_pos = (x, z)
+        cq_broadcast(code, {"t": "cq-pos", "id": conn.cq_id, "x": x, "z": z,
+                            "ry": _cq_num(msg.get("ry"), -7, 7),
+                            "hp": int(_cq_num(msg.get("hp"), 0, 999999)),
+                            "moving": bool(msg.get("moving"))}, exclude=conn)
+    elif t == "cq-chat":
+        text = str(msg.get("text") or "").strip()[:120]
+        if text:
+            cq_broadcast(code, {"t": "cq-chat", "name": conn.cq_name,
+                                "text": text})
+    elif t in ("cq-party", "cq-party-accept"):
+        target = room.get(str(msg.get("to") or ""))
+        if target is not None and target is not conn:
+            send_json(target, {"t": t, "from": conn.cq_id,
+                               "name": conn.cq_name})
+    elif t == "cq-hit":
+        now = time.time()
+        if now - conn.cq_last_hit < 0.65:
+            return
+        target = room.get(str(msg.get("to") or ""))
+        if target is None or target is conn:
+            return
+        dx = target.cq_pos[0] - conn.cq_pos[0]
+        dz = target.cq_pos[1] - conn.cq_pos[1]
+        if (dx * dx + dz * dz) ** 0.5 > 18:
+            send_json(conn, {"t": "cq-error", "reason": "距离太远，打不到对方"})
+            return
+        conn.cq_last_hit = now
+        dmg = int(_cq_num(msg.get("dmg"), 0, 16000))
+        send_json(target, {"t": "cq-hit", "name": conn.cq_name, "dmg": dmg})
+    elif t == "cq-leave":
+        cq_leave(conn)
+
+
 # ---------------- 房间消息处理 ----------------
 class Conn:
     """每连接独立发送队列+写线程。发送只入队（微秒级），
@@ -1087,6 +1201,13 @@ class Conn:
         self.role = None
         self.xq_room = None
         self.xq_role = None
+        self.cq_code = None
+        self.cq_id = None
+        self.cq_name = None
+        self.cq_cls = None
+        self.cq_pos = (0.0, 10.0)
+        self.cq_last_pos = 0.0
+        self.cq_last_hit = 0.0
         self.lite = False
         self.voice_buf = {}
         self._queues = ([], [], [])  # 0走棋 1普通 2语音
@@ -1149,6 +1270,8 @@ def broadcast(room, delta=None):
 
 
 def detach(conn):
+    with LOCK:
+        cq_leave(conn)
     """连接断开：标记离线并广播，房间保留供重连。"""
     with LOCK:
         room = conn.room
@@ -1179,6 +1302,9 @@ def handle_msg(conn, msg):
     with LOCK:
         if isinstance(t, str) and t.startswith("xq-"):
             handle_xq_msg(conn, msg)
+            return
+        if isinstance(t, str) and t.startswith("cq-"):
+            handle_cq_msg(conn, msg)
             return
         prune_rooms()
         if t == "create":
