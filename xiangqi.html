@@ -3449,5 +3449,38 @@ html[data-board="zijin"] .river span{color:#f3e8ff;text-shadow:0 0 12px rgba(168
 html[data-board="zijin"] .board::before{animation:cornerGlow 3.4s ease-in-out infinite alternate,coreFlow 40s linear infinite}
 .board svg.lines{filter:drop-shadow(0 0 2px rgba(255,255,255,.18))}
 </style>
+<style id="xq-v20-style">
+/* v20 去呼吸灯闪眼: 棋子外圈改静态微光, 不再忽明忽暗缩放; 粒子动态特效保留 */
+.piece::before{inset:-4%!important;border:1.5px solid currentColor!important;
+ background:none!important;opacity:.30!important;
+ box-shadow:0 0 6px currentColor!important;
+ animation:none!important;will-change:auto!important}
+.piece::after{opacity:.38!important;animation:coreFlow 16s linear infinite!important}
+html[data-fx="1"] .piece::before,html[data-fx="0"] .piece::before{animation:none!important;opacity:.30!important}
+html[data-fx="1"] .piece::after{animation:coreFlow 18s linear infinite!important;opacity:.35!important}
+html[data-fx="0"] .piece::after{animation:none!important;opacity:.30!important}
+/* 选中/将军只保留状态标识, 放慢减弱不闪眼 */
+.piece.sel{animation:selLift .28s cubic-bezier(.2,1.4,.3,1) forwards!important}
+.piece.sel::before{inset:-10%!important;border:2px solid #ffd60a!important;opacity:.9!important;
+ box-shadow:0 0 10px rgba(255,214,10,.55)!important;animation:none!important}
+.piece.sel::after{animation:coreFlow 6s linear infinite!important;opacity:.6!important}
+.piece.checking{animation:checkPulseSoft 1.6s ease-in-out infinite alternate!important}
+@keyframes checkPulseSoft{from{transform:translate(-50%,-50%) scale(1);
+  box-shadow:0 0 0 2px rgba(255,59,48,.75),0 0 12px rgba(255,59,48,.55),0 12px 20px rgba(0,0,0,.6)}
+ to{transform:translate(-50%,-50%) scale(1.03);
+  box-shadow:0 0 0 4px rgba(255,59,48,.9),0 0 22px rgba(255,59,48,.75),0 12px 20px rgba(0,0,0,.6)}}
+.piece.checking::before{inset:-10%!important;border-color:#ff3b30!important;opacity:.9!important;
+ box-shadow:0 0 10px rgba(255,59,48,.6)!important;animation:none!important}
+.piece.checking::after{animation:coreFlow 6s linear infinite!important;opacity:.6!important}
+.piece.win-glow{filter:brightness(1.18)!important}
+.piece.win-glow::before{inset:-8%!important;opacity:.65!important;animation:none!important}
+.piece.kill-last{filter:brightness(1.35)!important;animation:none!important}
+.piece.kill-last::before{inset:-10%!important;opacity:.9!important;animation:none!important}
+/* 棋盘边缘/四角脉冲同步放慢减弱, 不抢棋子 */
+.board-outer::before{animation:edgeSpin 14s linear infinite!important;opacity:.5!important}
+.board::before{animation:none!important;opacity:.35!important}
+@media (prefers-reduced-motion:reduce){
+ .piece::before,.piece::after,.piece.sel::before,.piece.checking::before{animation:none!important}}
+</style>
 </body>
 </html>
