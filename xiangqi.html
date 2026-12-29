@@ -487,6 +487,27 @@ html[data-piece="crystal"] .piece .glyph{
 #replay-label{color:var(--neon);font-size:15px;min-width:150px;text-align:center}
 @media (prefers-reduced-motion:reduce){#settle .kill-name,#settle .kill-sub,#kill-line line,.piece.kill-last{animation:none!important}}
 </style>
+<style id="xq-v19-style">
+/* v19 星际能量棋局: 深空星云 + 墨玉棋盘 + 玻璃金属UI, 粒子由Canvas真运动绘制 */
+body{background:radial-gradient(ellipse 90% 60% at 50% -10%,#16204d 0,#05060f 55%,#02030a 100%)}
+#fx-ambient{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#fx-board{z-index:6}
+.board{background:radial-gradient(ellipse 85% 62% at 50% 40%,rgba(20,60,52,.55),rgba(4,10,12,.97) 74%),linear-gradient(165deg,#0a2420,#04120e 58%,#171106)}
+.playerbar{background:linear-gradient(160deg,rgba(22,32,68,.72),rgba(6,10,28,.82));backdrop-filter:blur(6px);border-radius:14px}
+.avatar{position:relative;isolation:isolate}
+.avatar::after{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,transparent,#ffd166,#ff4d1a,transparent,#7dd3fc,transparent);animation:ringSpin 3.2s linear infinite;opacity:.9}
+.av-b::after{background:conic-gradient(from 0deg,transparent,#a5f3fc,#2563eb,transparent,#c4b5fd,transparent)}
+.clock{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:700;letter-spacing:.06em}
+.playerbar.turn{box-shadow:0 0 0 1px rgba(255,209,102,.75),0 0 26px rgba(255,170,40,.35),inset 0 0 18px rgba(110,231,255,.14)}
+.playerbar.turn .avatar{animation:turnPulse 1s ease-in-out infinite alternate}
+@keyframes turnPulse{from{transform:scale(1)}to{transform:scale(1.1)}}
+.controls .btn,.menu button{background:linear-gradient(160deg,rgba(38,52,104,.78),rgba(8,12,34,.92));border-color:rgba(165,243,252,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.5)}
+.piece.r{box-shadow:0 15px 24px rgba(0,0,0,.68),0 0 26px rgba(255,77,26,.55),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -9px 15px rgba(120,10,0,.65),inset 0 0 0 2px rgba(255,209,102,.55)}
+.piece.b{box-shadow:0 15px 24px rgba(0,0,0,.68),0 0 26px rgba(56,189,248,.55),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -9px 15px rgba(8,30,90,.7),inset 0 0 0 2px rgba(165,243,252,.55)}
+.river span{color:#ffe9a8!important;background:linear-gradient(180deg,#fff7d6,#e8b64c 58%,#8a5a12);-webkit-background-clip:text;background-clip:text}
+@media(max-width:640px){.wrap{padding:8px 8px 28px}header{padding:10px 0 2px}.controls .btn{min-height:44px;padding:9px 11px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.avatar::after,.playerbar.turn .avatar{animation:none!important}}
+</style>
 </head>
 <body>
 <canvas id="fx-bg" aria-hidden="true"></canvas><div class="bg" aria-hidden="true"></div>
@@ -1299,7 +1320,7 @@ function render(animFrom){
      走一步只动2个棋子元素, 不再整盘innerHTML重建 */
   if(!document.getElementById("pieces")){
     if(!_svgCache)_svgCache=boardLinesSVG();
-    boardEl.innerHTML=_svgCache+'<canvas id="fx-board"></canvas><div class="river"><span>楚 河</span><span>漢 界</span></div><div id="marks"></div><div id="pieces"></div><div id="dots"></div>';
+    boardEl.innerHTML=_svgCache+'<canvas id="fx-ambient"></canvas><canvas id="fx-board"></canvas><div class="river"><span>楚 河</span><span>漢 界</span></div><div id="marks"></div><div id="pieces"></div><div id="dots"></div>';
     _pieceEls=new Map(); _markSig=""; _dotSig=""; _flipSig=null;
   }
   const piecesEl=document.getElementById("pieces");
@@ -1359,7 +1380,7 @@ function render(animFrom){
   }
   _selEl=G.selected?_pieceEls.get(G.selected[0]+","+G.selected[1])||null:null;
   if(typeof _boardRect!=="undefined")_boardRect=null; /* 布局可能变, 下次点按重测一次 */
-  boardEl.classList.toggle("check-alert",!!G.check&&!G.over);
+  boardEl.classList.toggle("check-alert",!!G.check&&!G.over); if(G.check&&!G.over&&typeof FX!=="undefined")FX.checkFX(G.check,G.moves.length);
   renderBars(); renderMoves(); renderStatus(); scheduleEvalBar();
 }
 let _selEl=null;
@@ -1373,6 +1394,8 @@ function renderSelection(){ /* 选子只动2个棋子class+落点层, 不整盘r
     document.getElementById("dots").innerHTML=G.legalCache.map(m=>
       `<div class="dot${m.captured?" cap":""}" style="${posStyle(m.tx,m.ty)}"></div>`).join("");
   }
+  if(G.selected&&typeof FX!=="undefined"){ const pc=G.board[G.selected[1]*9+G.selected[0]];
+    if(pc)FX.selectFX(G.selected[0],G.selected[1],XQ.colorOf(pc),G.legalCache); }
 }
 function fmtClock(ms){ if(ms==null)return "不限时"; ms=Math.max(0,ms);
   const s=Math.ceil(ms/1000); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
@@ -1566,7 +1589,7 @@ const FX=(()=>{
     if(el)el.style.display=fpsShow?"block":"none";
     syncSampler();
   }
-  function setInGame(on){ inGame=!!on; syncSampler(); }
+  function setInGame(on){ inGame=!!on; syncSampler(); if(inGame)setTimeout(()=>kick(),60); }
   /* --- 全屏星空: 低帧率 + 无 shadowBlur, 低档静态 --- */
   const bg=$("fx-bg"),bctx=bg.getContext("2d");
   let stars=[],shoot=null,bgDirty=true;
@@ -1584,22 +1607,28 @@ const FX=(()=>{
   addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{sizeBg();bcCache=null;},180);});
   let bgLast=0;
   function drawBg(ts){
-    const interval=tier===0?1000:tier===1?160:110;
+    const interval=tier===0?240:tier===1?66:42;
     setTimeout(()=>drawBg(performance.now()),interval); /* 定时器低频, 不占rAF帧 */
     if(document.hidden)return;
     if(tier===0&&!bgDirty)return;
     bgLast=ts; bgDirty=false;
     bctx.clearRect(0,0,bg.width,bg.height);
     const t=ts/1000;
+    /* 缓慢移动星云 */
+    for(let i=0;i<3;i++){ const nx=bg.width*(0.22+0.28*i)+Math.sin(t*0.07+i*2.1)*bg.width*0.06,
+      ny=bg.height*(0.16+0.3*i)+Math.cos(t*0.05+i*1.7)*bg.height*0.05, nr=bg.width*0.34;
+      const ng=bctx.createRadialGradient(nx,ny,0,nx,ny,nr);
+      ng.addColorStop(0,`hsla(${Skin.starHues()[i%4]},90%,62%,0.10)`); ng.addColorStop(1,"transparent");
+      bctx.fillStyle=ng; bctx.beginPath(); bctx.arc(nx,ny,nr,0,7); bctx.fill(); }
     for(const st of stars){
-      if(tier>0){st.y+=st.sp; if(st.y>bg.height){st.y=-2;st.x=Math.random()*bg.width;}}
+      if(tier>0){st.y+=st.sp; st.x+=Math.sin(t+st.tw)*0.18; if(st.y>bg.height){st.y=-2;st.x=Math.random()*bg.width;} if(st.x>bg.width)st.x=0; if(st.x<0)st.x=bg.width;}
       const a=0.35+0.6*Math.abs(Math.sin(t*1.3+st.tw));
       bctx.beginPath(); bctx.arc(st.x,st.y,st.r,0,7);
       bctx.fillStyle=`hsla(${st.hue},95%,84%,${a})`; bctx.fill();
       bctx.beginPath(); bctx.arc(st.x,st.y,st.r*2.6,0,7);
       bctx.fillStyle=`hsla(${st.hue},95%,72%,${a*0.10})`; bctx.fill();
     }
-    if(tier===2&&!shoot&&Math.random()<0.01)
+    if(tier>0&&!shoot&&Math.random()<(tier===2?0.012:0.006))
       shoot={x:Math.random()*bg.width*0.7,y:Math.random()*bg.height*0.3,vx:14+Math.random()*8,vy:6+Math.random()*4,life:1};
     if(shoot){
       const g=bctx.createLinearGradient(shoot.x,shoot.y,shoot.x-90,shoot.y-42);
@@ -1613,6 +1642,127 @@ const FX=(()=>{
   drawBg(performance.now());
   /* --- 棋盘粒子: 只在特效期间跑 rAF --- */
   let parts=[],waves=[],beams=[],bolts=[],trails=[],fireballs=[],flashes=[],smokes=[],pillars=[],rafOn=false,bcCache=null;
+
+  /* ===== v19 真动态粒子: 对象池 + 独立位置/速度/生命周期/方向/大小/回收 ===== */
+  const dyn=[],dynPool=[],dynRings=[]; let dynLast=0,ambientAcc=0,cornerPhase=0,checkKey="";
+  const DYNMAX=()=>[36,110,190][tier];
+  function spawnDyn(o){ if(dyn.length>=DYNMAX())return null;
+    const q=dynPool.pop()||{}; Object.assign(q,{x:0,y:0,vx:0,vy:0,g:0,r:1.6,life:1,decay:.02,hue:45,light:78,
+      kind:"dust",delay:0,tx:0,ty:0,cx:0,cy:0,ang:0,vr:0,orbit:0,seed:Math.random()*7},o);
+    dyn.push(q); return q; }
+  function ambientCanvas(){ const c=$("fx-ambient"); if(!c)return null;
+    const bc=boardCanvas(); if(!bc)return null;
+    if(c.width!==bc.w||c.height!==bc.h){c.width=bc.w;c.height=bc.h;}
+    return {c,ctx:c.getContext("2d"),w:bc.w,h:bc.h}; }
+  function spawnAmbient(w,h){
+    const roll=Math.random();
+    if(roll<0.34){ /* 星尘持续漂浮 */
+      spawnDyn({kind:"dust",x:Math.random()*w,y:Math.random()*h,
+        vx:(Math.random()-.5)*w*.0016,vy:-h*(.0004+Math.random()*.0012),
+        r:.8+Math.random()*1.8,decay:.004+Math.random()*.006,
+        hue:Skin.starHues()[Math.floor(Math.random()*4)],light:82});
+    }else if(roll<0.55){ /* 边缘能量循环流动: 沿周长运动 */
+      const per=Math.random()*2*(w+h); let x,y,vx,vy; const sp=w*.0045;
+      if(per<w){x=per;y=h*.012;vx=sp;vy=0;}else if(per<w+h){x=w*.988;y=per-w;vx=0;vy=sp*.9;}
+      else if(per<2*w+h){x=w-(per-w-h);y=h*.988;vx=-sp;vy=0;}else{x=w*.012;y=h-(per-2*w-h);vx=0;vy=-sp*.9;}
+      spawnDyn({kind:"edge",x,y,vx,vy,r:1.2+Math.random()*1.7,decay:.006+Math.random()*.006,
+        hue:Math.random()<.5?45:199,light:84});
+    }else if(roll<0.78){ /* 红火焰飞溅(下半) / 黑冰晶星尘(上半), 运动风格不同 */
+      const red=Math.random()<.5;
+      spawnDyn(red?{kind:"flame",x:Math.random()*w,y:h*(.58+Math.random()*.4),
+        vx:(Math.random()-.5)*w*.003,vy:-h*(.003+Math.random()*.004),g:-h*.00002,
+        r:1.1+Math.random()*2.2,decay:.012+Math.random()*.014,hue:14+Math.random()*30,light:68}
+       :{kind:"ice",x:Math.random()*w,y:h*(Math.random()*.42),
+        vx:(Math.random()-.5)*w*.0018,vy:h*(.0008+Math.random()*.0016),
+        r:.9+Math.random()*1.9,decay:.008+Math.random()*.01,hue:196+Math.random()*36,light:84,vr:(Math.random()-.5)*.2});
+    }else{ /* 棋子环绕微粒 */
+      const pcs=[]; for(let yy=0;yy<10;yy++)for(let xx=0;xx<9;xx++)
+        if(G.board[yy*9+xx])pcs.push([xx,yy,G.board[yy*9+xx]]);
+      if(pcs.length){ const [gx,gy,pc]=pcs[Math.floor(Math.random()*pcs.length)];
+        const red=XQ.colorOf(pc)==="r";
+        spawnDyn({kind:"orbit",cx:px(gx,w),cy:py(gy,h),ang:Math.random()*7,
+          orbit:w*(.045+Math.random()*.025),vr:(red?1:-1)*(.035+Math.random()*.04),
+          r:1+Math.random()*1.6,decay:.01+Math.random()*.012,
+          hue:red?18+Math.random()*26:198+Math.random()*30,light:80}); }
+    }
+  }
+  function stepDyn(ctx,w,h,dt){
+    /* 四角能量汇聚/释放 */
+    cornerPhase+=dt*0.0016;
+    if(tier>0&&Math.sin(cornerPhase)>0.985){
+      for(const [cx,cy] of [[w*.03,h*.03],[w*.97,h*.03],[w*.03,h*.97],[w*.97,h*.97]])
+        for(let i=0;i<3;i++){ const a=Math.random()*7,sp=w*.004;
+          spawnDyn({kind:"spark",x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+            r:1.2,decay:.03,hue:Math.random()<.5?45:199,light:88}); }
+    }
+    ctx.globalCompositeOperation="lighter"; ctx.lineCap="round";
+    for(let i=dyn.length-1;i>=0;i--){ const q=dyn[i];
+      if(q.delay>0){q.delay-=dt/16.7;continue;}
+      q.life-=q.decay*(dt/16.7);
+      if(q.life<=0){ dyn.splice(i,1); if(dynPool.length<260)dynPool.push(q); continue; }
+      const a=Math.max(0,Math.min(1,q.life));
+      if(q.kind==="orbit"){ q.ang+=q.vr*(dt/16.7);
+        q.x=q.cx+Math.cos(q.ang)*q.orbit; q.y=q.cy+Math.sin(q.ang)*q.orbit*.92;
+      }else if(q.kind==="guide"||q.kind==="converge"){
+        q.x+=(q.tx-q.x)*0.085*(dt/16.7); q.y+=(q.ty-q.y)*0.085*(dt/16.7);
+        q.x+=Math.sin(q.seed+q.life*9)*0.7;
+      }else{ q.x+=q.vx*(dt/16.7); q.y+=q.vy*(dt/16.7); q.vy+=q.g*(dt/16.7);
+        if(q.kind==="flame")q.x+=Math.sin(q.seed+q.life*22)*0.9;
+        if(q.kind==="ice")q.x+=Math.sin(q.seed+q.life*7)*0.55;
+      }
+      const flick=q.kind==="flame"?0.55+0.45*Math.sin(q.life*46+q.seed*9):1;
+      if(q.kind==="spark"||q.kind==="guide"||q.kind==="converge"){
+        ctx.strokeStyle=`hsla(${q.hue},100%,${q.light}%,${a*flick})`;
+        ctx.lineWidth=Math.max(1,q.r*.7); ctx.beginPath(); ctx.moveTo(q.x,q.y);
+        ctx.lineTo(q.x-(q.vx||(q.tx-q.x)*.12)*3.2,q.y-(q.vy||(q.ty-q.y)*.12)*3.2); ctx.stroke();
+      }else if(q.kind==="ice"){
+        const c=Math.cos(q.seed+q.life*8)*q.r*1.8,sn=Math.sin(q.seed+q.life*8)*q.r*1.8;
+        ctx.strokeStyle=`hsla(${q.hue},100%,88%,${a})`; ctx.lineWidth=1.1;
+        ctx.beginPath();ctx.moveTo(q.x-c,q.y-sn);ctx.lineTo(q.x+c,q.y+sn);
+        ctx.moveTo(q.x-sn,q.y+c);ctx.lineTo(q.x+sn,q.y-c);ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.arc(q.x,q.y,q.r*a+0.35,0,7);
+        ctx.fillStyle=`hsla(${q.hue},100%,${q.light}%,${a*flick})`;ctx.fill();
+      }
+    }
+    for(let i=dynRings.length-1;i>=0;i--){ const r=dynRings[i];
+      r.life-=r.decay*(dt/16.7); r.rot+=r.vr*(dt/16.7);
+      if(r.life<=0){dynRings.splice(i,1);continue;}
+      const a=Math.max(0,r.life),rad=r.r*(1+(1-a)*r.grow);
+      ctx.strokeStyle=`hsla(${r.hue},100%,78%,${a*.9})`;ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.arc(r.x,r.y,rad,0,7);ctx.stroke();
+      if(r.rune)for(let k=0;k<8;k++){const ang=r.rot+k*Math.PI/4;
+        ctx.beginPath();
+        ctx.moveTo(r.x+Math.cos(ang)*rad*.86,r.y+Math.sin(ang)*rad*.86);
+        ctx.lineTo(r.x+Math.cos(ang)*rad*1.08,r.y+Math.sin(ang)*rad*1.08);ctx.stroke();}
+      if(r.scan){ctx.beginPath();ctx.arc(r.x,r.y,rad*.7,r.rot,r.rot+1.7);
+        ctx.strokeStyle=`hsla(${r.hue},100%,88%,${a})`;ctx.lineWidth=4;ctx.stroke();}
+    }
+    ctx.globalCompositeOperation="source-over";
+  }
+  function selectFX(x,y,color,legal){ const bc=boardCanvas(); if(!bc)return;
+    const cx=px(x,bc.w),cy=py(y,bc.h),hue=color==="r"?22:205;
+    dynRings.push({x:cx,y:cy,r:bc.w*.055,grow:.55,life:1,decay:.022,hue,rot:0,vr:.09,rune:true});
+    const n=[6,14,22][tier];
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,sp=bc.w*(.004+Math.random()*.005);
+      spawnDyn({kind:"spark",x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+        r:1.3,decay:.028,hue:hue+Math.random()*22,light:86});}
+    (legal||[]).slice(0,14).forEach((m,i)=>{
+      spawnDyn({kind:"guide",x:cx,y:cy,tx:px(m.tx,bc.w),ty:py(m.ty,bc.h),
+        r:1.5,decay:.016,delay:i*2,hue:m.captured?4:hue,light:88});});
+    kick();
+  }
+  function checkFX(color,moveNo){ const key=color+":"+moveNo; if(key===checkKey)return; checkKey=key;
+    const bc=boardCanvas(); if(!bc)return;
+    /* 九宫位置: 红在下(y7-9) 黑在上(y0-2), 翻盘由px/py处理 */
+    const cx=px(4,bc.w),cy=py(color==="r"?8:1,bc.h);
+    dynRings.push({x:cx,y:cy,r:bc.w*.16,grow:.8,life:1,decay:.014,hue:4,rot:0,vr:.14,scan:true,rune:true});
+    dynRings.push({x:cx,y:cy,r:bc.w*.10,grow:1.1,life:1,decay:.02,hue:18,rot:2,vr:-.1,scan:true});
+    for(let i=0;i<[8,18,28][tier];i++){const a=Math.random()*7,sp=bc.w*.006;
+      spawnDyn({kind:"spark",x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+        r:1.4,decay:.024,hue:4+Math.random()*18,light:84});}
+    kick();
+  }
   function boardCanvas(){
     const c=$("fx-board"); if(!c)return null;
     if(bcCache&&bcCache.c===c&&bcCache.tier===tier)return bcCache;
@@ -1623,16 +1773,25 @@ const FX=(()=>{
     return bcCache;
   }
   const px=(x,w)=>(dispX(x)+0.5)/9*w, py=(y,h)=>(dispY(y)+0.5)/10*h;
-  const busy=()=>parts.length||waves.length||beams.length||bolts.length||trails.length||fireballs.length||flashes.length||smokes.length||pillars.length;
+  const busy=()=>inGame||parts.length||waves.length||beams.length||bolts.length||trails.length||fireballs.length||flashes.length||smokes.length||pillars.length||dyn.length||dynRings.length;
   function loop(ts){
+    if(document.hidden){rafOn=false;lastTs=0;dynLast=0;return;}
     noteFrame(ts||performance.now());
     const bc=boardCanvas();
     if(!bc||!busy()){
-      rafOn=false; lastTs=0; if(bc)bc.ctx.clearRect(0,0,bc.w,bc.h); return;
+      rafOn=false; lastTs=0; dynLast=0; if(bc)bc.ctx.clearRect(0,0,bc.w,bc.h); const _ac=$("fx-ambient"); if(_ac)_ac.getContext("2d").clearRect(0,0,_ac.width,_ac.height); return;
     }
     requestAnimationFrame(loop);
     const {ctx,w,h}=bc;
+    const now=ts||performance.now(),dt=Math.min(50,Math.max(4,now-(dynLast||now)));dynLast=now;
     ctx.clearRect(0,0,w,h);
+    /* 常驻动态层画在棋子下方的ambient canvas, 不遮汉字 */
+    const ac=ambientCanvas();
+    if(ac){ ac.ctx.clearRect(0,0,ac.w,ac.h);
+      if(inGame&&!document.hidden){ ambientAcc+=dt;
+        const spawnEvery=[130,52,30][tier];
+        while(ambientAcc>spawnEvery){ambientAcc-=spawnEvery;spawnAmbient(ac.w,ac.h);} }
+      stepDyn(ac.ctx,ac.w,ac.h,dt); }
     /* 烟雾余韵 */
     for(const sm of smokes){
       sm.r+=sm.grow; sm.y-=sm.rise; sm.life-=0.03;
@@ -1805,6 +1964,10 @@ const FX=(()=>{
           hue:Math.random()<0.3?atkHue:(Math.random()<0.6?hue:hue2),light:64+Math.random()*28,shard:Math.random()<0.55});
       }
     }
+    for(let i=0;i<[10,22,34][tier];i++){const a=Math.random()*7,sp=bc.w*(.005+Math.random()*.011)*power;
+      spawnDyn({kind:"spark",x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+        g:bc.h*.00008,r:1.5,decay:.022+Math.random()*.02,
+        hue:i%2?atkHue:hue,light:88});}
     waves.push({x:cx,y:cy,r:bc.w*0.02,speed:bc.w*0.024*power,life:1,hue});
     waves.push({x:cx,y:cy,r:bc.w*0.008,speed:bc.w*0.016*power,life:0.95,hue:hue2});
     waves.push({x:cx,y:cy,r:bc.w*0.004,speed:bc.w*0.010*power,life:0.85,hue:coolHue});
@@ -1836,6 +1999,14 @@ const FX=(()=>{
   function trail(m){ const bc=boardCanvas(); if(!bc)return;
     trails.push({x1:px(m.fx,bc.w),y1:py(m.fy,bc.h),x2:px(m.tx,bc.w),y2:py(m.ty,bc.h),
       life:1,hue:Skin.moveHue(XQ.colorOf(m.piece))});
+    { const col=XQ.colorOf(m.piece),hue=col==="r"?22:205,n=[8,18,28][tier];
+      for(let i=0;i<n;i++){const f=i/Math.max(1,n-1);
+        spawnDyn({kind:col==="r"?"flame":"ice",
+          x:px(m.fx,bc.w)+(px(m.tx,bc.w)-px(m.fx,bc.w))*f+(Math.random()-.5)*bc.w*.02,
+          y:py(m.fy,bc.h)+(py(m.ty,bc.h)-py(m.fy,bc.h))*f+(Math.random()-.5)*bc.h*.018,
+          vx:(Math.random()-.5)*bc.w*.002,vy:col==="r"?-bc.h*.002:bc.h*.001,
+          r:1.2+Math.random()*1.8,decay:.02+Math.random()*.02,delay:i*1.1,
+          hue:hue+Math.random()*24,light:82});} }
     ripple(m.tx,m.ty,XQ.colorOf(m.piece),1); /* 落子全息波纹 */
     kick(); }
   /* 落子能量波纹: 双圈扩散(攻击方能量色), 粒子零新增, 只用冲击波数组 */
@@ -1855,6 +2026,17 @@ const FX=(()=>{
       waves.push({x:cx,y:cy,r:bc.w*(0.03+i*0.05),speed:bc.w*(0.013-i*0.0025),life:1,hue:hues[i%3]});
     flashes.push({x:cx,y:cy,r:bc.w*0.55,life:0.8,hue:hues[1]});
     pillars.push({x:cx,y:cy+bc.h*0.18,h:bc.h*0.62,w:bc.w*0.16,life:1,hue:hues[0]});
+    /* 红蓝粒子从四周向中央汇聚, 再金色碎片爆发 */
+    for(let i=0;i<[14,30,46][tier];i++){const edge=i%4;
+      spawnDyn({kind:"converge",
+        x:edge===0?0:edge===1?bc.w:Math.random()*bc.w,
+        y:edge===2?0:edge===3?bc.h:Math.random()*bc.h,
+        tx:cx,ty:cy,r:1.7,decay:.011,delay:i*.7,
+        hue:i%2?205:22,light:86});}
+    for(let i=0;i<[10,22,34][tier];i++){const a=Math.random()*7,sp=bc.w*(.004+Math.random()*.008);
+      spawnDyn({kind:"spark",x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-bc.h*.002,
+        g:bc.h*.00012,r:1.8,decay:.014,delay:34+i*.5,hue:45,light:86});}
+    dynRings.push({x:cx,y:cy,r:bc.w*.12,grow:2.2,life:1,decay:.012,hue:hues[1],rot:0,vr:.06,rune:true});
     const n=[16,34,52][tier];
     for(let i=0;i<n&&parts.length<MAXP();i++){
       const ang=Math.random()*Math.PI*2,sp=Math.random()*bc.w*0.006;
@@ -1894,7 +2076,25 @@ const FX=(()=>{
     }
   }
   window.__fxRefresh=()=>{sizeBg();};
-  return {captureFX,trail,ripple,settleFX,celebrate,setFpsShow,setInGame,
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&inGame)kick(); });
+  /* 按钮粒子反馈: 全屏背景canvas上爆散, 不建DOM */
+  const bgParts=[];
+  document.addEventListener("pointerdown",e=>{
+    const b=e.target.closest&&e.target.closest("button"); if(!b||tier===0)return;
+    const dpr=Math.min(1.25,devicePixelRatio||1);
+    for(let i=0;i<10;i++){const a=Math.random()*7,sp=1+Math.random()*2.6;
+      bgParts.push({x:e.clientX*dpr,y:e.clientY*dpr,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.6,
+        life:1,hue:Math.random()<.5?45:199});}
+    const draw=()=>{ if(!bgParts.length)return;
+      for(let i=bgParts.length-1;i>=0;i--){const q=bgParts[i];
+        q.x+=q.vx;q.y+=q.vy;q.vy+=0.05;q.life-=0.05;
+        if(q.life<=0){bgParts.splice(i,1);continue;}
+        bctx.beginPath();bctx.arc(q.x,q.y,2.2*q.life+0.4,0,7);
+        bctx.fillStyle=`hsla(${q.hue},100%,84%,${q.life})`;bctx.fill();}
+      requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+  },{passive:true});
+  return {captureFX,trail,ripple,settleFX,celebrate,setFpsShow,setInGame,selectFX,checkFX,_dyn:()=>({dyn:dyn.length,pool:dynPool.length,rings:dynRings.length,tier}),
     fps:()=>fpsValue,tier:()=>tier};
 })();
 
