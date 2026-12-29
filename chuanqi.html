@@ -891,14 +891,14 @@ function hammerWeapon(){const g=new THREE.Group();
  part(g,BOX(.84,.14,.48),MAT.gold,0,1.22,0);
  for(const sx of[-1,1])part(g,CONE(.13,.34,10),MAT.steel,sx*.52,1.22,0,0,0,sx*-Math.PI/2);return g}
 const CLASSES=[
- {id:'warrior',name:'狂战士',desc:'重斧 · 近战爆发',armor:MAT.darkSteel,trim:MAT.bronze,cloth:0x8f1d14,gem:0xff5a1e,weapon:'axe',fx:0xff7a2e},
- {id:'swordsman',name:'剑客',desc:'双手剑 · 快速连击',armor:MAT.steel,trim:MAT.gold,cloth:0x274b7a,gem:0x3c9ad8,weapon:'greatsword',fx:0x9fd8ff},
- {id:'assassin',name:'刺客',desc:'双刀 · 高速移动',armor:MAT.black,trim:MAT.bronze,cloth:0x241a2e,gem:0xb85ce8,weapon:'daggers',fx:0xc89aff},
- {id:'mage',name:'法师',desc:'火焰冰霜雷电',armor:MAT.blueCloth,trim:MAT.gold,cloth:0x3a2a7a,gem:0x5cc8ff,weapon:'staff',fx:0x7ac4ff},
- {id:'archer',name:'弓箭手',desc:'长弓 · 远程射击',armor:MAT.leather,trim:MAT.bronze,cloth:0x2e5c3a,gem:0x5ce88a,weapon:'bow',fx:0x9fe88a},
- {id:'taoist',name:'道士',desc:'符箓 · 召唤治疗',armor:MAT.plaster,trim:MAT.gold,cloth:0xe8e0cc,gem:0xffc93c,weapon:'talisman',fx:0xffd76a},
- {id:'dragon',name:'龙骑士',desc:'长枪 · 龙系技能',armor:MAT.bronze,trim:MAT.gold,cloth:0x6e1e14,gem:0xff8a2e,weapon:'lance',fx:0xffa63c},
- {id:'paladin',name:'圣骑士',desc:'锤盾 · 防御神圣',armor:MAT.steel,trim:MAT.gold,cloth:0xf0ead8,gem:0xffe9a0,weapon:'hammer',fx:0xffe9a0}];
+ {id:'warrior',name:'狂战士',desc:'重斧 · 近战爆发',mech:'旋风绞杀+崩山眩晕+吸血',armor:MAT.darkSteel,trim:MAT.bronze,cloth:0x8f1d14,gem:0xff5a1e,weapon:'axe',fx:0xff7a2e},
+ {id:'swordsman',name:'剑客',desc:'双手剑 · 快速连击',mech:'连斩剑气+万剑多波',armor:MAT.steel,trim:MAT.gold,cloth:0x274b7a,gem:0x3c9ad8,weapon:'greatsword',fx:0x9fd8ff},
+ {id:'assassin',name:'刺客',desc:'双刀 · 高速移动',mech:'隐身背刺+毒叠层',armor:MAT.black,trim:MAT.bronze,cloth:0x241a2e,gem:0xb85ce8,weapon:'daggers',fx:0xc89aff},
+ {id:'mage',name:'法师',desc:'火焰冰霜雷电',mech:'连锁闪电+冰封+闪现',armor:MAT.blueCloth,trim:MAT.gold,cloth:0x3a2a7a,gem:0x5cc8ff,weapon:'staff',fx:0x7ac4ff},
+ {id:'archer',name:'弓箭手',desc:'长弓 · 远程射击',mech:'箭雨多波+穿透追踪',armor:MAT.leather,trim:MAT.bronze,cloth:0x2e5c3a,gem:0x5ce88a,weapon:'bow',fx:0x9fe88a},
+ {id:'taoist',name:'道士',desc:'符箓 · 召唤治疗',mech:'召唤+群疗+施毒',armor:MAT.plaster,trim:MAT.gold,cloth:0xe8e0cc,gem:0xffc93c,weapon:'talisman',fx:0xffd76a},
+ {id:'dragon',name:'龙骑士',desc:'长枪 · 龙系技能',mech:'龙焰灼烧+幼龙吐息',armor:MAT.bronze,trim:MAT.gold,cloth:0x6e1e14,gem:0xff8a2e,weapon:'lance',fx:0xffa63c},
+ {id:'paladin',name:'圣骑士',desc:'锤盾 · 防御神圣',mech:'护盾反伤+审判斩杀',armor:MAT.steel,trim:MAT.gold,cloth:0xf0ead8,gem:0xffe9a0,weapon:'hammer',fx:0xffe9a0}];
 let curClass=CLASSES[1],curFemale=false;
 function makePlayerMesh(cls,female){const h=humanoid({scale:1.12,female,armor:cls.armor,trim:cls.trim,
  cloth:new THREE.MeshStandardMaterial({color:cls.cloth,roughness:.92,side:THREE.DoubleSide}),gem:cls.gem,
@@ -1233,7 +1233,7 @@ playerLbl.innerHTML='<span style="color:#ffe9b0">战神天下 · 剑客</span>';
 // class panel
 const clsGrid=document.getElementById('clsGrid');
 CLASSES.forEach(c=>{const b=document.createElement('button');b.className='cls'+(c===curClass?' on':'');
- b.innerHTML=`${c.name}<small>${c.desc}</small>`;
+ b.innerHTML=`${c.name}<small>${c.desc}<br>${c.mech}</small>`;
  b.onclick=()=>{curClass=c;document.querySelectorAll('.cls').forEach(x=>x.classList.remove('on'));b.classList.add('on');rebuildPlayer()};
  clsGrid.appendChild(b)});
 function syncGender(){document.getElementById('gM').classList.toggle('on',!curFemale);
@@ -1394,6 +1394,7 @@ function damageMonster(e,amount,crit=false){if(e.dead)return;
 function damagePlayer(amount){if(player.deadT>0)return;
  if(inSafeZone(player.pos)&&!inDungeonLike())return; // 安全区免伤
  if(buffs.shield>0&&buffs.shieldT>0){const absorbed=Math.min(buffs.shield,amount);
+  if(curClass.id==='paladin'){const foe=nearestMonster(6);if(foe)damageMonster(foe,absorbed*1.2)}
   buffs.shield-=absorbed;amount-=absorbed;
   dmgText(player.pos.clone().setY(2.7),'护盾 -'+Math.round(absorbed).toLocaleString(),'#9fd8ff',16);
   if(amount<=0)return}
@@ -1497,19 +1498,19 @@ const DEF_SAVE=()=>({lvl:98,xp:0,gold:5896,potions:5,inv:{},mats:{iron:12,herb:8
  pvp:{wins:0,losses:0,rating:1200},auction:[],explore:{},name:'战神天下',
  audio:{music:true,sfx:true,vol:.8,mvol:.45},mapId:'city',exploredMaps:{city:1},chests:{},caves:{},
  skillTree:{atk:0,hp:0,crit:0,speed:0},skillPts:5,weekly:{week:'',base:0,claimed:false},bounty:0,
- dungeonBest:{},petSkill:0,mounts:['赤焰战马'],guildTask:0,rankScore:1200});
+ dungeonBest:{},petSkill:0,mounts:['赤焰战马'],guildTask:0,rankScore:1200,mapPlay:{},fireResist:0,treasureClue:0,skyOrbs:0});
 let S=DEF_SAVE();
 try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=DEF_SAVE(),o=JSON.parse(raw);
  S={...d,...o,stats:{...d.stats,...o.stats},mats:{...d.mats,...o.mats},equip:{...d.equip,...o.equip},
   life:{...d.life,...o.life},lifeXp:{...d.lifeXp,...o.lifeXp},home:{...d.home,...o.home},
   daily:{...d.daily,...o.daily},season:{...d.season,...o.season},mount:{...d.mount,...o.mount},pvp:{...d.pvp,...o.pvp},
   audio:{...d.audio,...(o.audio||{})},exploredMaps:{...d.exploredMaps,...(o.exploredMaps||{})},chests:o.chests||{},caves:o.caves||{},
-  skillTree:{...d.skillTree,...(o.skillTree||{})},weekly:{...d.weekly,...(o.weekly||{})},dungeonBest:o.dungeonBest||{}}}}catch(e){}
+  skillTree:{...d.skillTree,...(o.skillTree||{})},weekly:{...d.weekly,...(o.weekly||{})},dungeonBest:o.dungeonBest||{},mapPlay:o.mapPlay||{},fireResist:o.fireResist||0,treasureClue:o.treasureClue||0,skyOrbs:o.skyOrbs||0}}}catch(e){}
 let saveT=0;
 function saveGame(){try{S.gold=player.gold;S.potions=player.potions;localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 player.gold=S.gold;player.potions=S.potions;
 function addItem(name,n=1){S.inv[name]=(S.inv[name]||0)+n;saveGame()}
-function gainXp(n){S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
+function gainXp(n){if(S.mapId==='fairy')n=Math.round(n*1.6);S.xp+=n;S.season.points+=Math.round(n/500);S.daily.points+=Math.round(n/800);
  const need=S.lvl*2200;if(S.xp>=need){S.xp-=need;S.lvl++;player.maxHp+=2600;player.hp=player.maxHp;player.mp=player.maxMp;
   S.skillPts++;sfx('levelup');tip(`升级！Lv.${S.lvl} 血量上限提升，技能点 +1`,4200);burst(player.pos.clone().setY(1.6),120,0xffd76a,5,9,1.2)}
  saveGame()}
@@ -1517,7 +1518,8 @@ function equipPower(){let p=0;for(const k in S.equip){const e=S.equip[k];p+=e.at
 function setBonus(){const names=Object.values(S.equip).map(e=>e.name);let n=0;for(const t of ['烈焰','龙纹','天魔','虹魔','玄铁'])n=Math.max(n,names.filter(x=>x.includes(t)).length);return n>=4?.12:n>=2?.06:0}
 function gearQuality(e){return e.atk>=6500?'神话':e.atk>=4200?'传说':e.atk>=2200?'史诗':e.atk>=1100?'稀有':e.atk>=650?'优秀':'普通'}
 function dmgMul(){return 1+(equipPower()-9000)/42000+(S.pet?.06+S.pet.level*.008:0)+(S.title?.04:0)+(buffs.atkT>0?.35:0)+S.skillTree.atk*.03+setBonus()}
-const buffs={atkT:0,shield:0,shieldT:0,speedT:0};
+const buffs={atkT:0,shield:0,shieldT:0,speedT:0,stealthT:0,focusT:0,flyT:0};
+let slideVel={x:0,z:0};
 let hitStop=0,bossPhase=0;
 player.maxHp+=S.skillTree.hp*1800;player.hp=Math.min(player.maxHp,player.hp+S.skillTree.hp*1800);
 const projectiles=[],summons=[];
@@ -1641,57 +1643,58 @@ function mvolDown(){S.audio.mvol=clamp(+(S.audio.mvol-.1).toFixed(2),0,1);audioI
 
 // ----- class skill sets: each class own atk + 5 skills -----
 const CLASS_SKILLS={
- warrior:{atk:{name:'重斧横扫',range:4.6,arc:-.2,dmg:1.25,fx:0xff7a2e},skills:[
-  {key:'flame',name:'烈焰旋风',icon:'🌀',cd:4,mp:110,type:'aoe',dmg:2.1,range:5.5,fx:0xff7a2e},
-  {key:'thunder',name:'崩山击',icon:'⛰',cd:5,mp:140,type:'melee',dmg:2.8,range:4.8,fx:0xffb35c},
+ warrior:{atk:{name:'重斧横扫',range:5.0,arc:-.55,dmg:1.35,fx:0xff7a2e,cdMul:1.25,mech:'大范围横扫·终结旋风吸怪回血'},mech:'旋风持续绞杀+崩山眩晕+狂怒吸血',skills:[
+  {key:'flame',name:'烈焰旋风',icon:'🌀',cd:6,mp:110,type:'whirl',dmg:1.15,range:5.8,fx:0xff7a2e},
+  {key:'thunder',name:'崩山击',icon:'⛰',cd:6,mp:140,type:'melee',dmg:3.0,range:5.0,fx:0xffb35c,stun:1.6},
   {key:'aoe',name:'狂怒爆发',icon:'💢',cd:14,mp:220,type:'buff',dmg:0,range:0,fx:0xff3a22},
   {key:'heal',name:'血气回复',icon:'🩸',cd:10,mp:160,type:'heal',dmg:.26,range:0,fx:0xff7a9a},
   {key:'dash',name:'野蛮冲撞',icon:'🐂',cd:4.5,mp:70,type:'dash',dmg:1.2,range:5,fx:0xffd76a}]},
- swordsman:{atk:{name:'疾风连斩',range:4.4,arc:-.1,dmg:1.05,fx:0x9fd8ff},skills:[
+ swordsman:{atk:{name:'疾风连斩',range:4.6,arc:.05,dmg:1.0,fx:0x9fd8ff,cdMul:.78,mech:'快攻连斩·第4段剑气外放'},mech:'连斩越打越快+剑气穿透+万剑多波',skills:[
   {key:'flame',name:'烈火剑法',icon:'🔥',cd:3.2,mp:120,type:'melee',dmg:2.2,range:5.2,fx:0xff8a2e},
   {key:'thunder',name:'雷电剑气',icon:'⚡',cd:4.5,mp:170,type:'chain',dmg:2.0,range:16,fx:0x7ac4ff},
   {key:'aoe',name:'万剑归宗',icon:'☄',cd:9,mp:320,type:'aoe',dmg:2.6,range:7.5,fx:0xffc93c},
   {key:'heal',name:'剑心明镜',icon:'🪞',cd:9,mp:180,type:'heal',dmg:.3,range:0,fx:0xbfe6ff},
   {key:'dash',name:'疾风步',icon:'💨',cd:3.6,mp:60,type:'dash',dmg:.7,range:4,fx:0xbfe6ff}]},
- assassin:{atk:{name:'双刀连刺',range:3.9,arc:.25,dmg:.92,fx:0xc89aff},skills:[
+ assassin:{atk:{name:'双刀连刺',range:3.9,arc:.35,dmg:.9,fx:0xc89aff,cdMul:.62,mech:'最快攻速·背后攻击2.2倍'},mech:'隐身背刺必暴+毒叠层+影袭瞬移',skills:[
   {key:'flame',name:'影袭背刺',icon:'🗡',cd:3.4,mp:110,type:'teleport',dmg:2.7,range:11,fx:0xc89aff},
   {key:'thunder',name:'剧毒匕首',icon:'☠',cd:5,mp:130,type:'dot',dmg:1.5,range:9,fx:0x7dff6a},
   {key:'aoe',name:'刀扇乱舞',icon:'🌪',cd:8,mp:260,type:'aoe',dmg:2.2,range:5.8,fx:0xb85ce8},
-  {key:'heal',name:'暗影遁形',icon:'🌑',cd:11,mp:170,type:'buff',dmg:0,range:0,fx:0x8a6aff},
+  {key:'heal',name:'暗影遁形',icon:'🌑',cd:11,mp:170,type:'stealth',dmg:0,range:0,fx:0x8a6aff},
   {key:'dash',name:'幻影突进',icon:'👣',cd:3,mp:55,type:'dash',dmg:1.0,range:5,fx:0xc89aff}]},
- mage:{atk:{name:'火球术',range:15,arc:1,dmg:1.0,fx:0xff8a3d,projectile:22},skills:[
+ mage:{atk:{name:'火球术',range:16,arc:1,dmg:1.05,fx:0xff8a3d,projectile:21,cdMul:1.05,splash:2.2,mech:'远程火球小范围溅射'},mech:'连锁闪电跳6目标+冰封冻结+闪现穿墙',skills:[
   {key:'flame',name:'烈焰风暴',icon:'🔥',cd:5,mp:240,type:'aoe',dmg:2.5,range:6.5,fx:0xff6a1e},
-  {key:'thunder',name:'连锁闪电',icon:'⚡',cd:4.2,mp:210,type:'chain',dmg:2.1,range:17,fx:0x7ac4ff},
-  {key:'aoe',name:'极寒冰封',icon:'❄',cd:10,mp:340,type:'aoe',dmg:2.4,range:7,fx:0x9fe8ff,slow:true},
+  {key:'thunder',name:'连锁闪电',icon:'⚡',cd:4.2,mp:210,type:'chain',dmg:2.1,range:18,fx:0x7ac4ff,hops:6},
+  {key:'aoe',name:'极寒冰封',icon:'❄',cd:10,mp:340,type:'aoe',dmg:2.4,range:7.5,fx:0x9fe8ff,slow:true,freeze:2.2},
   {key:'heal',name:'魔法护盾',icon:'🛡',cd:12,mp:220,type:'shield',dmg:.35,range:0,fx:0x7ac4ff},
   {key:'dash',name:'闪现',icon:'✨',cd:4,mp:90,type:'dash',dmg:.5,range:6,fx:0xbfe6ff}]},
- archer:{atk:{name:'穿云箭',range:17,arc:1,dmg:1.02,fx:0x9fe88a,projectile:30},skills:[
+ archer:{atk:{name:'穿云箭',range:19,arc:1,dmg:1.0,fx:0x9fe88a,projectile:34,cdMul:.85,pierce:3,mech:'最远射程·箭矢穿透3目标'},mech:'箭雨多波覆盖+多重追踪+爆裂溅射',skills:[
   {key:'flame',name:'爆裂箭',icon:'💥',cd:4,mp:140,type:'projectile',dmg:2.3,range:17,fx:0xff8a3d,splash:3.4},
   {key:'thunder',name:'多重射击',icon:'🏹',cd:5.5,mp:190,type:'multi',dmg:1.5,range:16,fx:0x9fe88a},
-  {key:'aoe',name:'箭雨',icon:'🌧',cd:9,mp:300,type:'aoe',dmg:2.5,range:7.5,fx:0xc8ffb0},
+  {key:'aoe',name:'箭雨',icon:'🌧',cd:9,mp:300,type:'arrowrain',dmg:1.25,range:8,fx:0xc8ffb0},
   {key:'heal',name:'猎手专注',icon:'🎯',cd:11,mp:150,type:'buff',dmg:0,range:0,fx:0xffe14d},
   {key:'dash',name:'后跳射击',icon:'↩',cd:4,mp:70,type:'dash',dmg:1.1,range:6,fx:0x9fe88a}]},
- taoist:{atk:{name:'灵魂火符',range:13,arc:1,dmg:.95,fx:0xffd76a,projectile:20},skills:[
+ taoist:{atk:{name:'灵魂火符',range:14,arc:1,dmg:.92,fx:0xffd76a,projectile:20,cdMul:.95,dot:true,mech:'火符命中持续灼烧'},mech:'召唤神兽坦怪+群疗回血回蓝+施毒叠层',skills:[
   {key:'flame',name:'符雷术',icon:'🧧',cd:3.8,mp:150,type:'chain',dmg:2.0,range:15,fx:0xffd76a},
   {key:'thunder',name:'施毒术',icon:'🧪',cd:5,mp:140,type:'dot',dmg:1.7,range:12,fx:0x7dff6a},
   {key:'aoe',name:'召唤神兽',icon:'🐺',cd:16,mp:320,type:'summon',dmg:0,range:0,fx:0xffc93c},
   {key:'heal',name:'群体治愈',icon:'✚',cd:7,mp:200,type:'heal',dmg:.38,range:0,fx:0x7dffb0},
   {key:'dash',name:'神圣战甲',icon:'🔱',cd:10,mp:180,type:'shield',dmg:.3,range:0,fx:0xffe9a0}]},
- dragon:{atk:{name:'龙枪突刺',range:5.2,arc:.15,dmg:1.12,fx:0xffa63c},skills:[
-  {key:'flame',name:'龙焰吐息',icon:'🐲',cd:5,mp:220,type:'cone',dmg:2.4,range:8,fx:0xff6a1e},
+ dragon:{atk:{name:'龙枪突刺',range:5.8,arc:.28,dmg:1.15,fx:0xffa63c,cdMul:1.0,mech:'长枪直线突刺·击退'},mech:'龙焰锥形灼烧+幼龙吐息+冲锋撞飞',skills:[
+  {key:'flame',name:'龙焰吐息',icon:'🐲',cd:5,mp:220,type:'cone',dmg:2.4,range:9,fx:0xff6a1e,burn:true},
   {key:'thunder',name:'雷龙破',icon:'⚡',cd:4.6,mp:190,type:'melee',dmg:2.6,range:5.6,fx:0xffd76a},
   {key:'aoe',name:'幼龙助战',icon:'🐉',cd:16,mp:340,type:'summon',dmg:0,range:0,fx:0xff8a2e},
   {key:'heal',name:'龙血沸腾',icon:'❤',cd:10,mp:190,type:'heal',dmg:.3,range:0,fx:0xff7a6a},
   {key:'dash',name:'龙翼冲锋',icon:'🪽',cd:4.2,mp:80,type:'dash',dmg:1.3,range:6,fx:0xffa63c}]},
- paladin:{atk:{name:'圣锤重击',range:4.5,arc:-.05,dmg:1.08,fx:0xffe9a0},skills:[
+ paladin:{atk:{name:'圣锤重击',range:4.6,arc:-.25,dmg:1.18,fx:0xffe9a0,cdMul:1.35,mech:'慢速重锤·概率眩晕'},mech:'护盾反伤+审判斩杀残血+圣光领域回血',skills:[
   {key:'flame',name:'神圣冲击',icon:'☀',cd:4.4,mp:170,type:'melee',dmg:2.3,range:5.4,fx:0xffe9a0},
-  {key:'thunder',name:'审判之光',icon:'⚖',cd:5.2,mp:210,type:'chain',dmg:2.1,range:15,fx:0xfff2c0},
+  {key:'thunder',name:'审判之光',icon:'⚖',cd:5.2,mp:210,type:'judge',dmg:2.2,range:16,fx:0xfff2c0},
   {key:'aoe',name:'圣光领域',icon:'🌟',cd:11,mp:330,type:'aoe',dmg:2.2,range:7,fx:0xffe9a0,healSelf:.12},
   {key:'heal',name:'圣疗术',icon:'✚',cd:8,mp:210,type:'heal',dmg:.42,range:0,fx:0xfff2c0},
   {key:'dash',name:'圣盾庇护',icon:'🛡',cd:10,mp:190,type:'shield',dmg:.42,range:0,fx:0xffe9a0}]}};
 function classSkills(){return CLASS_SKILLS[curClass.id]||CLASS_SKILLS.swordsman}
 let SKILLS={atk:{cd:.38,mp:0}};
-function syncSkillDefs(){SKILLS={atk:{cd:COMBO_STAGES[comboStage].cd,mp:0}};for(const sk of classSkills().skills)SKILLS[sk.key]={cd:sk.cd,mp:sk.mp};
+function atkCdMul(){return classSkills().atk.cdMul||1}
+function syncSkillDefs(){SKILLS={atk:{cd:COMBO_STAGES[comboStage].cd*atkCdMul(),mp:0}};for(const sk of classSkills().skills)SKILLS[sk.key]={cd:sk.cd,mp:sk.mp};
  document.querySelectorAll('.sk').forEach(b=>{const k=b.dataset.sk;if(k==='atk')return;
   const sk=classSkills().skills.find(x=>x.key===k);if(!sk)return;
   b.querySelector('b').textContent=sk.icon;b.querySelector('em').textContent=sk.name})}
@@ -2011,7 +2014,7 @@ function startWorldEvent(kind){const names={invasion:'妖兽入侵',treasure:'�
 const MARKET={iron:180,herb:140,fish:220,gem:2600,wood:90};
 function marketPrice(k){return Math.round(MARKET[k]*(1+Math.sin(Date.now()/240000+k.length)*.28))}
 function sellMat(k){if(S.mats[k]<=0)return'没有可出售的该材料';
- const n=S.mats[k],p=marketPrice(k)*n;S.mats[k]=0;player.gold+=p;S.stats.goldEarned=(S.stats.goldEarned||0)+p;
+ const n=S.mats[k],p=Math.round(marketPrice(k)*n*(S.mapId==='city'?1.25:1));S.mats[k]=0;player.gold+=p;S.stats.goldEarned=(S.stats.goldEarned||0)+p;
  checkAch();saveGame();return`出售 ${k} x${n}，+${p}金币（市价波动中）`}
 function buyMat(k){const p=marketPrice(k)*5;if(player.gold<p)return`购买 5 个需要 ${p} 金币`;
  player.gold-=p;S.mats[k]+=5;saveGame();return`购买 ${k} x5，-${p}金币`}
@@ -2111,13 +2114,13 @@ let onlineT=0;
 
 // ---------- 7 maps: real teleport, themes, monsters, chests, caves, hidden NPC ----------
 const MAPS=[
- {id:'city',name:'青石古城',desc:'安全区 · 商铺NPC齐全',bg:0x9db8cc,sky:0xffffff,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
- {id:'forest',name:'幽暗森林',desc:'狼群蜘蛛 · 草药丰富',bg:0x5a7a68,sky:0x8fd49a,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
- {id:'volcano',name:'烈焰山谷',desc:'恶魔巨龙 · 火焰抗性',bg:0x8a4a3a,sky:0xff8a55,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
- {id:'snow',name:'冰雪雪山',desc:'巨熊骷髅 · 极寒之地',bg:0xbdd4e4,sky:0xcfeaff,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
- {id:'cave',name:'地下魔窟',desc:'骷髅骑士 · 阴森洞窟',bg:0x2c2c3c,sky:0x4a4a6e,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
- {id:'fairy',name:'东方仙境',desc:'灵兽仙草 · 经验丰厚',bg:0xa8c8d8,sky:0xa8ffd0,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
- {id:'dragon',name:'龙族遗迹',desc:'巨龙巢穴 · 终极挑战',bg:0x6a5a7c,sky:0xb78cff,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
+ {id:'city',name:'青石古城',desc:'安全区·交易NPC·回血加速',play:'安全交易：回血加速、NPC买卖、接任务',rule:'区内免伤，交易价更优',bg:0x9db8cc,sky:0xffffff,fog:0xc3cfd2,sun:0xffe0b3,ground:0xffffff,plaza:0xffffff,kinds:['wolf','boar','skeleton','spider','knight','orc','bear','demon','dragon'],bossName:'赤焰魔将 Lv.99',res:'铁矿/草药',npc:'神秘旅人',chest:[-24,-18],cave:[26,-20]},
+ {id:'forest',name:'幽暗森林',desc:'采药·狼群伏击',play:'采药+伏击：草药翻倍，定时狼群伏击',rule:'走近发光草药圈采集',bg:0x5a7a68,sky:0x8fd49a,fog:0x6e8a76,sun:0xd8ecc0,ground:0x7fae7a,plaza:0x8ab884,kinds:['wolf','spider','boar','wolf','spider','bear','orc','wolf','bear'],bossName:'森林狼王 Lv.99',res:'草药/木材',npc:'隐居药师',chest:[-26,16],cave:[-30,-24]},
+ {id:'volcano',name:'烈焰山谷',desc:'熔岩地面·火抗',play:'熔岩池持续烫伤，攒火抗减伤',rule:'避开红圈熔岩，宝石换火抗',bg:0x8a4a3a,sky:0xff8a55,fog:0xa06850,sun:0xffb37a,ground:0xb87a5c,plaza:0xc48868,kinds:['demon','dragon','boar','demon','orc','dragon','bear','demon','knight'],bossName:'熔岩魔君 Lv.100',res:'铁矿/宝石',npc:'熔炉匠人',chest:[24,18],cave:[30,-26]},
+ {id:'snow',name:'冰雪雪山',desc:'减速滑行·冰面',play:'冰面减速+滑行惯性，怪物也变慢',rule:'提前转向，别冲过头',bg:0xbdd4e4,sky:0xcfeaff,fog:0xd4e2ec,sun:0xfff2e0,ground:0xdceaf2,plaza:0xe8f2f8,kinds:['bear','skeleton','wolf','bear','knight','skeleton','bear','wolf','dragon'],bossName:'冰霜巨人 Lv.100',res:'宝石/草药',npc:'雪山猎手',chest:[-22,-26],cave:[28,14]},
+ {id:'cave',name:'地下魔窟',desc:'机关解谜·陷阱',play:'符文机关顺序+地刺陷阱',rule:'按青龙白虎朱雀踩圈',bg:0x2c2c3c,sky:0x4a4a6e,fog:0x3c3c4c,sun:0x9ab0d8,ground:0x6a6a7c,plaza:0x7c7c8e,kinds:['skeleton','knight','spider','skeleton','demon','knight','spider','orc','demon'],bossName:'骷髅君王 Lv.101',res:'宝石/铁矿',npc:'盗墓者',chest:[0,-34],cave:[-32,8]},
+ {id:'fairy',name:'东方仙境',desc:'飞行探索·仙气',play:'飞行拾取空中仙气珠，经验翻倍',rule:'点玩法按钮起飞收集',bg:0xa8c8d8,sky:0xa8ffd0,fog:0xc4dcd8,sun:0xfff0c8,ground:0xa8d8b0,plaza:0xbce0c0,kinds:['wolf','bear','dragon','boar','spider','orc','knight','demon','dragon'],bossName:'远古神兽 Lv.101',res:'草药/鱼',npc:'仙境散人',chest:[26,24],cave:[-28,26]},
+ {id:'dragon',name:'龙族遗迹',desc:'寻宝藏宝图',play:'藏宝图线索挖宝，龙息周期喷吐',rule:'集线索后到金圈挖宝',bg:0x6a5a7c,sky:0xb78cff,fog:0x7c6e8e,sun:0xe8c8ff,ground:0x9a8ab0,plaza:0xaa9ac0,kinds:['dragon','demon','knight','dragon','orc','dragon','demon','knight','dragon'],bossName:'深渊巨龙 Lv.102',res:'宝石/神装',npc:'龙语者',chest:[-26,-28],cave:[32,-10]}];
 function curMap(){return MAPS.find(m=>m.id===S.mapId)||MAPS[0]}
 let chestMesh=null,caveMesh=null;
 function ensureMapMarkers(){if(chestMesh)return;
@@ -2156,12 +2159,84 @@ function teleportMap(id){const m=MAPS.find(x=>x.id===id);if(!m)return'地图不�
   e.pos.set(spots[i%spots.length][0],0,spots[i%spots.length][1]);e.home.copy(e.pos);e.zone=zoneOf(e.home,!!e.k.boss);
   if(e.mesh){e.mesh.root.visible=true;e.mesh.root.position.copy(e.pos);e.mesh.root.rotation.set(0,e.ry,0)}else queueMonsterBuild(e)});
  const spawns=[[0,10],[-16,14],[16,14],[-16,-8],[16,-8],[0,18],[-8,16]];player.pos.set(spawns[mi][0],0,spawns[mi][1]);player.ry=Math.PI;collide(player.pos,.75);stopNav();
- document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];
+ document.querySelector('#mapbox div').textContent=m.name+' · '+m.desc.split('·')[0];ensureMapPlayMarkers();mapMechT=10;slideVel={x:0,z:0};
  burst(player.pos.clone().setY(1.6),110,0xbfe6ff,5,8,1.1);sfx('teleport');
  if(first){player.gold+=4000;gainXp(5000);tip(`首次到达【${m.name}】探索奖励 +4000金币`,4800)}
  else tip(`传送到【${m.name}】${m.desc}`,4200);
  updateQuestHud();saveGame();
  return `已传送【${m.name}】怪物/NPC/资源已刷新，探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length}`}
+
+// ----- per-map gameplay mechanics (v14): each map plays differently -----
+const MAP_ZONES={forest:[[-18,6],[14,10],[-6,-14],[20,-18]],volcano:[[-12,2],[13,-6],[-4,-18],[18,12]],
+ snow:[[-14,8],[16,-10],[0,-20]],cave:[[-16,-6],[0,-18],[16,-6]],fairy:[[-18,12],[0,-8],[18,12],[-10,-22],[12,-24]],
+ dragon:[[-20,-14],[18,-20],[0,14]],city:[[0,19]]};
+let mapMarkers=[],mapMechT=8,mapTickT=0;
+function ensureMapPlayMarkers(){for(const m of mapMarkers){scene.remove(m);disposeObject(m)}mapMarkers=[];
+ const m=curMap(),zones=MAP_ZONES[m.id]||[];
+ const col={forest:0x7dff6a,volcano:0xff3a12,snow:0x9fe8ff,cave:0xc89aff,fairy:0xa8ffd0,dragon:0xffd76a,city:0xffd76a}[m.id]||0xffffff;
+ for(const [x,z] of zones){const r=m.id==='volcano'?4.2:3.2;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(r-.28,r,40),
+   new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(x,.09,z);scene.add(ring);mapMarkers.push(ring);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(r,36),
+   new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:m.id==='volcano'?.34:.13,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(x,.07,z);scene.add(disc);mapMarkers.push(disc);
+  if(m.id==='fairy'){const orb=new THREE.Mesh(SPH(.55,16,12),
+    new THREE.MeshBasicMaterial({color:0xa8ffd0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+   orb.position.set(x,3.4,z);scene.add(orb);mapMarkers.push(orb)}}}
+function mapCount(id){S.mapPlay[id]=(S.mapPlay[id]||0)+1;return S.mapPlay[id]}
+function mapAction(){const m=curMap();
+ if(m.id==='city'){player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.35);
+  player.mp=player.maxMp;mapCount('city');saveGame();
+  return '青石古城安全交易：免费回血35%+回满蓝，去NPC/交易面板买卖更划算'}
+ if(m.id==='forest'){const z=(MAP_ZONES.forest||[]).find(([x,zz])=>Math.hypot(player.pos.x-x,player.pos.z-zz)<4.5);
+  if(!z)return '走到绿色草药圈里再采药（小地图外圈绿环位置）';
+  const n=3+(Math.random()<.4?2:0);S.mats.herb+=n;mapCount('forest');gainXp(2500);saveGame();
+  burst(player.pos.clone().setY(1),50,0x7dff6a,3,5,.8);sfx('pickup');
+  return `幽暗森林采药 +${n} 草药（森林草药翻倍，已采 ${S.mapPlay.forest} 次）`}
+ if(m.id==='volcano'){if(S.mats.gem<1)return `火抗 Lv.${S.fireResist}：需要1宝石镶嵌火抗（熔岩伤害-${S.fireResist*18}%）`;
+  if(S.fireResist>=4)return '火抗已满级 Lv.4，熔岩几乎不疼';
+  S.mats.gem--;S.fireResist++;mapCount('volcano');saveGame();sfx('levelup');
+  return `熔炉匠人帮你镶嵌火抗 Lv.${S.fireResist}：熔岩伤害降低 ${S.fireResist*18}%`}
+ if(m.id==='snow'){mapCount('snow');buffs.speedT=8;saveGame();
+  return '雪山猎手教你冰面步法：8秒内滑行可控、移速提升，怪物仍被冻慢'}
+ if(m.id==='cave')return puzzleDungeon()+'（或点下方符文按钮，顺序青龙→白虎→朱雀）';
+ if(m.id==='fairy'){buffs.flyT=25;S.mount.fly=true;mapCount('fairy');saveGame();
+  burst(player.pos.clone().setY(2),80,0xa8ffd0,4,6,1);sfx('teleport');
+  return '东方仙境起飞25秒：飞过空中绿色仙气珠收集，经验翻倍'}
+ if(m.id==='dragon'){const z=(MAP_ZONES.dragon||[])[S.treasureClue%3];
+  if(Math.hypot(player.pos.x-z[0],player.pos.z-z[1])>5)
+   return `藏宝图线索 ${S.treasureClue%3+1}/3：宝藏在金圈 (${z[0]},${z[1]}) 附近，走过去挖`;
+  S.treasureClue++;const gold=Math.round(rand(12000,22000));player.gold+=gold;
+  S.mats.gem+=2;mapCount('dragon');gainXp(12000);saveGame();sfx('kill');
+  burst(player.pos.clone().setY(1.2),130,0xffd76a,6,9,1.1);
+  return `挖到龙族宝藏 +${gold}金币 +2宝石！下一线索已更新`}
+ return m.play}
+function updateMapMech(dt){const m=curMap();mapMechT-=dt;mapTickT-=dt;
+ for(const mk of mapMarkers)if(mk.geometry&&mk.geometry.type==='RingGeometry')mk.rotation.z+=dt*.7;
+ if(m.id==='city'&&inSafeZone(player.pos))player.hp=Math.min(player.maxHp,player.hp+dt*900);
+ if(m.id==='volcano'&&mapTickT<=0){mapTickT=1;
+  for(const [x,z] of MAP_ZONES.volcano)if(Math.hypot(player.pos.x-x,player.pos.z-z)<4.2){
+   const dmg=Math.round(2600*(1-S.fireResist*.18));damagePlayer(dmg);
+   dmgText(player.pos.clone().setY(2.8),'熔岩烫伤 -'+dmg,'#ff6a2e',17);break}}
+ if(m.id==='fairy'&&buffs.flyT>0){for(const [x,z] of MAP_ZONES.fairy)
+   if(Math.hypot(player.pos.x-x,player.pos.z-z)<3.4&&!mapMarkers._cd){mapMarkers._cd=6;
+    S.skyOrbs++;gainXp(9000);player.gold+=2500;saveGame();
+    tip(`收集仙气珠 ${S.skyOrbs} 颗：+9000经验 +2500金币`,3200);sfx('pickup');
+    burst(player.pos.clone().setY(3),70,0xa8ffd0,4,6,.9);break}}
+ if(mapMarkers._cd>0)mapMarkers._cd-=dt;
+ if(mapMechT>0)return;mapMechT=rand(16,24);
+ if(m.id==='forest'){const foe=monsters.find(x=>!x.k.boss&&x.dead)||monsters[0];
+  reviveAt(foe,player.pos.x+rand(-6,6),player.pos.z+rand(-6,6),1.05);
+  tip('幽暗森林伏击！狼群从草丛扑出',3600);sfx('bossRoar')}
+ else if(m.id==='cave'){warningCircle(player.pos.clone(),3.6,.8,()=>{
+   if(Math.hypot(player.pos.x,player.pos.z)>0)damagePlayer(2400);tip('魔窟地刺陷阱！',2600)})}
+ else if(m.id==='dragon'){const c=player.pos.clone();
+  warningCircle(c,5,1,()=>{explosion(c.clone().setY(.5),5);
+   if(player.pos.distanceTo(c)<5.2)damagePlayer(4200)});tip('龙息喷吐！躲开红圈',3000)}
+ else if(m.id==='snow'){tip('雪山寒风：你和怪物都变慢，滑行注意转向',3200)}
+ else if(m.id==='volcano'){tip(`烈焰山谷：避开熔岩红圈，当前火抗 Lv.${S.fireResist}`,3200)}}
+
 function openChest(){const m=curMap();
  if(S.chests[m.id])return'这张地图的隐藏宝箱已开过，去其他地图找';
  if(Math.hypot(player.pos.x-m.chest[0],player.pos.z-m.chest[1])>6)
@@ -2296,7 +2371,11 @@ function sysContent(){const q=MAIN_QUESTS[S.mainQuest];
   ${sysBtn('飞行/降落','mountAction(\'fly\')')}${sysBtn('收集新坐骑','collectMount()','已收集 '+(S.mounts?S.mounts.length:1)+'/5')}
   ${Object.keys(S.collect).filter(t=>ACHS.some(a=>a.title===t)).map(t=>sysBtn('佩戴称号「'+t+'」','equipTitle(\''+t+'\')')).join('')}`;
  if(sysTab==='npc')return NPC_SERVICES.map((n,i)=>sysBtn(n,'npcInteract('+i+')')).join('');
- if(sysTab==='map'){const m=curMap();return `<p>当前【${m.name}】${m.desc} · 资源 ${m.res} · 探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length} · 宝箱 ${Object.keys(S.chests).length}/${MAPS.length} · 洞穴 ${Object.keys(S.caves).length}/${MAPS.length}</p>
+ if(sysTab==='map'){const m=curMap();return `<p>当前【${m.name}】${m.desc} · 资源 ${m.res} · 探索 ${Object.keys(S.exploredMaps).length}/${MAPS.length}</p>
+  <p>🎮 本图玩法：${m.play}<br>规则：${m.rule} · 已玩 ${S.mapPlay[m.id]||0} 次${m.id==='volcano'?' · 火抗Lv.'+S.fireResist:''}${m.id==='fairy'?' · 仙气珠'+S.skyOrbs:''}${m.id==='dragon'?' · 藏宝线索'+(S.treasureClue%3+1)+'/3':''}</p>
+  ${sysBtn('▶ 本图玩法：'+m.play.split('：')[0],'mapAction()',m.rule)}
+  ${m.id==='cave'?sysBtn('踩符文 青龙','puzzleStep(2)')+sysBtn('踩符文 白虎','puzzleStep(0)')+sysBtn('踩符文 朱雀','puzzleStep(1)'):''}
+  <p>各图玩法不同：古城交易回血 / 森林采药伏击 / 火山熔岩火抗 / 雪山滑行 / 魔窟机关陷阱 / 仙境飞行拾珠 / 龙族藏宝图</p>
   ${MAPS.map(x=>sysBtn((S.mapId===x.id?'📍 ':'')+'传送 '+x.name,'teleportMap(\''+x.id+'\')',x.desc+(S.exploredMaps[x.id]?'':' · 首次+4000金币'))).join('')}
   ${sysBtn('开启隐藏宝箱','openChest()','走近发光宝箱')}
   ${sysBtn('探索隐藏洞穴','enterCave()','走近山洞入口')}
@@ -2349,17 +2428,24 @@ document.getElementById('soundBtn').onclick=()=>{audioInit();openSys('audio')};
 // ----- per-frame systems update -----
 function updateSystems(dt){
  if(buffs.atkT>0)buffs.atkT-=dt;if(buffs.shieldT>0)buffs.shieldT-=dt;if(buffs.speedT>0)buffs.speedT-=dt;
+ if(buffs.stealthT>0){buffs.stealthT-=dt;if(buffs.stealthT<=0)setPlayerOpacity(1)}
+ if(buffs.focusT>0)buffs.focusT-=dt;if(buffs.flyT>0)buffs.flyT-=dt;
  for(let i=projectiles.length-1;i>=0;i--){const pr=projectiles[i];
   const to=pr.target&&!pr.target.dead?pr.target.pos.clone().setY(pr.target.k.height*.6):pr.dest;
   const d=to.clone().sub(pr.mesh.position),dist=d.length();
   pr.mesh.position.add(d.normalize().multiplyScalar(pr.speed*dt));
   burst(pr.mesh.position,2,pr.fx,1,1,.35,.3);
+  if(pr.pierce>0){for(const e of monsters){if(e.dead||pr.hitSet.has(e))continue;
+    if(pr.mesh.position.distanceTo(e.pos.clone().setY(1.2))<1.15){pr.hitSet.add(e);
+     damageMonster(e,pr.dmg*(Math.random()<.2?1.7:1));burst(e.pos.clone().setY(1.4),20,pr.fx,4,4,.5);
+     if(pr.hitSet.size>=pr.pierce)break}}
+   if(pr.hitSet.size>=pr.pierce||dist<.5){scene.remove(pr.mesh);disposeObject(pr.mesh);projectiles.splice(i,1)}continue}
   if(dist<.9){scene.remove(pr.mesh);disposeObject(pr.mesh);projectiles.splice(i,1);
    burst(to,42,pr.fx,5,5,.7);sfx(weaponKind()==='bow'?'arrowHit':'hit',to);
    if(pr.splash){for(const e of monsters)if(!e.dead&&e.pos.distanceTo(pr.target?pr.target.pos:to)<pr.splash)
      damageMonster(e,pr.dmg*(Math.random()<.2?1.7:1))}
    else if(pr.target&&!pr.target.dead)damageMonster(pr.target,pr.dmg*(Math.random()<.2?1.7:1));
-   if(pr.dot&&pr.target)pr.target.dot={t:4,dps:pr.dmg*.32}}}
+   if(pr.dot&&pr.target){const st=Math.min(5,((pr.target.dot&&pr.target.dot.stacks)||0)+1);pr.target.dot={t:5,dps:pr.dmg*.22*st,stacks:st}}}}
  for(const e of monsters){if(e.dot&&!e.dead){e.dot.t-=dt;e.dot.acc=(e.dot.acc||0)+dt;
    if(e.dot.acc>=1){e.dot.acc=0;damageMonster(e,e.dot.dps);burst(e.pos.clone().setY(1.4),14,0x7dff6a,2.5,3,.5)}
    if(e.dot.t<=0)e.dot=null}
@@ -2428,26 +2514,27 @@ updateQuestHud();
 try{const _m=curMap();scene.background.set(_m.bg);scene.fog.color.set(_m.fog);sun.color.set(_m.sun);if(skyMat)skyMat.color.set(_m.sky||0xffffff);
  if(MAT.ground)MAT.ground.color.set(_m.ground);if(MAT.plaza)MAT.plaza.color.set(_m.plaza);
  ensureMapMarkers();chestMesh.position.set(_m.chest[0],0,_m.chest[1]);chestMesh.visible=!S.chests[_m.id];
- caveMesh.position.set(_m.cave[0],0,_m.cave[1]);
+ caveMesh.position.set(_m.cave[0],0,_m.cave[1]);ensureMapPlayMarkers();
  document.querySelector('#mapbox div').textContent=_m.name}catch(e){}
 
 // ---------- skills ----------
 let dashT=0;
 function nearestMonster(maxD=99){let best=null,bd=maxD;
  for(const e of monsters){if(e.dead)continue;const d=e.pos.distanceTo(player.pos);if(d<bd){bd=d;best=e}}return best}
-function fireProjectile(target,dmg,fx,speed=22,splash=0,dot=false){
+function fireProjectile(target,dmg,fx,speed=22,splash=0,dot=false,pierce=0){
  const mesh=new THREE.Mesh(SPH(.24,14,12),new THREE.MeshBasicMaterial({color:fx,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
  mesh.position.copy(player.pos).setY(1.65);scene.add(mesh);
  const dest=target?target.pos.clone().setY(1.2):player.pos.clone().add(V3(Math.sin(player.ry),0,Math.cos(player.ry)).multiplyScalar(13)).setY(1.2);
- projectiles.push({mesh,target,dest,dmg,fx,speed,splash,dot})}
+ projectiles.push({mesh,target,dest,dmg,fx,speed,splash,dot,pierce,hitSet:new Set()})}
 function skillDamage(base){return base*dmgMul()*(S.party.length?1.1:1)*(sysState.event&&sysState.event.kind==='double'?1.15:1)}
+function setPlayerOpacity(o){player.mesh.root.traverse(m=>{if(m.isMesh&&m.material){m.material.transparent=o<1;m.material.opacity=o}})}
 function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
  if(name==='atk'){if(player.atkCd>0)return false}
  else if(player.cd[name]>0)return false;
  if(player.mp<sk.mp){tip('蓝量不足');return false}
  player.mp-=sk.mp;
  const stage=name==='atk'?comboStage:0;
- if(name==='atk'){player.atkCd=COMBO_STAGES[stage].cd;SKILLS.atk.cd=COMBO_STAGES[stage].cd;
+ if(name==='atk'){player.atkCd=COMBO_STAGES[stage].cd*atkCdMul();SKILLS.atk.cd=player.atkCd;
   lastComboStage=stage;comboStage=(stage+1)%4;comboWindowT=1.2;
   if(stage===3)sfx('comboUp')}
  else player.cd[name]=sk.cd;
@@ -2468,12 +2555,25 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
    let hit=false;
    for(const e of monsters){if(e.dead)continue;const to=e.pos.clone().sub(player.pos),d=to.length();
     if(d<def.range+1.2&&to.normalize().dot(f2)>(def.arc??.0)){hit=true;
-     damageMonster(e,skillDamage(baseDmg)*(Math.random()<.22?1.8:1),Math.random()<.22)}}
+     let mul=Math.random()<.22?1.8:1,crit=mul>1;
+     const behind=Math.sin(e.ry)*to.x+Math.cos(e.ry)*to.z>0.25; // player behind monster facing
+     if(curClass.id==='assassin'&&behind){mul*=2.2;crit=true;dmgText(e.pos.clone().setY(e.k.height+1),'背刺！','#c89aff',24)}
+     if(buffs.stealthT>0){mul*=2.6;crit=true;buffs.stealthT=0;setPlayerOpacity(1);dmgText(e.pos.clone().setY(e.k.height+1.4),'隐身一击！','#c89aff',26)}
+     if(curClass.id==='paladin'&&Math.random()<.3)e.stunT=1.2;
+     if(def.stun)e.stunT=def.stun;
+     if(def.burn)e.dot={t:4,dps:skillDamage(baseDmg)*.18,stacks:1};
+     if(curClass.id==='dragon'){e.pos.x+=f2.x*1.6;e.pos.z+=f2.z*1.6;collide(e.pos,.85)}
+     damageMonster(e,skillDamage(baseDmg)*mul,crit);
+     if(curClass.id==='warrior'&&stage===3)player.hp=Math.min(player.maxHp,player.hp+900)}}
+   if(curClass.id==='swordsman'&&name==='atk'&&stage===3){const t2=nearestMonster(15);
+    if(t2)fireProjectile(t2,skillDamage(baseDmg)*.85,0x9fd8ff,30,0,false,2)}
+   if(curClass.id==='warrior'&&name==='atk'&&stage===3){for(const e of monsters)if(!e.dead&&e.pos.distanceTo(player.pos)<6.5){
+     e.pos.lerp(player.pos,.28);damageMonster(e,skillDamage(baseDmg)*.55)}}
    if(!hit&&target&&!target.dead&&target.pos.distanceTo(player.pos)<def.range+2)
     damageMonster(target,skillDamage(baseDmg))},150)}
  else if(type==='projectile'||type==='dot'){
   const target=nearestMonster(def.range+3);if(target)faceToward(player,target.pos,1,99);
-  setTimeout(()=>fireProjectile(target,skillDamage(baseDmg),def.fx,(def.projectile||24)+stage*4,def.splash||0,type==='dot'),130)}
+  setTimeout(()=>fireProjectile(target,skillDamage(baseDmg*(buffs.focusT>0?1.35:1)),def.fx,(def.projectile||24)+stage*4,def.splash||0,type==='dot'||!!def.dot,def.pierce||0),130)}
  else if(type==='multi'){const targets=monsters.filter(e=>!e.dead&&e.pos.distanceTo(player.pos)<def.range+2)
    .sort((a,b)=>a.pos.distanceTo(player.pos)-b.pos.distanceTo(player.pos)).slice(0,5);
   if(!targets.length){const t=nearestMonster(def.range+3);if(t)targets.push(t)}
@@ -2482,7 +2582,7 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
   const to=target?target.pos.clone().setY(target.k.height*.7):player.pos.clone().add(fwd.multiplyScalar(9)).setY(1);
   setTimeout(()=>{lightning(to.clone().setY(26),to);explosion(to.clone().setY(.4),3.4);
    let cur=target,hitSet=new Set(),dmg=skillDamage(baseDmg);
-   for(let hop=0;hop<4&&cur&&!cur.dead;hop++){hitSet.add(cur);damageMonster(cur,dmg);dmg*=.72;
+   for(let hop=0;hop<(def.hops||4)&&cur&&!cur.dead;hop++){hitSet.add(cur);damageMonster(cur,dmg);dmg*=.72;
     let next=null,bd=8;for(const e of monsters){if(e.dead||hitSet.has(e))continue;
      const d=e.pos.distanceTo(cur.pos);if(d<bd){bd=d;next=e}}
     if(next)lightning(cur.pos.clone().setY(2),next.pos.clone().setY(1.6));cur=next}},190)}
@@ -2493,7 +2593,7 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
     burst(p.setY(.4),16,def.fx,3,10,.8,.5);crescent(p.clone().setY(1.6),a,def.fx,.75)}
    for(const e of monsters)if(!e.dead&&e.pos.distanceTo(center)<def.range+1){
     damageMonster(e,skillDamage(baseDmg)*(Math.random()<.2?1.6:1));
-    if(def.slow)e.slowT=3}
+    if(def.slow)e.slowT=3;if(def.freeze)e.stunT=def.freeze}
    if(def.healSelf){const h=Math.round(player.maxHp*def.healSelf);
     player.hp=Math.min(player.maxHp,player.hp+h);dmgText(player.pos.clone().setY(2.8),'+'+h.toLocaleString(),'#7dffb0',20)}})}
  else if(type==='teleport'){const target=nearestMonster(def.range);
@@ -2506,11 +2606,12 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
  else if(type==='heal'){const heal=Math.round(player.maxHp*def.dmg);
   player.hp=Math.min(player.maxHp,player.hp+heal);
   ringFx(player.pos,3.4,def.fx,.9);burst(player.pos.clone().setY(.5),90,def.fx,2.4,6,1.1,1.1);
-  dmgText(player.pos.clone().setY(2.9),'+'+heal.toLocaleString(),'#7dffb0',22)}
+  dmgText(player.pos.clone().setY(2.9),'+'+heal.toLocaleString(),'#7dffb0',22);
+  if(curClass.id==='taoist'){player.mp=Math.min(player.maxMp,player.mp+260);tip('群体治愈：回血+回蓝，神兽宠物同步回复',3000)}}
  else if(type==='shield'){buffs.shield=Math.round(player.maxHp*def.dmg);buffs.shieldT=14;
   ringFx(player.pos,2.6,def.fx,.9,.4);burst(player.pos.clone().setY(1.2),70,def.fx,3,5,.9);
   tip(`护盾 +${buffs.shield.toLocaleString()}（14秒）`,3200)}
- else if(type==='buff'){buffs.atkT=12;buffs.speedT=12;
+ else if(type==='buff'){buffs.atkT=12;buffs.speedT=12;if(curClass.id==='archer')buffs.focusT=12;
   burst(player.pos.clone().setY(1.4),90,def.fx,4,7,1);ringFx(player.pos,3,def.fx,.8);
   tip('爆发状态：攻击 +35%（12秒）',3400)}
  else if(type==='summon'){const isDragon=curClass.id==='dragon';
@@ -2520,7 +2621,35 @@ function useSkill(name){if(player.deadT>0)return false;const sk=SKILLS[name];
   summons.push({mesh,t:24,cd:0,phase:0});
   burst(mesh.root.position.clone().setY(1.4),90,def.fx,5,7,1);
   tip(isDragon?'幼龙助战 24 秒':'神兽助战 24 秒',3600)}
+ else if(type==='whirl'){let ticks=0;const iv=setInterval(()=>{ticks++;
+   ringFx(player.pos,def.range,def.fx,.45,.25);burst(player.pos.clone().setY(1.2),36,def.fx,6,5,.6);
+   for(const e of monsters)if(!e.dead&&e.pos.distanceTo(player.pos)<def.range+1){
+    e.pos.lerp(player.pos,.16);damageMonster(e,skillDamage(baseDmg));
+    player.hp=Math.min(player.maxHp,player.hp+260)}
+   if(ticks>=5)clearInterval(iv)},320);tip('烈焰旋风：持续绞杀吸怪回血',3000)}
+ else if(type==='stealth'){buffs.stealthT=6;setPlayerOpacity(.32);
+  burst(player.pos.clone().setY(1.2),60,def.fx,3,4,.8);tip('暗影遁形：隐身6秒，下一击2.6倍必暴，怪物丢失目标',3800);
+  for(const e of monsters)if(e.state==='chase'&&!e.k.boss){e.state='return';e.provokedT=0}}
+ else if(type==='arrowrain'){const center=(nearestMonster(15)?.pos||player.pos).clone();
+  for(let w=0;w<4;w++)setTimeout(()=>{warningCircle(center,def.range,.35,()=>{
+   for(let i=0;i<16;i++){const a=rand(0,6.3),r=rand(0,def.range);
+    burst(center.clone().add(V3(Math.cos(a)*r,3.5,Math.sin(a)*r)),8,def.fx,1,7,.6,.5)}
+   for(const e of monsters)if(!e.dead&&e.pos.distanceTo(center)<def.range+1)
+    damageMonster(e,skillDamage(baseDmg)*(buffs.focusT>0?1.35:1))})},w*420);
+  tip('箭雨：4波覆盖打击',3000)}
+ else if(type==='judge'){const target=nearestMonster(def.range+2);
+  if(target){faceToward(player,target.pos,1,99);
+   setTimeout(()=>{lightning(target.pos.clone().setY(26),target.pos.clone().setY(1.5));
+    const execute=target.hp/target.maxHp<.3;
+    damageMonster(target,skillDamage(baseDmg)*(execute?2.6:1),execute);
+    if(execute)dmgText(target.pos.clone().setY(target.k.height+1.2),'审判斩杀！','#fff2c0',28);
+    target.stunT=Math.max(target.stunT||0,.8)},200)}
+  else tip('附近没有审判目标')}
  else if(type==='dash'){dashT=.34;burst(player.pos.clone().setY(1),44,def.fx,3,3,.55);
+  if(curClass.id==='mage'){player.pos.x+=Math.sin(player.ry)*7;player.pos.z+=Math.cos(player.ry)*7;collide(player.pos,.75);
+   burst(player.pos.clone().setY(1.2),60,def.fx,4,5,.7);tip('闪现！',1600)}
+  if(curClass.id==='archer'){player.pos.x-=Math.sin(player.ry)*5.5;player.pos.z-=Math.cos(player.ry)*5.5;collide(player.pos,.75);
+   const bt=nearestMonster(17);if(bt)fireProjectile(bt,skillDamage(baseDmg),def.fx,34,0,false,2)}
   const target=nearestMonster(def.range+1.5);
   if(target)setTimeout(()=>{if(!target.dead&&target.pos.distanceTo(player.pos)<def.range+2.5)
    damageMonster(target,skillDamage(baseDmg))},180)}
@@ -2712,10 +2841,16 @@ function loop(now){requestAnimationFrame(loop);
   const want=Math.atan2(mx,mz);let d=want-player.ry;
   while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
   player.ry+=clamp(d,-13*dt,13*dt);
-  const sp=player.speed*(1+S.skillTree.speed*.04)*(dashT>0?2.7:1)*(S.mount.active?(S.mount.fly?2.3:1.8):1)*(buffs.speedT>0?1.18:1);
-  player.pos.x+=mx*sp*dt;player.pos.z+=mz*sp*dt;player.phase+=dt*sp*1.45;
+  let sp=player.speed*(1+S.skillTree.speed*.04)*(dashT>0?2.7:1)*(S.mount.active?(S.mount.fly?2.3:1.8):1)*(buffs.speedT>0?1.18:1);
+  if(S.mapId==='snow'&&buffs.speedT<=0)sp*=.68; // 雪山减速
+  if(S.mapId==='snow'){slideVel.x+=(mx*sp-slideVel.x)*Math.min(1,dt*2.2);slideVel.z+=(mz*sp-slideVel.z)*Math.min(1,dt*2.2);
+   player.pos.x+=slideVel.x*dt;player.pos.z+=slideVel.z*dt}
+  else{slideVel={x:mx*sp,z:mz*sp};player.pos.x+=mx*sp*dt;player.pos.z+=mz*sp*dt}
+  player.phase+=dt*sp*1.45;
   if(dashT>0)burst(player.pos.clone().setY(.9),3,0xbfe6ff,1,1.5,.4,.6)}
  if(dashT>0)dashT-=dt;
+ if(S.mapId==='snow'&&!player.moving&&player.deadT<=0&&(Math.abs(slideVel.x)>.4||Math.abs(slideVel.z)>.4)){
+  player.pos.x+=slideVel.x*dt;player.pos.z+=slideVel.z*dt;slideVel.x*=Math.pow(.35,dt);slideVel.z*=Math.pow(.35,dt)}
  collide(player.pos,.75);
  if(player.deadT>0){player.deadT-=dt;
   if(player.deadT<=0){player.hp=player.maxHp;player.mp=player.maxMp;player.pos.set(0,0,10);
@@ -2732,15 +2867,15 @@ function loop(now){requestAnimationFrame(loop);
  if(player.airborne){player.jumpY+=player.jumpV*dt;player.jumpV-=17.5*dt;
   if(player.jumpY<=0){player.jumpY=0;player.airborne=false;player.jumpV=0;
    burst(player.pos.clone().setY(.25),26,0xd8c9a0,3,2.4,.5,.9);sfx('land');shake=Math.min(1,shake+.07)}}
- player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+player.jumpY+(S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
+ player.mesh.root.position.set(player.pos.x,player.mesh.root.position.y+player.jumpY+(buffs.flyT>0?2.8:S.mount.active&&S.mount.fly?2.6:S.mount.active?.55:0),player.pos.z);
  player.mesh.root.rotation.y=player.ry;
  if(player.deadT>0)player.mesh.root.rotation.x=-clamp(1-player.deadT/2.2,0,1)*Math.PI/2.15;
- for(const e of monsters)updateMonster(e,dt*(e.slowT>0?.45:1));
+ for(const e of monsters){if(e.stunT>0){e.stunT-=dt;if(e.mesh){e.mesh.root.position.set(e.pos.x,e.mesh.root.position.y,e.pos.z)}continue}updateMonster(e,dt*(e.slowT>0?.45:1)*(S.mapId==='snow'?.72:1))}
  {const vis=monsters.filter(e=>!e.dead&&e.lbl.style.display!=='none'&&e._lx!=null).sort((a,b)=>a._ly-b._ly);
   for(let i=0;i<vis.length;i++){let y=vis[i]._ly;
    for(let j=0;j<i;j++){if(Math.abs(vis[j]._lx-vis[i]._lx)<104&&Math.abs((vis[j]._dy??vis[j]._ly)-y)<19)y=(vis[j]._dy??vis[j]._ly)+19}
    vis[i]._dy=y;vis[i].lbl.style.top=y+'px'}}
- updateSystems(dt);
+ updateSystems(dt);updateMapMech(dt);
  // NPC idle / stroll
  for(const n of npcs){
   if(n.mesh.root.position.distanceTo(player.pos)>Q.anim)continue;
