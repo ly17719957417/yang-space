@@ -525,8 +525,13 @@ const AudioSys=(()=>{
   /* 吃子: 清脆能量碎裂 + 金属共鸣 + 短促低音垫, 干净不轰 */
   function shatter(base,delay){
     delay=delay||0;
-    // 短促低音垫: 给分量但不轰鸣
-    tone(base/4,0.34,0.16,{type:"triangle",slideTo:base/5.2,delay,attack:0.006});
+    // 爆炸气浪: 带通噪声快速下扫, 有冲击但不轰耳
+    noise(0.42,0.20,{freq:5200,freqTo:420,ftype:"bandpass",q:0.9,delay});
+    noise(0.20,0.12,{freq:9000,freqTo:2600,ftype:"highpass",delay});
+    // 柔和低频坠落: 爆炸的重量感, 短促收尾
+    tone(168,0.46,0.24,{type:"sine",slideTo:54,delay,attack:0.005});
+    // 短促低音垫
+    tone(base/4,0.34,0.15,{type:"triangle",slideTo:base/5.2,delay,attack:0.006});
     tone(base/2,0.22,0.07,{type:"sine",delay,attack:0.005});
     // 金属共鸣: 非谐泛音列, 逐层衰减
     [[1,0.20,0.65],[2.76,0.11,0.5],[5.4,0.055,0.34],[8.9,0.028,0.22]].forEach(([r,v,d])=>
@@ -740,7 +745,7 @@ function renderStatus(){
 /* ================= 特效引擎: 星空背景 + 吃子粒子 ================= */
 const FX=(()=>{
   const reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const MAXP=reduced?60:420;
+  const MAXP=reduced?80:720;
   /* --- 全屏星空 --- */
   const bg=$("fx-bg"),bctx=bg.getContext("2d");
   let stars=[],shoot=null;
@@ -779,7 +784,7 @@ const FX=(()=>{
   }
   requestAnimationFrame(drawBg);
   /* --- 棋盘粒子 --- */
-  let parts=[],waves=[],beams=[],bolts=[],trails=[],rafOn=false;
+  let parts=[],waves=[],beams=[],bolts=[],trails=[],fireballs=[],flashes=[],smokes=[],rafOn=false;
   function boardCanvas(){
     const c=$("fx-board"); if(!c)return null;
     const r=boardEl.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
@@ -790,13 +795,63 @@ const FX=(()=>{
   const px=(x,w)=>(dispX(x)+0.5)/9*w, py=(y,h)=>(dispY(y)+0.5)/10*h;
   function loop(){
     const bc=boardCanvas();
-    if(!bc||(!parts.length&&!waves.length&&!beams.length&&!bolts.length&&!trails.length)){
+    if(!bc||(!parts.length&&!waves.length&&!beams.length&&!bolts.length&&!trails.length&&!fireballs.length&&!flashes.length&&!smokes.length)){
       rafOn=false; if(bc)bc.ctx.clearRect(0,0,bc.w,bc.h); return;
     }
     requestAnimationFrame(loop);
     const {ctx,w,h}=bc;
     ctx.clearRect(0,0,w,h);
     ctx.globalCompositeOperation="lighter";
+    /* 烟雾: 爆炸后升腾消散 (正常混合) */
+    ctx.globalCompositeOperation="source-over";
+    for(const sm of smokes){
+      sm.r+=sm.grow; sm.y-=sm.rise; sm.life-=0.016;
+      const a=Math.max(0,sm.life)*0.16;
+      const g=ctx.createRadialGradient(sm.x,sm.y,0,sm.x,sm.y,sm.r);
+      g.addColorStop(0,`hsla(${sm.hue},45%,32%,${a})`);
+      g.addColorStop(1,"transparent");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sm.x,sm.y,sm.r,0,7); ctx.fill();
+    }
+    smokes=smokes.filter(x=>x.life>0);
+    ctx.globalCompositeOperation="lighter";
+    /* 闪光: 爆炸瞬间的大面积柔光 */
+    for(const fl of flashes){
+      fl.life-=0.11;
+      const a=Math.max(0,fl.life);
+      const g=ctx.createRadialGradient(fl.x,fl.y,0,fl.x,fl.y,fl.r);
+      g.addColorStop(0,`hsla(${fl.hue},100%,92%,${a*0.85})`);
+      g.addColorStop(0.35,`hsla(${fl.hue},100%,70%,${a*0.38})`);
+      g.addColorStop(1,"transparent");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(fl.x,fl.y,fl.r,0,7); ctx.fill();
+    }
+    flashes=flashes.filter(x=>x.life>0);
+    /* 火球: 白热核心 -> 熔岩/电光外焰, 扩散并冷却变色 */
+    for(const fb of fireballs){
+      fb.life-=fb.decay;
+      const t=1-Math.max(0,fb.life);               // 0->1 进度
+      const r=fb.maxR*(1-Math.pow(1-t,3));          // ease-out 扩散
+      const a=Math.max(0,fb.life);
+      const coreHue=fb.hue+(fb.coolHue-fb.hue)*t;   // 冷却色移
+      const g=ctx.createRadialGradient(fb.x,fb.y,0,fb.x,fb.y,Math.max(1,r));
+      g.addColorStop(0,`hsla(${coreHue},100%,${96-t*22}%,${a})`);
+      g.addColorStop(0.32,`hsla(${coreHue},100%,${74-t*16}%,${a*0.92})`);
+      g.addColorStop(0.68,`hsla(${fb.hue2},100%,58%,${a*0.55})`);
+      g.addColorStop(1,"transparent");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(fb.x,fb.y,Math.max(1,r),0,7); ctx.fill();
+      /* 火舌: 沿半径抖动的焰尖 */
+      if(!reduced)for(let i=0;i<fb.tongues;i++){
+        const ang=fb.seed+i/fb.tongues*Math.PI*2+t*2.4;
+        const len=r*(0.75+0.45*Math.sin(t*22+i*2.7));
+        const tx2=fb.x+Math.cos(ang)*len, ty2=fb.y+Math.sin(ang)*len;
+        const tg=ctx.createLinearGradient(fb.x,fb.y,tx2,ty2);
+        tg.addColorStop(0,`hsla(${coreHue},100%,80%,${a*0.75})`);
+        tg.addColorStop(1,"transparent");
+        ctx.strokeStyle=tg; ctx.lineWidth=Math.max(1,r*0.10*(1-t));
+        ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(fb.x,fb.y); ctx.lineTo(tx2,ty2); ctx.stroke();
+      }
+    }
+    fireballs=fireballs.filter(x=>x.life>0);
     for(const tr of trails){
       tr.life-=0.045;
       const g=ctx.createLinearGradient(tr.x1,tr.y1,tr.x2,tr.y2);
@@ -840,9 +895,14 @@ const FX=(()=>{
       pt.life-=pt.decay; pt.rot+=pt.vr;
       const a=Math.max(0,pt.life);
       ctx.save(); ctx.translate(pt.x,pt.y); ctx.rotate(pt.rot);
-      ctx.fillStyle=`hsla(${pt.hue},100%,${pt.light}%,${a})`;
+      const flick=pt.ember?0.55+0.45*Math.sin(pt.life*46+pt.rot*9):1;
+      ctx.fillStyle=`hsla(${pt.hue},100%,${pt.light}%,${a*flick})`;
       ctx.shadowBlur=12; ctx.shadowColor=`hsla(${pt.hue},100%,62%,.95)`;
-      if(pt.shard)ctx.fillRect(-pt.r,-pt.r*0.32,pt.r*2,pt.r*0.64);
+      if(pt.spark){ctx.strokeStyle=`hsla(${pt.hue},100%,86%,${a})`;
+        ctx.lineWidth=Math.max(1,pt.r*0.55); ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(0,0);
+        ctx.lineTo(-pt.vx*2.6,-pt.vy*2.6); ctx.stroke();}
+      else if(pt.shard)ctx.fillRect(-pt.r,-pt.r*0.32,pt.r*2,pt.r*0.64);
       else{ctx.beginPath();ctx.arc(0,0,pt.r*a+0.4,0,7);ctx.fill();}
       ctx.restore();
     }
@@ -851,22 +911,60 @@ const FX=(()=>{
   }
   function kick(){ if(!rafOn){rafOn=true;requestAnimationFrame(loop);} }
   const POWER={K:1.6,R:1.35,C:1.25,N:1.2,A:0.85,B:0.85,P:0.7};
-  function burst(x,y,captured,attacker){
+  function burst(x,y,captured,attacker,scale){
     const bc=boardCanvas(); if(!bc)return;
     const cx=px(x,bc.w),cy=py(y,bc.h);
     const victimRed=captured===captured.toUpperCase();
-    const hue=victimRed?16:222, hue2=victimRed?38:282;
-    const power=POWER[captured.toUpperCase()]||1;
-    const n=Math.round((reduced?26:110)*power);
+    const hue=victimRed?18:205, hue2=victimRed?42:278;
+    const coolHue=victimRed?2:258;
+    const power=(POWER[captured.toUpperCase()]||1)*(scale||1);
+    /* 闪光 + 双层火球 */
+    flashes.push({x:cx,y:cy,r:bc.w*0.30*power,life:1,hue});
+    fireballs.push({x:cx,y:cy,maxR:bc.w*0.135*power,life:1,decay:0.045,
+      hue,hue2,coolHue,tongues:reduced?0:11,seed:Math.random()*7});
+    fireballs.push({x:cx,y:cy,maxR:bc.w*0.085*power,life:1,decay:0.065,
+      hue:hue2,hue2:hue,coolHue,tongues:reduced?0:8,seed:Math.random()*7});
+    /* 粒子喷射: 碎片 + 火花 + 余烬 */
+    const n=Math.round((reduced?34:175)*power);
     for(let i=0;i<n&&parts.length<MAXP;i++){
-      const ang=Math.random()*Math.PI*2,sp=(Math.random()*0.9+0.15)*bc.w*0.011*power;
-      parts.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-bc.h*0.0016,
-        g:bc.h*0.00022,r:1.4+Math.random()*3.4*power,life:1,
-        decay:0.014+Math.random()*0.02,rot:Math.random()*7,vr:(Math.random()-0.5)*0.35,
-        hue:Math.random()<0.6?hue:hue2,light:62+Math.random()*26,shard:Math.random()<0.42});
+      const kind=Math.random();
+      const ang=Math.random()*Math.PI*2;
+      if(kind<0.30){ /* 高速火花 */
+        const sp=(0.75+Math.random()*0.85)*bc.w*0.017*power;
+        parts.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,
+          g:bc.h*0.00010,r:1.1+Math.random()*1.6,life:1,spark:true,
+          decay:0.028+Math.random()*0.03,rot:0,vr:0,
+          hue:Math.random()<0.55?hue2:hue,light:78+Math.random()*18,shard:false});
+      }else if(kind<0.52){ /* 余烬: 缓升闪烁消散 */
+        const sp=Math.random()*bc.w*0.0045*power;
+        parts.push({x:cx+(Math.random()-0.5)*bc.w*0.05,
+          y:cy+(Math.random()-0.5)*bc.h*0.04,
+          vx:Math.cos(ang)*sp,vy:-Math.abs(Math.sin(ang))*sp-bc.h*0.0018,
+          g:-bc.h*0.000045,r:1.2+Math.random()*2.6,life:1,ember:true,
+          decay:0.008+Math.random()*0.010,rot:Math.random()*7,vr:0,
+          hue:hue+(Math.random()-0.5)*22,light:64+Math.random()*24,shard:false});
+      }else{ /* 能量碎片 */
+        const sp=(Math.random()*0.95+0.18)*bc.w*0.0125*power;
+        parts.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-bc.h*0.0018,
+          g:bc.h*0.00024,r:1.5+Math.random()*3.8*power,life:1,
+          decay:0.013+Math.random()*0.02,rot:Math.random()*7,vr:(Math.random()-0.5)*0.4,
+          hue:Math.random()<0.6?hue:hue2,light:62+Math.random()*28,shard:Math.random()<0.5});
+      }
     }
-    waves.push({x:cx,y:cy,r:bc.w*0.02,speed:bc.w*0.012*power,life:1,hue});
-    waves.push({x:cx,y:cy,r:bc.w*0.008,speed:bc.w*0.007*power,life:0.9,hue:hue2});
+    /* 三重冲击波 */
+    waves.push({x:cx,y:cy,r:bc.w*0.02,speed:bc.w*0.016*power,life:1,hue});
+    waves.push({x:cx,y:cy,r:bc.w*0.008,speed:bc.w*0.010*power,life:0.95,hue:hue2});
+    waves.push({x:cx,y:cy,r:bc.w*0.004,speed:bc.w*0.006*power,life:0.85,hue:coolHue});
+    /* 烟雾余韵 */
+    if(!reduced)for(let i=0;i<5;i++)
+      smokes.push({x:cx+(Math.random()-0.5)*bc.w*0.06,
+        y:cy+(Math.random()-0.5)*bc.h*0.05,r:bc.w*0.035*power,
+        grow:bc.w*0.0016,rise:bc.h*0.0011,life:1,hue:coolHue});
+    /* 二次小爆: 爆炸的层次感 */
+    if(!scale&&!reduced){
+      setTimeout(()=>burst(x,y,captured,attacker,0.45),110);
+      setTimeout(()=>burst(x,y,captured,attacker,0.28),230);
+    }
     kick();
   }
   function beam(m){ const bc=boardCanvas(); if(!bc)return;
